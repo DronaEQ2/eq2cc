@@ -1,0 +1,19 @@
+# What's new
+
+Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
+
+## 0.1.0
+
+The first version for friends to test.
+
+- A small meter over the game: DPS, HPS and cures of your group, with a countdown for Cure Curse.
+- Click a person for every ability: hits, average, biggest, crits, double casts, ticks, and what was avoided.
+- Every fight is saved. A Summary and a Story for each one, and for a wipe what was different from your kills.
+- Triggers and timers: what a boss announces, buffs of others, your own words. The app learns the bosses from your fights.
+- HOLD, IMMUNE and HIT IT when a boss is shielded, on bosses where it saw that a few times.
+- Five themes.
+- A padlock keeps the meter in its place.
+- On top only while you play. Other programs come in front of it, and the fight details, triggers and settings have a button on the taskbar. Settings, Look has "Always" for on top of everything.
+- If EverQuest II is not found or is there more than once, a window helps.
+- Everything is kept beside `eq2cc.exe`. Give a friend your `triggers.json` and they have your triggers, with the times.
+- Settings, About, Report a problem saves a file you can send. It has no names and no chat in it.

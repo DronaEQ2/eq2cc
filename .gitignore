@@ -1,0 +1,22 @@
+# private: real names, chat, logs, or Daybreak's art. Never commit these
+/mockups/
+/prototype/
+/gamedata/
+/docs/RESEARCH.md
+/private/
+*.log
+eq2log_*
+# built
+*.exe
+/target/
+/app/ui/dist/
+node_modules/
+__pycache__/
+app/src-tauri/gen/
+
+# what the program keeps beside itself: the player's own fights, with real names
+Saved fights/
+/Settings/
+/triggers.json
+/eq2cc problem report.txt
+/eq2cc *.zip

@@ -1,0 +1,102 @@
+/* Every colour of the app is here and nowhere else: tools/check_themes.py makes sure of that, and that text can be read in every theme.
+   A theme is a block like the ones below, a name in theme.ts, and nothing more. The first one is the usual look.
+   Three numbers instead of a #colour: used with different strengths, as rgb(var(--back) / .9). */
+:root, [data-theme=midnight] {
+  /* Surfaces */
+  --back: 13 20 32; --head: #0f1826; --panel: #141d2d; --card: #0b1322; --blank: #26334a; --lit: 255 255 255;
+  /* Lines and grips */
+  --line: #22304a; --edge: #2a3850; --base: #3a4a66; --thumb: #34445f; --hole: #45526b; --off: #3a465b; --grip: #5d6f8d; --dots: #7f93b5;
+  /* Text, from strong to faint */
+  --strong: #fff; --ink: #eef2f8; --soft: #c3cede; --soft2: #c5cfde; --soft3: #d5e3f7; --soft4: #dbe4f2; --soft5: #dbe3ef; --blank-ink: #b9c6da; --mut: #a9b6ca; --dim: #74829a;
+  --shadow: 0 1px 2px #000; --drop: 0 10px 30px rgb(0 0 0 / .6);
+  /* What is chosen */
+  --on: #24508c; --on-ink: #fff; --sel: #1b3a66; --accent: #4a86d4; --switch: #2f7fe0; --knob: #fff;
+  /* Good, bad, look here */
+  --good: #6fd3a4; --bad: #ff8f93; --bad2: #ff9da0; --warn: #f0c75e; --amber: #f0b44a; --tip: #ffd9a0; --mine: #e9c46a; --led: #2fbf7f;
+  --red: 229 72 77; --green: 47 158 110; --wait: 217 150 43; --ready-ink: #8ff0c0; --down-ink: #ffb3b6; --wait-ink: #ffe2a0;
+  --note: #2e2509; --note-ink: #f0dca4; --past: #4a3a10; --close: #7a2329; --danger: #a3292f; --white: #fff;
+  /* The bars of the classes, and of heals */
+  --fighter: #3987e5; --scout: #d95926; --priest: #199e70; --mage: #9085e9; --heal: #199e70; --fill: .5;
+  /* The lines of people in a graph. Told apart by the colour blind too, on this back. */
+  --p1: #338ced; --p2: #e76624; --p3: #00a888; --p4: #d28e05; --p5: #e24d8b; --p6: #0aac23; --p7: #9887ef; --p8: #eb6263; --rest: #66738a;
+  /* Marks in graphs and cards */
+  --warning: #ffd166; --attack: #c56a6d; --absorbed: #4a86d4; --this: #d95926; --kill: #3987e5; --single: #d28e05; --tick: #d95926; --tried: #3b4a66; --zero: #7d879a;
+  --k1: #3987e5; --k2: #d95926; --k3: #199e70; --k4: #c98500; --k5: #d55181; --k6: #9085e9; --k7: #e66767; --own: var(--scout);
+  /* Warnings: how sure their time is, and the big text. That one stands on the game and not on a window, so it is the same in every theme. */
+  --exact: #23805a; --range: #9a6608; --message: #2f6db5; --nothing: #4a566b; --skull: #1a0709; --alert: rgb(255 209 102 / .16); --alert-ink: var(--warn);
+  /* The five colours a trigger can have: of its bar, and lighter ones of its big text. And the ground they stand on. */
+  --t0: #c93a40; --t1: #b06f12; --t2: #27805a; --t3: #2f6db5; --t4: #7a49c9; --o1: #ffb84d; --o2: #5cd896; --o3: #7fb8ff; --o4: #c3a2ff;
+  /* A boss that takes hardly any damage. */
+  --hold: #74b6ff;
+  --bar-ground: rgb(13 19 31 / .92); --scene: linear-gradient(165deg, #46566b 0%, #2c3b36 45%, #1d231c 100%);
+  --order: #ff6b6b; --alert-back: #2b2410; --alert-lit: #ffd166; --ground: #000; --shade: 5 8 14;
+}
+[data-theme=graphite] {
+  --back: 23 24 27; --panel: #1e2023; --card: #111214; --lit: 255 255 255; --line: #2b2d32; --grip: #74767e;
+  --strong: #fff; --ink: #ececee; --soft: #c9cad0; --mut: #9fa1a9; --dim: #74767e;
+  --on: #34373e; --on-ink: #ececee; --sel: #2a2d33; --accent: #7fa9d6; --switch: #3f6c9c;
+  --good: #7cc7a2; --bad: #ef8e90; --warn: #e0bd6a; --note: #2a2618; --note-ink: #dccfa6; --past: #3a3420;
+  --fighter: #4b5058; --scout: #4b5058; --priest: #4b5058; --mage: #4b5058; --own: #3f6c9c; --heal: #3f7a62; --fill: .75; --attack: #a8686b; --tried: #474a52;
+}
+[data-theme=daylight] {
+  --back: 247 248 250; --panel: #eceff3; --card: #fff; --lit: 20 30 50; --line: #d9dde4; --grip: #858d9b;
+  --strong: #000; --ink: #1c2129; --soft: #39414d; --mut: #5a6371; --dim: #7b8391;
+  --on: #2b67b5; --on-ink: #fff; --sel: #dbe7f7; --accent: #2b67b5; --switch: #2b67b5; --drop: 0 10px 30px rgb(20 30 50 / .28);
+  --good: #177a50; --bad: #c22f34; --warn: #8a5f00; --note: #fbf0cf; --note-ink: #6b4e00; --past: #f6e3ab; --ready-ink: #0f5f3d; --down-ink: #a32227; --wait-ink: #5f4200;
+  --fighter: #8fbcf0; --scout: #f3b48f; --priest: #8fd3b6; --mage: #c1b8f3; --heal: #8fd3b6; --fill: .72; --attack: #c9787b; --tried: #b9c1ce;
+  --p1: #257de0; --p2: #f47230; --p3: #00b894; --p4: #f2a600; --p5: #ee7fac; --p6: #008a17; --p7: #6a4ce2; --p8: #ec4647; --own: var(--scout);
+}
+[data-theme=bronze] {
+  --back: 30 24 18; --panel: #282018; --card: #15100b; --lit: 255 232 195; --line: #40342a; --grip: #85775f;
+  --strong: #fff; --ink: #f3e9d8; --soft: #d9c9ad; --mut: #b7a68a; --dim: #85775f;
+  --on: #6d4f22; --on-ink: #f3e9d8; --sel: #3d2f1c; --accent: #c89b4c; --switch: #9a7230;
+  --good: #93c48b; --bad: #e88f7f; --warn: #e6bd62; --note: #3a2c12; --note-ink: #ecd6a0; --past: #4a3816;
+  --fighter: #4f6f93; --scout: #a05a33; --priest: #4f7f5c; --mage: #7a6393; --own: var(--scout); --heal: #4f7f5c; --fill: .62; --attack: #b06a58; --tried: #5a4b3a;
+}
+[data-theme=dusk] {
+  --back: 44 49 64; --panel: #353b4c; --card: #232734; --lit: 255 255 255; --line: #454c60; --grip: #8a91a6;
+  --strong: #fff; --ink: #f2f3f8; --soft: #d3d7e3; --mut: #b3b9ca; --dim: #8a91a6;
+  --on: #5468a0; --on-ink: #f2f3f8; --sel: #414b6c; --accent: #9db2ef; --switch: #6a82c8;
+  --good: #93d6b4; --bad: #f7a3a5; --warn: #efcd80; --note: #4a4332; --note-ink: #f0e0b0; --past: #5a5138;
+  --fighter: #6d9bd6; --scout: #d6906c; --priest: #69b495; --mage: #a296dc; --own: var(--scout); --heal: #69b495; --fill: .47; --attack: #d08a8c; --tried: #596280;
+}
+/* The usual look has a few shades of its own. In the others these are the same as their neighbours. */
+[data-theme=graphite], [data-theme=daylight], [data-theme=bronze], [data-theme=dusk] {
+  --head: rgb(var(--back)); --blank: var(--panel); --edge: var(--line); --base: var(--line); --thumb: var(--line); --hole: var(--dim); --off: var(--dim); --dots: var(--dim); --rest: var(--dim); --zero: var(--dim);
+  --soft2: var(--soft); --soft3: var(--soft); --soft4: var(--soft); --soft5: var(--soft); --blank-ink: var(--soft); --bad2: var(--bad); --amber: var(--warn); --tip: var(--warn); --warning: var(--warn); --mine: var(--accent); --shadow: none;
+}
+
+/* The game shows through: every word and picture button gets a rim in the colour of the window, so it can be read on anything. Buttons do not take it over by themselves. */
+.glass { --rim: rgb(var(--back)); --shadow: 0 0 1px var(--rim), 0 0 2px var(--rim), 0 0 3px var(--rim), 0 0 5px var(--rim); text-shadow: var(--shadow) }
+.glass button { text-shadow: inherit }
+.glass button svg { filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 2px var(--rim)) }
+.glass .badge, .glass .tb.on { text-shadow: none }
+
+/* The others are also calmer: fewer boxes and lines. */
+.calm .r { background: none; margin: 2px 8px }
+.calm .r.go:hover { background: rgb(var(--lit) / .07) }
+.calm .r .f { border-right: 0; border-radius: 5px; opacity: var(--fill) }
+.calm .r.me { outline: 0 }
+.calm .r.me::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent) }
+.calm .r.me .f { opacity: calc(var(--fill) + .2) }
+.calm .hd, .calm .ft, .calm .sum { border-color: transparent }
+.calm .tb:not(.on, .red, :hover) { background: none }
+.calm .cp:not(:hover) { background: none; color: var(--mut) }
+.calm .tiles { border-bottom: 1px solid var(--line); margin: 0 14px 8px; padding: 2px 0 8px }
+.calm .tiles > div { background: none; padding-left: 4px }
+.calm .tab:not(.on, :hover) { background: none }
+.calm .tab.on, .calm .fight.on { border-color: transparent }
+.calm .who .r.on { outline: 0; background: var(--sel) }
+.calm .fight .badge { background: none !important; color: var(--good); font-size: 1em }
+.calm .fight .badge[title=Wipe] { color: var(--bad) }
+.calm .fight .badge[title=Ended] { color: var(--dim) }
+.calm td { border-color: rgb(var(--lit) / .045) }
+.calm tr.all td { background: none }
+.calm .pastlist, .calm .who { border-color: rgb(var(--lit) / .08) }
+.calm svg.graph title + rect { fill: rgb(var(--lit) / .035) }
+.calm ::-webkit-scrollbar { width: 6px }
+/* One colour for everybody, and another for yourself. */
+[data-theme=graphite] .r.me .f { background: var(--own) !important; opacity: .9 }
+[data-theme=graphite] .ci.no { color: var(--mut) !important }
+[data-theme=daylight] { --hold: #2b67b5 }
+[data-theme=daylight] .sl b { background: var(--accent) }

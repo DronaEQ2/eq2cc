@@ -1,0 +1,1 @@
+{ "identifier": "default", "windows": ["overlay", "details", "settings", "warning", "timers", "triggers", "find"], "permissions": ["core:default", "core:window:allow-start-dragging", "core:window:allow-start-resize-dragging"] }

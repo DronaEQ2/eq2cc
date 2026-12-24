@@ -1,0 +1,155 @@
+//! What people cast on each other, as far as the log shows it: a line that names the spell, a save from death, or somebody who says so in the group with the time.
+//! Which spells there are, whose they are and how long they last comes from the spell table. No spell is built in here.
+use crate::{line::parse_line, spells::{Spell, Spells}};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+
+/// Seconds. Shorter ones are over before anybody looks, and what lasts for hours needs no timer.
+const LASTS: std::ops::RangeInclusive<f32> = 5.0..=600.0;
+/// The end of the old one is written a few seconds after the new one began.
+pub const RENEWED: i64 = 8;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum How { Start, End, /** It has just kept somebody alive. */ Save, /** Somebody says in the group or raid that they cast it. */ Call }
+/// Something cast on one of us. The words of the line are not kept.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Buff { pub at: i64, pub spell: Arc<str>, pub how: How,
+    /// None: the whole group.
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub on: Option<Arc<str>>, #[serde(default, skip_serializing_if = "Option::is_none")] pub by: Option<Arc<str>>,
+    /// What a call says how long it lasts.
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub secs: Option<i64> }
+
+/// Who said it, where, and what. Also for what one writes oneself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Channel { Group, Raid, Guild, Other }
+pub fn chat<'a>(s: &'a str, me: &'a str) -> Option<(&'a str, Channel, &'a str)> {
+    let (head, said) = s.split_once(", \"")?; let said = said.strip_suffix('"').unwrap_or(said);
+    let (who, verb) = if let Some(r) = head.strip_prefix("\\aPC ") { let (link, verb) = r.split_once("\\/a ")?; let n = link.split_once(' ')?.1.split_once(':')?.0; (n.strip_prefix("Mercenary ").unwrap_or(n), verb) } else { (me, head.strip_prefix("You ")?) };
+    if !verb.starts_with("say") && !verb.starts_with("tell") { return None; }
+    Some((who, if verb.contains(" to the group") { Channel::Group } else if verb.contains(" to the raid") { Channel::Raid } else if verb.contains(" to the guild") || verb.contains(" to the officers") { Channel::Guild } else { Channel::Other }, said))
+}
+
+/// "saves for 3 min 30 sec" -> 210. The last time in it, because that is where people write it.
+pub fn secs_in(text: &str) -> Option<i64> {
+    let t = text.to_lowercase(); let mut v: Vec<(i64, bool, usize, usize)> = vec![]; let b = t.as_bytes(); let mut i = 0;
+    while i < b.len() {
+        if !b[i].is_ascii_digit() { i += 1; continue; }
+        let from = i; while i < b.len() && b[i].is_ascii_digit() { i += 1; } let n: i64 = t[from..i].parse().unwrap_or(0); let glued = from > 0 && (b[from - 1].is_ascii_alphanumeric() || matches!(b[from - 1], b'.' | b','));
+        let mut j = i; while j < b.len() && b[j] == b' ' { j += 1; } let k = j + t[j..].find(|c: char| !c.is_alphabetic()).unwrap_or(t.len() - j);
+        let min = match &t[j..k] { "s" | "sec" | "secs" | "second" | "seconds" => false, "m" | "min" | "mins" | "minute" | "minutes" => true, _ => continue };
+        if !glued && (1..=3600).contains(&n) { v.push((n, min, from, k)); } i = k;
+    }
+    let (n, min, from, _) = v.pop()?; let more = v.pop().filter(|x| !min && x.1 && from - x.3 <= 5).map_or(0, |x| x.0 * 60); Some(if min { n * 60 } else { n } + more).filter(|s| *s <= 3600)
+}
+
+/// The helpful spells of the table, ready to be found in a line.
+#[derive(Debug, Clone, Default)]
+pub struct Book { by_word: HashMap<String, Vec<Arc<str>>>, calls: Vec<(String, Arc<str>)> }
+fn words(s: &str) -> impl Iterator<Item = &str> { s.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()) }
+impl Book {
+    pub fn new(spells: &Spells) -> Book {
+        let mut b = Book::default();
+        for (name, s) in spells.all() {
+            let Some(helps) = s.helps else { continue }; let n: Arc<str> = name.as_str().into();
+            // A short single word is also an ordinary one: "chaos", "encore".
+            if name.contains(' ') && name.len() >= 9 || name.len() >= 8 { b.calls.push((name.to_lowercase(), n.clone())); }
+            if helps != 's' && !s.classes.is_empty() && LASTS.contains(&s.duration) { let mut w: Vec<&str> = words(name).filter(|w| w.len() >= 5).collect(); w.sort_unstable(); w.dedup(); for w in w { b.by_word.entry(w.into()).or_default().push(n.clone()); } }
+        }
+        b.calls.sort_by_key(|c| (std::cmp::Reverse(c.0.len()), c.0.clone())); b
+    }
+    pub fn is_empty(&self) -> bool { self.calls.is_empty() }
+    /// The spell that somebody's own words name, if they name one.
+    pub fn named(&self, text: &str) -> Option<&str> { let low = text.to_lowercase(); self.calls.iter().find(|c| low.contains(&c.0)).map(|c| &*c.1) }
+    /// `ours`: whether that is the name of one of us.
+    pub fn read(&self, at: i64, s: &str, me: &str, ours: &dyn Fn(&str) -> bool) -> Option<Buff> {
+        if let Some((who, ch, said)) = chat(s, me) {
+            if !matches!(ch, Channel::Group | Channel::Raid) { return None; } let secs = secs_in(said)?; let low = said.to_lowercase();
+            let spell = self.calls.iter().find(|c| low.contains(&c.0))?.1.clone(); return Some(Buff { at, spell, how: How::Call, on: None, by: Some(who.into()), secs: Some(secs) });
+        }
+        if s.starts_with('\\') || !s.ends_with(['.', '!']) || s.contains(['"', '\\', '(', ':']) { return None; } let line = s.trim_end_matches(['.', '!']);
+        let name = |n: &str| -> Option<Arc<str>> { if matches!(n, "You" | "YOU" | "you" | "Your" | "your") { Some(me.into()) } else { ours(n).then(|| n.into()) } };
+        // "Healer1 protects your life with Aid!", "Tank1 is protected from death by Aid!"
+        if let Some((a, x)) = line.split_once(" protects your life with ") { return Some(Buff { at, spell: x.into(), how: How::Save, on: Some(me.into()), by: Some(a.into()), secs: None }); }
+        if let Some((a, x)) = line.split_once(" is protected from death by ").or_else(|| line.split_once(" are protected from death by ")) { return Some(Buff { at, spell: x.into(), how: How::Save, on: Some(name(a).unwrap_or_else(|| a.into())), by: None, secs: None }); }
+        // It is named at the end: "protected by Healer1's Loudest Hymn!". By its whole name, or by the one word that no other helpful spell has: "You feel inspired by the Jester."
+        // Or the other way round: "The Jester inspires Tank1."
+        let find = |t: &str| -> Option<(Arc<str>, bool)> { words(t).filter(|w| w.len() >= 5 && w.starts_with(char::is_uppercase)).find_map(|w| { let v = self.by_word.get(w)?; v.iter().filter(|n| t.ends_with(&***n)).max_by_key(|n| n.len()).map(|n| (n.clone(), true)).or_else(|| (v.len() == 1 && !ours(w) && t.ends_with(w)).then(|| (v[0].clone(), false))) }) };
+        let (spell, whole) = line.rsplit_once(" by ").and_then(|x| find(x.1)).or_else(|| { let mut w = line.strip_prefix("The ")?.split(' '); let (a, _, c, d) = (w.next()?, w.next()?, w.next()?, w.next()); (d.is_none() && name(c).is_some()).then(|| find(a)).flatten() })?;
+        if parse_line(s, me).is_some() { return None; }
+        let make = |how, on, by| Some(Buff { at, spell: spell.clone(), how, on, by, secs: None });
+        let by = whole.then(|| line.strip_suffix(&*spell).and_then(|x| x.strip_suffix("'s ")).and_then(|x| x.rsplit_once(" by ")).map(|x| Arc::from(x.1))).flatten();
+        let end = [" no longer ", " fades", " wears off", " expires", " dissipates", " subsides"].iter().any(|e| s.contains(e));
+        // Of the group there is a line for everybody. Yours is enough, but its end is written only with the names of others.
+        if let Some((a, _)) = s.split_once(" group ") { return if end { make(How::End, None, by) } else if matches!(a, "Your" | "your") { make(How::Start, None, by) } else { None }; }
+        let on = s.split_once(' ').and_then(|x| name(x.0)).or_else(|| [" is ", " feels ", " looks "].iter().find_map(|v| name(s.split_once(v)?.0))).or_else(|| line.split(' ').skip(1).find_map(name))?;
+        make(if end { How::End } else { How::Start }, Some(on), by)
+    }
+}
+
+/// A buff with what the fight it was seen in knows: the class of who cast it, and whose log it is.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Cast { pub buff: Buff, #[serde(default)] pub class: String, pub me: Arc<str> }
+/// One spell of the Class pages, learned from the fights.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct BuffRow { pub spell: String, pub class: String, pub icon: Option<(i32, i32)>, pub saves: usize, pub calls: usize, pub on_me: usize, pub on_group: usize, pub on_others: usize,
+    /// How long it lasts, and until it can be cast again. 0: not known.
+    pub secs: i64, pub again: i64,
+    /// The game also writes when it ends.
+    pub ends: bool,
+    /// One person, the group, or the one who casts it.
+    pub helps: char,
+    /// Who cast it, as far as that is known. The latest first.
+    pub by: Vec<String>, pub last: i64 }
+fn middle(mut v: Vec<i64>) -> Option<i64> { v.sort_unstable(); v.get(v.len() / 2).copied() }
+pub fn rows<'a>(seen: impl Iterator<Item = &'a Cast>, spells: &Spells) -> Vec<BuffRow> {
+    let mut by: BTreeMap<&str, Vec<&Cast>> = BTreeMap::new(); for x in seen { by.entry(&x.buff.spell).or_default().push(x); }
+    let mut out: Vec<BuffRow> = by.into_iter().filter_map(|(name, mut v)| {
+        v.sort_by_key(|x| x.buff.at); let s = spells.get(name).cloned().unwrap_or(Spell { icon: -1, backdrop: -1, duration: 0.0, recast: 0.0, classes: vec![], helps: Some('o') });
+        let (mut gaps, mut start) = (vec![], None); let mut told: Vec<(&Buff, bool)> = vec![];
+        for x in &v { let b = &x.buff; let told = &mut told; let mine = b.on.as_ref().is_some_and(|o| *o == x.me); match b.how { How::End => if let Some(t) = start { if (RENEWED..=600).contains(&(b.at - t)) { gaps.push(b.at - t); start = None; } }, How::Start => { start = Some(b.at); told.push((b, mine)); } _ => told.push((b, mine)) } }
+        told.dedup_by(|a, b| a.0.how == b.0.how && a.0.on == b.0.on && a.0.by == b.0.by && a.0.at - b.0.at <= 3); let last = told.last()?.0.at;
+        // The class that owns the spell. Of several, or of one that every class can have, the class of who cast it.
+        let mut votes: BTreeMap<&str, usize> = BTreeMap::new(); for c in v.iter().map(|x| &x.class) { if !c.is_empty() && (s.classes.is_empty() || s.classes.contains(c)) { *votes.entry(c).or_default() += 1; } }
+        let class = if s.classes.len() == 1 { s.classes[0].clone() } else { votes.iter().max_by_key(|x| x.1).map(|x| x.0.to_string()).or(s.classes.first().cloned()).unwrap_or_default() };
+        let count = |f: &dyn Fn(&Buff, bool) -> bool| told.iter().filter(|b| f(b.0, b.1)).count(); let ends = gaps.len() >= 3;
+        let said = middle(told.iter().filter_map(|b| b.0.secs).collect());
+        let mut who: Vec<String> = vec![]; for b in told.iter().rev() { if let Some(x) = &b.0.by { if !who.iter().any(|w| **w == **x) { who.push(x.to_string()); } } } who.truncate(6);
+        Some(BuffRow { spell: name.into(), class, icon: (s.icon >= 0).then_some((s.icon, s.backdrop)), saves: count(&|b, _| b.how == How::Save), calls: count(&|b, _| b.how == How::Call), on_me: count(&|b, mine| b.how != How::Call && mine), on_group: count(&|b, _| b.how == How::Start && b.on.is_none()), on_others: count(&|b, mine| b.how != How::Call && b.on.is_some() && !mine),
+            secs: middle(gaps).filter(|_| ends).or(said).unwrap_or(s.duration.round() as i64), again: s.recast.round() as i64, ends, helps: s.helps.unwrap_or('o'), by: who, last })
+    }).collect();
+    out.sort_by(|a, b| a.class.cmp(&b.class).then((b.saves + b.calls + b.on_me + b.on_group + b.on_others).cmp(&(a.saves + a.calls + a.on_me + a.on_group + a.on_others))).then(a.spell.cmp(&b.spell))); out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn spells() -> Spells { Spells::load("Aid of Grom\t1\t2\t200\t600\tinquisitor\to\nLoudest Hymn\t1\t2\t300\t15\tdirge\tg\nJoker's Hat\t1\t2\t300\t30\ttroubador\to\nBladedance\t1\t2\t300\t600\t\ts\nChaos\t1\t2\t300\t90\tberserker\tg\nLoud Noise\t1\t2\t300\t90\tfury\t\n") }
+    fn read(s: &str) -> Option<(String, How, Option<String>, Option<String>, Option<i64>)> { Book::new(&spells()).read(100, s, "Hero", &|n| matches!(n, "Tank1" | "Big Bob")).map(|b| (b.spell.to_string(), b.how, b.on.map(|x| x.to_string()), b.by.map(|x| x.to_string()), b.secs)) }
+    fn is(spell: &str, how: How, on: Option<&str>, by: Option<&str>, secs: Option<i64>) -> Option<(String, How, Option<String>, Option<String>, Option<i64>)> { Some((spell.into(), how, on.map(Into::into), by.map(Into::into), secs)) }
+    #[test] fn times_in_a_call() {
+        for (t, n) in [("parry 23 sec", Some(23)), ("1min for all", Some(60)), ("one save for 3 min 30 sec ", Some(210)), ("4.3 more fervor 35 sec", Some(35)), ("8.7 ferv  60 sec", Some(60)), ("100% parry for 20 second", Some(20)), ("curing Hero!", None), ("4 secrets", None), ("in 10 get ready", None)] { assert_eq!(secs_in(t), n, "{t}"); }
+    }
+    #[test] fn who_says_what_where() {
+        assert_eq!(chat("\\aPC -1 Tank1:Tank1\\/a says to the group, \"Hi, \"you\"\"", "Hero"), Some(("Tank1", Channel::Group, "Hi, \"you\""))); assert_eq!(chat("You say to the raid party, \"Go\"", "Hero"), Some(("Hero", Channel::Raid, "Go")));
+        assert_eq!(chat("\\aPC 3 Mercenary Big Bob:Mercenary Big Bob\\/a tells General (3), \"x\"", "Hero"), Some(("Big Bob", Channel::Other, "x"))); assert_eq!(chat("\\aNPC 3 Grak:Grak\\/a says, \"x\"", "Hero"), None); assert_eq!(chat("You hit a rat.", "Hero"), None);
+    }
+    #[test] fn buffs_the_game_writes_about() {
+        assert_eq!(read("Tank1 is protected from death by Aid of Grom!"), is("Aid of Grom", How::Save, Some("Tank1"), None, None)); assert_eq!(read("Big Bob protects your life with Aid of Grom!"), is("Aid of Grom", How::Save, Some("Hero"), Some("Big Bob"), None));
+        assert_eq!(read("Your group is protected by Big Bob's Loudest Hymn!"), is("Loudest Hymn", How::Start, None, Some("Big Bob"), None)); assert_eq!(read("Tank1's group is protected by a Loudest Hymn!"), None); assert_eq!(read("Tank1's group is no longer protected by a Loudest Hymn."), is("Loudest Hymn", How::End, None, None, None));
+        assert_eq!(read("You feel inspired by the Joker."), is("Joker's Hat", How::Start, Some("Hero"), None, None)); assert_eq!(read("The Joker inspires Tank1."), is("Joker's Hat", How::Start, Some("Tank1"), None, None)); assert_eq!(read("Tank1 begins to play the song of the Joker."), None);
+        assert_eq!(read("Tank1's Loudest Hymn hits a rat for 5 mental damage."), None); assert_eq!(read("Somebody is Loudest."), None);
+    }
+    #[test] fn buffs_somebody_calls() {
+        let c = |t: &str| read(&format!("\\aPC -1 Tank1:Tank1\\/a says to the group, \"{t}\"")); assert_eq!(c("bladedance ae prevent 32 sec"), is("Bladedance", How::Call, None, Some("Tank1"), Some(32)));
+        assert_eq!(c("bladedance now"), None); assert_eq!(c("total chaos for 20 min"), None, "an ordinary word"); assert_eq!(read("\\aPC -1 Tank1:Tank1\\/a says to the guild, \"bladedance 32 sec\""), None);
+    }
+    #[test] fn what_is_learned_about_a_buff() {
+        let b = |at, how, on: Option<&str>, by: Option<&str>, secs| Cast { buff: Buff { at, spell: "Loudest Hymn".into(), how, on: on.map(Into::into), by: by.map(Into::into), secs }, class: String::new(), me: "Hero".into() };
+        let v: Vec<_> = (0..4).flat_map(|i| [b(100 + i * 100, How::Start, None, Some("Big Bob"), None), b(102 + i * 100, How::End, None, None, None), b(127 + i * 100, How::End, None, None, None)]).collect(); let r = rows(v.iter(), &spells());
+        assert_eq!((r[0].class.as_str(), r[0].secs, r[0].on_group, r[0].ends, r[0].again), ("dirge", 27, 4, true, 15), "not what the table says, but what was seen");
+        let c = |at, class: &str| Cast { buff: Buff { at, spell: "Bladedance".into(), how: How::Call, on: None, by: Some("Tank1".into()), secs: Some(32) }, class: class.into(), me: "Hero".into() }; let v = [c(1, "dirge"), c(2, "dirge"), c(90, "dirge")]; let r = rows(v.iter(), &spells());
+        assert_eq!((r[0].class.as_str(), r[0].calls, r[0].secs, r[0].by.len()), ("dirge", 2, 32, 1));
+    }
+}

@@ -1,0 +1,174 @@
+# Build plan
+
+> **Versions started again on 24 Dec 2026.** The numbers 0.1 to 0.16 in these notes are private builds from before the first public version. What people get is counted from **0.1.0** in `CHANGELOG.md`.
+> The program was called "EQ2 Group Meter" then. It is now **EQ2 Combat Companion**, short **eq2cc**, and the file is `eq2cc.exe`.
+> The folders `private/`, `mockups/`, `prototype/` and `gamedata/` named in these notes are not public: they hold real names and pictures of the game.
+
+## Language: Rust, with Tauri for the windows
+
+- **Rust** reads the log and does the maths. Fast, and it compiles to one Windows program that needs nothing else installed.
+- **Tauri 2** draws the windows with HTML and CSS, so the mockups can become the real screens almost as they are.
+- **TypeScript** for the screens, with no big framework. Saved fights are plain zipped files (`SAVED-FIGHTS.md`; this replaced SQLite).
+- Why not the others: Electron ships a whole browser (about 100 MB or more, from memory). C# is a fair choice, but its tools are not on this PC and
+  the screens would have to be redrawn. Python is slow to start and awkward as one exe.
+
+**Checked on this PC:** Rust 1.99.1 compiles and links a program, Node 24, Visual Studio 2026, WebView2 159, Git 2.55. `gh` is not installed.
+
+## One exe
+
+- Everything goes inside a single `.exe`: screens, spell list, default icons. Copy it anywhere and run it. No installer.
+- Windows needs **WebView2** to draw the windows. Tauri's docs say it comes with Windows 10 (1803 or later) and 11. If missing, show a link to it.
+- Everything goes in the folder of the exe, so that it can be moved, copied and deleted as a whole. (Overturned on 24 Dec: settings went to the user's app data folder.)
+- Size is not known until it is built. The spell list is tiny: 63 KB zipped (measured, all 167,325 spells, 6,001 names without their rank).
+
+### The Windows warning
+- An unsigned exe downloaded from a browser gets a "Windows protected your PC" warning. People can click past it.
+- **Smart App Control**, on some Windows 11 PCs, blocks unsigned apps completely, with no way to allow just one.
+- Fix: sign the exe. **SignPath Foundation** signs open-source projects for free. It needs a public repository, an approved open-source licence,
+  builds made automatically from that repository, and **no proprietary parts inside**. They decide whether to accept a project.
+- Even signed, a new app may show a warning until enough people have used it.
+
+### Where the icons come from: agreed 2026-12-22
+The pictures belong to Daybreak, which matters once this is public.
+- **Read them from the player's own EQ2 folder on first run.** Everyone who uses the meter has the game. It looks the same, always matches
+  the game, puts no Daybreak art on GitHub, and keeps free signing possible. `tools/pack_icons.py` already does the cutting: 1,224 icons, checked.
+  If the folder is not found, ask for it once, and show simple symbols until then.
+- The list saying which spell uses which icon ships inside the exe, so Census is not needed while playing.
+
+## GitHub
+
+- One repository: code, docs, tests. Releases hold the exe that people download.
+- **GitHub Actions** builds and tests every push. Pushing a version tag builds the exe and puts it on a draft release, which the author looks at and publishes (`.github/workflows/build.yml`).
+- **Licence: MIT.** No code is copied from A2Tools (GPL-3.0) or AlexRovere/eq2-parser (no licence). Ideas only.
+- The app may check Releases and say "new version available". It does not update itself in part 1.
+- **Versions are a.b.c**: a big release, something new, a fault put right. The only place is `[workspace.package]` in `Cargo.toml`; `tools/check_version.py` fails if another file has one or `CHANGELOG.md` is silent about it.
+- An exe built at home holds the paths of the PC it was built on. The one people download is built by GitHub.
+
+### Must never be published
+- Real logs, or test samples with real names or chat. Test samples get made-up names first (`Tank1`, `Healer1`).
+- The current mockup pictures and `mockups/*.json`: they show real player names, guild chat and game art. Make clean ones for the README.
+- `gamedata/icons.png` and `mockups/icons/` (Daybreak art). The pictures in the README do show class and ability icons, as anybody sees them in the app: the author asked for that on 24 Dec. No icon file goes in.
+- Any Census service ID.
+- Real player names. `tools/check_private.py` runs before every commit and refuses them; the list is in `private/names.txt`. The hook lives in
+  `.git/hooks/pre-commit`, which a fresh clone does not have: `python tools/check_private.py --staged`.
+
+## Layout
+
+```
+crates/parser   log line -> event -> fight -> player numbers. No windows, no files. Most tests live here
+crates/store    saved fights: the folder next to the exe
+app/src-tauri   follows the live log, finds the game folder, opens the windows
+app/ui          overlay, breakdown + history
+data            spell list, made by tools/
+tools           fetch_spells.py, pack_icons.py
+tests/logs      small samples with made-up names
+```
+
+## Order of work. Each step ends with something to check
+
+1. **Parser.** All lines and traps in `LOG-RULES.md`, each with a test that fails when the rule is missing.
+   Done when: the Desecratia numbers match, and one fight has been compared with ACT.
+2. **Live overlay.** Follow the log while playing. Always on top, click-through, movable. EQ2 in a window or borderless.
+   Done when: The author has used it in a real dungeon. This is the biggest unknown, so a rough version comes early.
+3. **Breakdown window.** Five tabs, icons, class from the spells used.
+4. **Past fights.** Saving, the picker, the history list, importing old logs.
+   Save boss messages and the time of every enemy ability from the first version, because part 2 learns from them.
+5. **Share it.** GitHub, automatic builds, signing, a short guide with pictures.
+
+Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with timer bars, buffs and sharing (0.15.0) are built.
+
+## Where it stands (2026-12-22)
+
+- Step 1 done. Checks are listed at the end of `LOG-RULES.md`.
+- Step 2 done, version 0.2: live DPS, HPS and cures, picker for recent boss fights (memory only), resizable, remembers place and size, tray icon.
+  the author used 0.1 in the game on 22 Dec: it works and is easy to move. Not done: click-through.
+- Step 3 done, version 0.2: click a person for the details window, five tabs, spell pictures from the game folder, ADC.
+  Tried on a replayed fight; **not yet used in the game**. Resizing was tried with simulated mouse moves only.
+- Version 0.3: correct fight times, channeler healing, late joiners, checked against a second parser (`FIGHT-RULES.md`). **Not yet used in the game.** Saved fights wait (`SAVED-FIGHTS.md`).
+- Version 0.3.1: run against ACT on 13 days of log, and what that turned up is fixed (`FIGHT-RULES.md`). ACT sits in `private/act/`, which git ignores.
+- Version 0.4.0: death recap, Cure Curse tracker, copy button (`DESIGN.md`, `LOG-RULES.md`). Tried on a replayed fight; **not yet used in the game**.
+- Version 0.4.1: ADC for direct attacks such as Gut and Assassinate, which write a double cast in another way (`LOG-RULES.md`).
+- Version 0.5.0: settings window behind a gear (`DESIGN.md`). The folder question of Windows itself was not tried by a test, everything after it was.
+- Version 0.6.0: the All tab, and copying one line for each person (`DESIGN.md`). Check of the copied text: `node tools/check_chat.mjs [fights.jsonl]`.
+- Version 0.7.0: step 4 done. Saved fights, history in the details window, wipe report (`SAVED-FIGHTS.md`, `DESIGN.md`). Tried on a replay of a real wipe and on 13 days of log; **not yet used in the game**.
+- Version 0.7.1: past fights can be opened before the first fight. The author had started the meter in the game and found no way in.
+- Version 0.7.2: a clock icon beside the gear opens the past fights, at any time. Fixed: a past fight picked on the meter had a broken title bar since 0.7.0, because one style name was used for two things.
+- Version 0.7.3: ADC counts what did not double as well, and leaves out what cannot be known (`LOG-RULES.md`). Saved fights are read again from the logs once, 32 s in the background.
+- Version 0.8.0: a line above the damage tables says what became of every attack, and pointing at a To hit number shows it for one ability (`mockups/part9`, picked: B). ADC counts a cast that works over time once.
+- Version 0.9.0: ticks and casts under the name of what works over time, and a card on its Hits number (`mockups/part10`, picked: B; `LOG-RULES.md`). Saved fights are read again from the logs once.
+- Version 0.10.0: ticks and casts for heals over time (`LOG-RULES.md`). The cards on Hits and To hit also open with a click, and then stay; numbers with ticks have a dotted line. The author had clicked a number, nothing came up and nothing said why.
+- Version 0.10.1: a wizard's spells (64 short fights): five more names in `can_double.tsv`, and 30 spells of all classes that tick by the game's words alone. Every fight compared with ACT. The list of bosses said "No fights saved yet" beside 64 saved ones.
+- Version 0.11.0: no more lists of what can double cast and of measured ticks. The meter learns both from the saved fights, again after every patch, and shows a dash where the logs contradict what is still built in
+  (`LOG-RULES.md`, "What the meter learns by itself"). Redoing an old "Saved fights" folder takes 11 s instead of 34: a file with many small fights is written once and not once per fight.
+- Version 0.11.1: deaths without a killer ("Alas, ... has died") are read, once per death (`LOG-RULES.md`). Found by reading another parser's list of line shapes.
+- Version 0.11.2: the ADC column always shows a percentage with the casts it comes from under it, and says "target died" or "resisted" when none could be judged (`mockups/part11`, picked: A). A bare dash now only
+  means that an ability does not double. The author had asked why three hits of Assassinate had a dash, and why some cells said "2 of 2" and others 100%.
+- **Used in the game on 23 Dec:** four heroic zones with a full group, 0.11.2. What it saved live is the same as a fresh reading of the log, and all totals are the same as ACT's.
+- Version 0.11.3: what that evening turned up. A boss's chest proves the kill, the game stopping does not end a fight, one death written three times counts once, and a class is remembered from
+  earlier fights (`LOG-RULES.md`, `FIGHT-RULES.md`). Tried by replaying that stretch of log at real speed. Saved fights are read again from the logs once.
+- Version 0.12.0: every finished fight has a **Summary** and a **Story** (`DESIGN.md`), and pointing at an ADC number lists its casts. For that a saved fight also keeps what everybody did in each
+  second (store version 10, 1.6 MB more for two weeks, all logs read again once in under 20 s). No number moved against 0.11.3 in 1,968 fights of three people's logs (`dump` before and after). Not used in the game yet.
+- Version 0.13.0: five themes (`DESIGN.md`, Look). The default did not change: 18 pages photographed in 0.12.0 and 0.13.0 are the same to the pixel (`private/themes.mjs`; the pages Look and About differ on purpose).
+  `private/theme_use.mjs` clicks through the setting, restarts and resets. Wrong turns: the calm themes first had no shadow behind names, which showed only at high see-through; and "absorbed" borrowed the
+  accent colour, so it was gold in Bronze. Not used in the game yet.
+- Version 0.14.0: step 1 of part 2. Big text over the game, the Windows voice, a bell on every line of the Story and a Warnings tab per boss, all learned from the saved fights
+  (`PART-2.md`, "Step 1 as built"). The log is now read ten times a second instead of three. No number moved: 1,590 fights the same as in 0.13.0 but for the 15th digit of one sum, which 0.13.0
+  itself changes from run to run. Not used in the game yet; the first evening should tell how late the game writes its log.
+- Version 0.15.0: the triggers page (`PART-2.md`, "The triggers page as built"): timer bars, General, zones, Class, sharing. Store version 11, because saved fights now also keep the buffs of the others:
+  all logs are read again once (279 MB in about 10 s). Not used in the game yet.
+- **Played on 23 Dec, 18:17 to 18:54, still with 0.14.0** (0.15.0 went in at 18:55): Inhumed Gardens [Heroic], five bosses, two wipes. Nothing was called, rightly: the only warning switched on was for another zone.
+  The game writes its log at once: over 1,236 seconds of fighting a new second was read 0.12 s after it began, nine times in ten within 0.38 s (`log-delay.json`).
+  The seven boss fights were then played through 0.15.0, which knew only the fights before each of them. Repeating timers over that evening: 52 of 59 in time, 4 early, 3 late. With everything switched on, more than three texts
+  at once push each other out, so a few messages were not seen; that is the limit of three and not a fault in the hearing.
+- Version 0.15.1: a wipe is a wipe when you go to a revive point, even if the log misses some of the deaths (`LOG-RULES.md`, "A wipe of which the log misses deaths"). Store version 12, so the old fights
+  are read again and put right.
+- Version 0.15.2: four more reasons in the wipe report (`LOG-RULES.md`, "More reasons for a wipe"). 18 of 41 wipes have one now, before it was 7. Store version 13, because saved fights now also keep power drains
+  of what was cured, and when the game refused a spell. No number of 2,030 fights moved. Not used in the game yet.
+- Version 0.16.0: shields. The meter learns by itself when a boss takes hardly any damage and says HOLD, IMMUNE and HIT IT (`PART-2.md`, "Shields as built"; rules and measurements in `LOG-RULES.md`).
+  Store version 14, because saved fights now also keep how big hits were in each second. No number moved: `dump` of 1,681 fights is the same but for the 16th digit of one sum, which changes from run to run. Rohden Aug and Makoo were played through a test copy at real speed.
+  Not used in the game yet.
+- **0.1.0** (24 Dec): ready for friends, not uploaded yet. The window that asks where the game is (`app/src-tauri/src/find.rs`), "Report a problem" and the message without WebView2 (`problem.rs`), the new name, README with clean pictures.
+  Settings, theme and size of the old name come along once (`bring_all` in `main.rs`). Tried in test copies: not found, a wrong folder, three found, the game started from a second folder (a stand-in program named EverQuest2.exe).
+  Found on the way: any folder with "logs" in it was taken for the game, even `C:\Windows`; and the list of player names that keeps them out of git had 100 of about 360.
+  Measured: 390 MB of memory with the meter alone, 520 MB with three more windows open, under 1% of one processor core while nothing happens.
+
+### Build and test
+
+```
+cargo test                          rules, fights, log following
+python -I tools/check_version.py     one version everywhere, and what is new is written down
+python -I tools/compare_act.py <ACT's fights> <the same log>   our fights against ACT's own. How to get them out: top of tools/ActDump.cs
+python -I tools/find_double_hits.py <log> --write    which abilities write a double cast as plain hits
+target/release/examples/import <log> <empty folder>   saves every fight of a log and checks that each comes back the same
+target/release/examples/shields <log> all       which shields are learned, and every call it would have made live, knowing only the fights before
+target/release/examples/why <log> json > wipes.jsonl; node tools/check_report.mjs wipes.jsonl    every wipe report in words
+target/release/examples/learned <log> <folder>       what the meter learns from a log, day by day, beside lists in a folder (can_double.tsv, ticks.tsv)
+python -I tools/check_deaths.py <log>        every death recap against a second reading of the log
+target/release/examples/dump <log> all > d.jsonl; python -I tools/check_casts.py d.jsonl    the casts in the ADC card against the ADC number
+target/release/examples/story <log> [title]          Summary and Story of each fight as JSON
+python -I tools/check_adc_why.py <log>       every "target died" and "resisted" in the ADC column against the raw log
+python -I tools/make_tick_table.py                   what works over time by the game's own words (gamedata/dots.json)
+python -I tools/find_heal_ticks.py <logs> --write    the same for heals, from the game's own words (gamedata/heals.json)
+python -I tools/check_ticks.py <log>         ticks and casts against a second reading of the log
+cd app && npx tauri build --no-bundle    -> target/release/eq2cc.exe (one file)
+EQ2_FOLDER=<folder>                 use this game folder instead of the real one
+target/release/examples/bosses <log> all test       what is learned about each boss, and its countdowns tried on later fights
+target/release/examples/shares <log> > shares.tsv    a shared line for everything the bosses did, each tried on the log
+powershell -File tools/check_act_share.ps1 <ACT.exe> shares.tsv result.txt    ACT's own code reads those lines (ACT is not started)
+target/release/examples/buffs <log>         buffs and death saves found in a log, and what any boss does
+python -I tools/check_styles.py     no style name is used for two things
+python -I tools/check_themes.py     every colour is in themes.css, every theme has them all, and text can be read
+EQ2_SAVED=<folder>                  keep the saved fights there
+EQ2_METER_TEST=1                    silent, off the screen, own settings, may run beside a copy in use. Also set WEBVIEW2_USER_DATA_FOLDER
+target/release/examples/replay.exe <log> <boss>   print a boss's fights from a log
+```
+
+## Not proven yet
+
+- Pasting a copied line into the game's chat. Chat lines of up to 376 characters were seen in the log.
+- Fights shorter than 30 s against ACT, and logs of other characters than the main one.
+- Raids (24 players) and mercenaries.
+- Reading classes from spells beyond one fight.
+
+- An unsigned exe on a PC with Smart App Control: read about, not tried.
+- EverQuest II from Daybreak's own launcher: its folder is known from others, only the Steam version was here to try.

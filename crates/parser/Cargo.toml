@@ -1,0 +1,13 @@
+[package]
+name = "eq2-parser"
+version.workspace = true
+edition = "2021"
+license = "MIT"
+description = "Reads EverQuest 2 log lines and turns them into fights and per-player numbers"
+
+[dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+regex = "1"
+
+[dev-dependencies]
+serde_json = "1"

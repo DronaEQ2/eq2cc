@@ -1,0 +1,98 @@
+# EQ2 Combat Companion
+
+A small combat meter for EverQuest II. It reads the log the game writes and shows your group's **DPS, HPS and cures** over the game. After the fight you can look up everything, and it learns your bosses so that it can warn you.
+
+<img src="docs/pictures/meter.png" width="440" alt="The meter">
+
+*The pictures show real fights with real numbers. Only the names of the people are changed.*
+
+Everybody in your group has a line, with the icon of their class. A pet with a name of its own has one too. The tabs at the bottom switch between DPS, HPS, cures, and all of it together.
+
+**This is a test version.** Its numbers were compared with ACT.
+
+## Get it
+
+1. Download **eq2cc.exe** from [Releases](../../releases). There is no installer.
+2. Put it in a folder of its own, for example `C:\Games\eq2cc`. Everything is kept there and nowhere else.
+3. Start it. Windows will probably say **"Windows protected your PC"**, because the file is not signed. Click **More info**, then **Run anyway**.
+4. In the game, type `/log` in the chat. That makes the game write its log.
+5. Play in a window or borderless window. In full screen nothing can be drawn over the game.
+
+The first start reads your old logs and saves the fights in them. That can take some seconds.
+
+| In the folder | What it is |
+|---|---|
+| `eq2cc.exe` | The program. For a new version, close it and replace only this file |
+| `triggers.json` | Your triggers and timers, with the times learned from your fights |
+| `Saved fights` | Every fight |
+| `Settings` | Everything else |
+
+**A friend's triggers:** if you have none yet, close the program and put their `triggers.json` beside `eq2cc.exe`. If you have your own, drag their file onto the Triggers page and choose which ones to add.
+
+### If something is wrong
+
+| What you see | What to do |
+|---|---|
+| "Where is EverQuest II?" | Start the game and the app finds it, or choose the folder with `EverQuest2.exe` in it. In Steam: right-click the game, Manage, Browse local files |
+| "No combat log yet" | Type `/log` in the game |
+| Windows blocks it and there is no "Run anyway" | That is Smart App Control, on some Windows 11 PCs. It blocks every program that is not signed. This version cannot run there |
+| It needs WebView2 | A free part of Windows from Microsoft that most PCs have. The app opens the download page for you |
+| The meter is off the screen | Right-click its icon beside the clock, Move to the middle of the screen |
+| "Windows does not let it write in this folder" | Move `eq2cc.exe` out of Program Files, to a folder of its own |
+| Anything else | Settings, About, **Report a problem**. It saves a file without names or chat. Open an [issue](../../issues) and add it |
+
+## The four icons at the top right
+
+<img src="docs/pictures/icon-triggers.svg" width="36" align="center" alt="Bell"> &nbsp;**Triggers.** What you want to be warned about: a big text, a voice or a bar that counts down. The app lists what the bosses said in your own fights and you switch on what you like, or you make your own. You can also share them with friends. The bell turns yellow when somebody has sent you one.
+
+<img src="docs/pictures/icon-fights.svg" width="36" align="center" alt="Clock"> &nbsp;**History.** Every fight that was saved, sorted by zone. Show only bosses, everything, or only wipes. Click a fight to see it again with all its numbers.
+
+<img src="docs/pictures/icon-settings.svg" width="36" align="center" alt="Gear"> &nbsp;**Settings.** Where the game is, five themes, size and see-through, whether it stays on top, what the meter shows, how loud the voice is, where fights are saved, and Report a problem.
+
+<img src="docs/pictures/icon-lock.svg" width="36" align="center" alt="Padlock"> &nbsp;**Lock.** Drag the meter where you want it, then press the padlock: it can no longer be moved or resized. The other icons hide until the mouse is on the meter. Press it again to unlock.
+
+The meter is on top of the game while you play. When you use another program, a browser for example, it goes behind that one, and it comes back with the game. If you want it on top of everything: Settings, Look, Keep on top, Always.
+
+For a fight from a few minutes ago, click the ▾ beside the boss's name. The button at the bottom right copies the numbers, one line for each person, to paste into chat.
+
+## What it does
+
+**One person's DPS, ability by ability.** Click a name on the meter. For each ability: total, share, DPS, hits, average, smallest and biggest hit, how often it hit, crits, and double casts (ADC). Damage taken, heals and cures are one click away.
+
+![The breakdown of one person](docs/pictures/breakdown.png)
+
+**Every fight, second by second.** Who did damage when, what the boss did, who cured, and how it compares with your last kill. On the left are your saved fights.
+
+![Saved fights](docs/pictures/fights.png)
+
+**After a wipe: what was different from your kills.**
+
+![A wipe](docs/pictures/wipe.png)
+
+**Triggers and timers.** It lists what each boss announced in your own fights, and you switch on what you want to see or hear. Nothing is switched on by itself.
+
+![Triggers](docs/pictures/triggers.png)
+
+## What it does not do
+
+- It changes nothing in the game or its folder.
+- It sends nothing anywhere.
+- It keeps nothing outside its own folder.
+
+To remove it, delete its folder.
+
+## For programmers
+
+Rust, [Tauri 2](https://tauri.app) and TypeScript. With Rust and Node installed: `cd app`, `npm ci`, `npx tauri build --no-bundle`. The program is then `target/release/eq2cc.exe`.
+
+| Read | For |
+|---|---|
+| [CHANGELOG.md](CHANGELOG.md) | What is new, and what the version numbers mean |
+| [docs/DESIGN.md](docs/DESIGN.md) | What it does and how it looks |
+| [docs/LOG-RULES.md](docs/LOG-RULES.md) | How to read the EQ2 log correctly, and the traps |
+| [docs/FIGHT-RULES.md](docs/FIGHT-RULES.md) | When a fight starts and ends, and how DPS is counted |
+| [docs/SAVED-FIGHTS.md](docs/SAVED-FIGHTS.md) | How fights are saved, and how the wipe report finds its reasons |
+| [docs/PART-2.md](docs/PART-2.md) | Boss warnings, triggers, timers, sharing |
+| [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md) | Layout of the project, and every check |
+
+MIT licence. Fan-made, not affiliated with or endorsed by Daybreak Game Company. EverQuest II is their trademark.
