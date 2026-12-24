@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod front;
 mod home;
+mod icon;
 mod art;
 mod find;
 mod follow;
@@ -448,13 +449,14 @@ fn main() {
             let spells = Arc::new(Spells::load(include_str!("../../../data/spells.tsv")));
             app.manage(Mutex::new(App { known: (*spells).clone(), picked: None, jobs, settings, folder, folder_changed: false, tracker: None, who: None, done: vec![], details: None, show_deaths: false, show_fight: false, last_line: None, pushed: [None; 2], spells }));
             let (past, trig, set, reset, bye) = (MenuItem::with_id(app, "past", "Past fights", true, None::<&str>)?, MenuItem::with_id(app, "triggers", "Triggers", true, None::<&str>)?, MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?, MenuItem::with_id(app, "reset", "Move to the middle of the screen", true, None::<&str>)?, MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?);
-            TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).tooltip("EQ2 Combat Companion").menu(&Menu::with_items(app, &[&past, &trig, &set, &reset, &bye])?)
+            TrayIconBuilder::new().icon(icon::tray().unwrap_or_else(|| app.default_window_icon().unwrap().clone())).tooltip("EQ2 Combat Companion").menu(&Menu::with_items(app, &[&past, &trig, &set, &reset, &bye])?)
                 .on_menu_event(|app, e| match e.id.as_ref() { "quit" => leave(app), "past" => { let app = app.clone(); tauri::async_runtime::spawn(open_history(app, None, false)); } "triggers" => { let app = app.clone(); tauri::async_runtime::spawn(triggers::open_triggers(app, Some(String::new()))); } "settings" => { let app = app.clone(); tauri::async_runtime::spawn(open_settings(app)); } _ => middle(app.clone()) }).build(app)?;
             { let h = h.clone(); thread::spawn(move || saved::run(h, work)); } if !known { find::look(&h); let h = h.clone(); thread::spawn(move || find::watch(h)); } else { app.state::<Shared>().lock().unwrap().read_logs(); }
             if any { let h = h.clone(); thread::spawn(move || { warn::windows(&h); }); }
             { let h = h.clone(); thread::spawn(move || front::watch(h)); } thread::spawn(move || follow_log(h));
             Ok(())
         })
+        .on_page_load(|w, _| if let Some(w) = w.app_handle().get_webview_window(w.label()) { icon::window(&w); })
         .on_window_event(|w, e| match e { WindowEvent::Moved(_) | WindowEvent::Resized(_) => moved(w), WindowEvent::CloseRequested { api, .. } => { api.prevent_close(); closed(w); } WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => share::dropped(w.app_handle(), paths), _ => {} })
         .run(tauri::generate_context!()).expect("could not start");
 }
