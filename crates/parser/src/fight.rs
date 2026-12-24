@@ -1,11 +1,11 @@
 //! Events -> fights -> numbers per player.
-use crate::buffs::{Book, Buff, How};
+use crate::buffs::{chat, Book, Buff, Channel, How};
 use crate::line::{parse_line, Crit, Event, Source, Swing, INTERCEPT, NOBODY};
 use crate::learn::{Lasts, Rule};
 use crate::shield::{self, Felt, Lost, Strokes};
 use crate::spells::Spells;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 /// Seconds without combat that end a fight. Same as ACT.
@@ -555,6 +555,21 @@ pub fn same_place(a: &str, b: &str) -> bool { let plain = |s: &str| s.trim_end_m
 
 /// Buffs from this many seconds before a fight belong to it: they are cast before the pull.
 const EVE: i64 = 120;
+/// Who is in the player's group, as far as the log says. Not the same as who is on our side: in an open zone strangers fight the same mobs.
+#[derive(Default)]
+struct Team { with: BTreeSet<Name>, gone: HashSet<Name>,
+    /// Every one of them was named when they came. Not so for a group one joins, or before the log says anything.
+    all: bool,
+    /// The visit to a zone in which the group broke up. The others may go on fighting there.
+    over: Option<i64> }
+impl Team {
+    fn join(&mut self, n: Name, named: bool) { self.gone.remove(&n); self.with.insert(n); self.all &= named; self.over = None; }
+    fn leave(&mut self, n: &str) { self.with.remove(n); self.gone.insert(n.into()); }
+    fn none(&mut self, visit: Option<i64>) { *self = Team { all: true, over: visit, ..Default::default() }; }
+}
+/// Only the player's own group gets into a zone with its kind behind the name: "Pit [Heroic]".
+fn private(zone: &str) -> bool { zone.ends_with(']') }
+
 /// Follows one character's log. Feed it every line in order.
 pub struct Tracker {
     me: Name, zone: String, visit: i64, names: HashSet<Name>,
@@ -562,6 +577,7 @@ pub struct Tracker {
     side: HashMap<Name, bool>,
     /// Friends for sure: in the group, or healed by or healing one of us. Still friends after changing zone, or a pull before the first heal would be missed.
     sure: HashSet<Name>,
+    team: Team,
     classes: HashMap<Name, String>,
     /// Channelers: their pet takes part of the hits meant for others, written as focus damage to the channeler.
     channelers: HashSet<Name>,
@@ -608,12 +624,34 @@ fn blow<'a>(e: &Event<'a>) -> Option<(&'a str, &'a str)> {
 impl Tracker {
     pub fn new(me: &str) -> Self {
         let me: Name = me.into();
-        Tracker { side: HashMap::from([(me.clone(), true)]), names: HashSet::from([me.clone()]), me, zone: String::new(), visit: 0, sure: HashSet::new(), classes: HashMap::new(), channelers: HashSet::new(), stopped: HashMap::new(), cur: None, before: vec![], stray: VecDeque::new(), line: 0, curse: HashMap::new(), down: HashMap::new(), fell: HashMap::new(), news: false, heard: 0, pause: None, stops: VecDeque::new(), lines: VecDeque::new(), thawed: false, open: None, late: None, spells: Spells::default(), book: Book::default(), buffs: VecDeque::new(), shared: 0 }
+        Tracker { side: HashMap::from([(me.clone(), true)]), names: HashSet::from([me.clone()]), me, zone: String::new(), visit: 0, sure: HashSet::new(), team: Team::default(), classes: HashMap::new(), channelers: HashSet::new(), stopped: HashMap::new(), cur: None, before: vec![], stray: VecDeque::new(), line: 0, curse: HashMap::new(), down: HashMap::new(), fell: HashMap::new(), news: false, heard: 0, pause: None, stops: VecDeque::new(), lines: VecDeque::new(), thawed: false, open: None, late: None, spells: Spells::default(), book: Book::default(), buffs: VecDeque::new(), shared: 0 }
     }
     /// With the spell table it remembers what class somebody played in earlier fights.
     pub fn knowing(mut self, spells: &Spells) -> Self { self.spells = spells.clone(); self.book = Book::new(spells); self }
     /// Who belongs to us, and their class, "" if it is not known. Oneself comes first.
     pub fn people(&self) -> Vec<(String, String)> { std::iter::once(&self.me).chain(self.sure.iter().filter(|n| **n != self.me)).map(|n| (n.to_string(), self.classes.get(n).cloned().unwrap_or_default())).collect() }
+    /// Who is in the group now, and their class, "" if it is not known. Oneself comes first.
+    pub fn group(&self) -> Vec<(String, String)> { std::iter::once(&self.me).chain(self.team.with.iter().filter(|n| **n != self.me)).map(|n| (n.to_string(), self.class(n).into())).collect() }
+    /// What a line says about the group.
+    fn team(&mut self, text: &str, event: Option<&Event>) {
+        if text.starts_with("Logging to '") && text.ends_with("*ON*") { return self.team.none(None); }          // written at every login
+        if text.starts_with("You form a group with ") { self.team.none(None); }
+        if text == "You have joined the group." { self.team = Team::default(); return; }
+        let me = self.me.clone(); if let Some((who, Channel::Group, _)) = chat(text, &me) { if who != &*self.me && !who.contains('.') { if !self.team.with.contains(who) { let n = self.name(who); self.team.join(n, false); } } return; }
+        let (a, b, helps) = match event {
+            Some(Event::Joined(n)) => { let n = self.name(n); return self.team.join(n, true); }
+            Some(Event::Left(n)) => return self.team.leave(n),
+            Some(Event::Alone) => return self.team.none(Some(self.visit)),
+            Some(Event::Heal { src, dst, .. } | Event::Ward { src, dst, .. }) => (src.name, *dst, true),
+            Some(e) => match blow(e) { Some((a, b)) => (a, b, false), None => return }, None => return };
+        // Inside a zone of one's own everybody on our side is with us. Outside only who helps us or is helped, and not if the log has named everybody.
+        let own = private(&self.zone); if if own { self.team.over == Some(self.visit) } else { !helps || self.team.all } { return; }
+        let ours = |n: &str| n == &*self.me || self.team.with.contains(n);
+        for (n, other) in [(a, b), (b, a)] {
+            if n == &*self.me || n == NOBODY || trash(n) || n.contains(' ') || self.team.with.contains(n) || self.team.gone.contains(n) || !(if own { self.side_of(n) == Some(true) } else { ours(other) }) { continue; }
+            let n = self.name(n); return self.team.join(n, false);
+        }
+    }
     pub fn class(&self, who: &str) -> &str { self.classes.get(who).map_or("", |c| c) }
     pub fn current(&self) -> Option<&Fight> { self.cur.as_ref() }
     /// When this person last cured a curse, as a clock time. The log only shows casts that cured something.
@@ -704,7 +742,7 @@ impl Tracker {
         let event = parse_line(text, &me); let mut book = std::mem::take(&mut self.book); let (new, still) = book.hear(t, text, event.as_ref(), &me, &|n| self.side_of(n) == Some(true)); self.book = book;
         if let Some(b) = new { while self.buffs.front().is_some_and(|x| t - x.at > 3600) { self.buffs.pop_front(); } self.buffs.push_back(b); }
         if let Some((spell, secs)) = still { if let Some(b) = self.buffs.iter_mut().rev().find(|b| b.how == How::Work && b.spell == spell) { b.secs = Some(secs); } }
-        let Some(event) = event else { return done };
+        let Some(event) = event else { self.team(text, None); return done };
         if let Event::Zone(z) = event {
             let done = done.or_else(|| self.finish()); self.open = None; self.pause = None;
             self.stray.clear(); self.before.clear(); self.zone = z.into(); self.visit = t;
@@ -719,7 +757,7 @@ impl Tracker {
         if let Event::Cure { src, curse: true, .. } = &event { let who = self.name(src.name); self.curse.insert(who, t); }
         self.alive(t, &event);
         let stopped = self.pair(t, &event);
-        self.meet(&event);
+        self.meet(&event); self.team(text, Some(&event));
         let mine = blow(&event).map(|b| self.ours(b));
         if mine == Some(true) && self.cur.is_none() {
             self.down.retain(|_, d| t - *d <= GAP);

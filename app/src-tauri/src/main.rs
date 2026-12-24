@@ -119,10 +119,11 @@ impl App {
         let key = match &self.picked { Some((k, _)) => k.clone(), None => self.who.as_ref().map(|w| Key { server: w.0.clone(), me: w.1.clone(), start: f.start }) };
         Some(Details { show_deaths: false, show_fight: false, list: self.settings.list, whole: self.picked.as_ref().is_some_and(|p| p.0.is_none()), key, breakdown: f.breakdown(&p.name, &self.known), fight: v })
     }
-    /// Who is in the group now, with their classes: who did something in the fight on the meter. Before the first one, who was seen helping.
+    /// Who is in the group now, with their classes. In the first fight with somebody only that fight knows the class.
     fn group(&self) -> Vec<(String, String)> {
-        let v: Vec<(String, String)> = self.running().map(|r| r.1).or_else(|| self.done.last().map(|f| f.view(&self.spells, false))).map(|v| v.players.into_iter().filter(|p| p.damage + p.healing + p.taken > 0.0).map(|p| (p.name, p.class)).collect()).unwrap_or_default();
-        if v.is_empty() { self.tracker.as_ref().map(Tracker::people).unwrap_or_default().into_iter().filter(|p| !p.1.is_empty()).collect() } else { v }
+        let mut v = self.tracker.as_ref().map(Tracker::group).unwrap_or_default();
+        if v.iter().any(|p| p.1.is_empty()) { if let Some((_, f)) = self.running() { for p in v.iter_mut().filter(|p| p.1.is_empty()) { if let Some(x) = f.players.iter().find(|x| x.name == p.0) { p.1 = x.class.clone(); } } } }
+        v
     }
     /// The fight in the details window, if it is over.
     fn looked_at(&self) -> Option<Fight> { match &self.picked { Some((_, f)) => Some(f.clone()), None => { let s = self.details.as_ref()?.1; self.done.iter().find(|f| f.start == s).cloned() } } }
@@ -366,7 +367,7 @@ fn follow_log(app: AppHandle) {
     // The meter is redrawn about three times a second. A warning cannot wait that long, so the log is read more often.
     let (mut news, mut drawn) = (false, std::time::Instant::now());
     let mut follower: Option<follow::Follower> = None;
-    let mut was_live = false;
+    let (mut was_live, mut with) = (false, vec![]);
     loop {
         let state = app.state::<Shared>();
         {
@@ -393,7 +394,10 @@ fn follow_log(app: AppHandle) {
             if let Some(s) = a.tracker.as_ref().and_then(Tracker::current).map(|c| c.start) { a.done.retain(|f| f.last < s); }
             let live = a.tracker.as_ref().and_then(Tracker::current).is_some_and(|c| now() - c.last <= GAP);
             let n = warn::Now { me: a.who.as_ref().map_or(String::new(), |w| w.1.clone()), zone: a.tracker.as_ref().map_or(String::new(), |t| t.zone().into()), people: a.tracker.as_ref().map(Tracker::people).unwrap_or_default() }; let spells = a.spells.clone();
-            drop(a); let me = n.me.clone(); warn::listen(&app, &lines, !switched, live, n, &spells); if !switched { share::listen(&app, &lines, &me, live); }
+            // The list of triggers shows who is in the group.
+            let team = if lines.is_empty() && !switched && !over { None } else { a.tracker.as_ref().map(Tracker::group).filter(|g| *g != with) };
+            drop(a); if let Some(g) = team { with = g; let _ = app.emit("triggers", ()); }
+            let me = n.me.clone(); warn::listen(&app, &lines, !switched, live, n, &spells); if !switched { share::listen(&app, &lines, &me, live); }
             news |= live && !lines.is_empty();
             if switched || over || live != was_live || news && drawn.elapsed() >= Duration::from_millis(300) { (news, drawn) = (false, std::time::Instant::now()); let _ = app.emit("changed", ()); }
             was_live = live;

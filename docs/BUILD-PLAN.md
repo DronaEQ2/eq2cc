@@ -128,6 +128,8 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
   Store version 14, because saved fights now also keep how big hits were in each second. No number moved: `dump` of 1,681 fights is the same but for the 16th digit of one sum, which changes from run to run. Rohden Aug and Makoo were played through a test copy at real speed.
   Not used in the game yet.
 - **0.1.0** (24 Dec): ready for friends, not uploaded yet. The window that asks where the game is (`app/src-tauri/src/find.rs`), "Report a problem" and the message without WebView2 (`problem.rs`), the new name, README with clean pictures.
+- **0.1.0 is public** since 24 Dec, 23:09: https://github.com/DronaEQ2/eq2cc/releases. "Not uploaded yet" above was true when it was written.
+- **0.1.1** (24 Dec): who is in the group, and All classes back in the list. See "Who is in the group" in PART-2.
   Settings, theme and size of the old name come along once (`bring_all` in `main.rs`). Tried in test copies: not found, a wrong folder, three found, the game started from a second folder (a stand-in program named EverQuest2.exe).
   Found on the way: any folder with "logs" in it was taken for the game, even `C:\Windows`; and the list of player names that keeps them out of git had 100 of about 360.
   Measured: 390 MB of memory with the meter alone, 520 MB with three more windows open, under 1% of one processor core while nothing happens.

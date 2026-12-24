@@ -2,6 +2,12 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.1.1
+
+- "In your group now" on the Triggers page only shows people who really are in your group. It took everybody from the last fight, so in an open zone strangers who fought nearby stood there too.
+- "All classes" stays in the list while you play, and leads to every buff that is known. Before, the row for your group took its place.
+- The list follows when somebody joins or leaves.
+
 ## 0.1.0
 
 The first version for friends to test. It has only been tested on EQ2 Live servers.

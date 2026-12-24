@@ -30,6 +30,8 @@ const folds = new Map<string, boolean>(JSON.parse(localStorage.getItem("triggerF
 /** Which kinds of zones are wanted: none is all of them. And whether only that is wanted which is on: "" or "on:", which its own folds begin with. */
 const picked = new Set<string>(JSON.parse(localStorage.getItem("triggerKinds") ?? "[]") as string[]); let only = localStorage.getItem("triggerOnly") ?? "";
 const remember = () => { localStorage.setItem("triggerFolds", JSON.stringify([...folds].filter(f => !/^(on:|z:|f:)/.test(f[0])))); localStorage.setItem("triggerKinds", JSON.stringify([...picked])); localStorage.setItem("triggerOnly", only); };
+/** Whether somebody else is in the group. */
+const mates = (x: { playing: boolean; group: [string, string][]; me: string }) => x.playing && x.group.some(g => g[0] !== x.me);
 let copied = "", inside = 0, naming = "", notice = "";
 let search = "", menu = "", more = false, sure = 0, picking = false, writing = false, found: Found | null = null, foundFor = "";
 
@@ -89,10 +91,12 @@ function tree(b: Board) {
   html += head("general", "General", count(on(general)), !top, (!only && has("any boss", "what many bosses do") ? `<button class="zn${at.k === "general" ? " sel" : ""}" data-general>Any boss<em>${b.general ? `${b.general} found` : ""}</em></button>` : "") + leaves(boss, true) + group("everywhere", "Everywhere", count(on(rest)), leaves(rest)));
 
   // The classes of the people who are here now, and those that have something switched on.
-  const classed = of(p => p.in === "class"), about = (c: string) => classed.filter(t => (t.place as { class: string }).class === c), here = b.group.map(g => g[1]).filter(Boolean), open = isOpen("group", true);
-  const names = [...new Set([...only ? [] : here, ...classed.map(t => (t.place as { class: string }).class)])].filter(c => c && (!search || has(c) || about(c).length)).sort((x, y) => Number(y === b.class) - Number(x === b.class) || x.localeCompare(y));
-  html += head("class", "Class", count(on(classed)) || (here.length ? `${here.length} in your group` : ""), !top, group("anyclass", "Any class", count(on(about(""))), leaves(about(""))) + (names.length || !search && !only ? `<button class="zn${at.k === "class" && at.cls === (b.playing ? null : "*") ? " sel" : ""}" data-class="${b.playing ? "" : "*"}"><i ${folding("group", open)}>${open ? "▾" : "▸"}</i>${b.playing ? "In your group now" : "All classes"}<em>${here.length || ""}</em></button>` : "")
-    + (open ? names.map(c => `<button class="bo${at.k === "class" && at.cls === c ? " sel" : ""}" data-class="${esc(c)}"><span class="cl" style="background:${colour(c)}"></span>${esc(upper(c))}<em>${c === b.class ? "you" : b.classes[c] ? `${b.classes[c]} known` : ""}</em></button>${leaves(about(c))}`).join("") : ""));
+  const classed = of(p => p.in === "class"), about = (c: string) => classed.filter(t => (t.place as { class: string }).class === c), here = b.group.map(g => g[1]).filter(Boolean);
+  const row = (c: string) => `<button class="bo${at.k === "class" && at.cls === c ? " sel" : ""}" data-class="${esc(c)}"><span class="cl" style="background:${colour(c)}"></span>${esc(upper(c))}<em>${c === b.class ? "you" : b.classes[c] ? `${b.classes[c]} known` : ""}</em></button>${leaves(about(c))}`;
+  // "In your group now" only while somebody is. "All classes" is always there: it leads to every buff that is known.
+  const some = (l: string[]) => [...new Set(l)].filter(c => c && (!search || has(c) || about(c).length) && (!only || about(c).length)).sort((x, y) => Number(y === b.class) - Number(x === b.class) || x.localeCompare(y)), near = mates(b) ? some(here) : [], far = some(classed.map(t => (t.place as { class: string }).class)).filter(c => !near.includes(c));
+  const part = (key: string, name: string, cls: string, n: number, l: string[]) => { const open = isOpen(key, true); return `<button class="zn${at.k === "class" && (at.cls ?? "") === cls ? " sel" : ""}" data-class="${cls}"><i ${folding(key, open)}>${open ? "▾" : "▸"}</i>${name}<em>${n || ""}</em></button>${open ? l.map(row).join("") : ""}`; };
+  html += head("class", "Class", count(on(classed)) || (near.length ? `${here.length} in your group` : ""), !top, group("anyclass", "Any class", count(on(about(""))), leaves(about(""))) + (near.length ? part("group", "In your group now", "", here.length, near) : "") + (far.length || !search && !only ? part("classes", "All classes", "*", 0, far) : ""));
 
   // The versions of one zone stand together, the zone that was played last comes first.
   const zones = all.filter(z => z !== top), base = (z: Area) => z.zone.replace(/\s*\[.*/, ""), order = [...new Set(zones.map(base))], kinds = [...new Set(zones.map(z => version(z.zone)))].sort((x, y) => place(x) - place(y) || x.localeCompare(y)), pressed = only ? [] : kinds.filter(k => picked.has(k)), wanted = (k: string) => !pressed.length || pressed.includes(k);
@@ -161,7 +165,7 @@ async function form(t: Trigger, draft?: "new" | "learned") {
   // Where
   if (t.place.in === "boss" && !own) { const p = t.place, all = [...new Set([...f.zones, ...p.zones])]; html += line("Where", `<span class="chips2">${all.map(z => chip("zone", z, all.filter(x => version(x) === version(z)).length > 1 || !version(z) ? esc(short(z)) + (version(z) ? ` ${esc(version(z))}` : "") : esc(version(z)), p.zones.includes(z))).join("")}</span>${hint(all.length > 1 ? "the versions you met this boss in" : "the only zone you met this boss in")}`); }
   else if (own && !(t.place.in === "class" && (w.kind === "save" || w.kind === "buff"))) { const p = t.place, z = p.in === "zone" ? p.zone : p.in === "boss" ? p.zones[0] : "", zones = board!.zones; const bosses = zones.find(x => x.zone === z)?.bosses ?? [];
-    html += line("Where", drop("place", p.in === "class" ? `class:${p.class}` : z, [["", "General, everywhere"], ...[...new Set(["", ...board!.playing ? board!.group.map(g => g[1]).filter(Boolean) : Object.keys(board!.classes).filter(Boolean).sort(), ...(p.in === "class" ? [p.class] : [])])].map(c => [`class:${c}`, `Class, ${esc(upper(c)) || "any"}`] as [string, string]), ...zones.map(x => [x.zone, `${zoneName(x.zone)}${x.here ? " <b class=\"you\">here</b>" : ""}`] as [string, string])], "pl") + (z ? drop("inboss", p.in === "boss" ? p.boss : "", [["", "the whole zone"], ...bosses.map(b => [b.boss, esc(b.boss)] as [string, string])], "pl") : "") + (p.in === "boss" ? hint("in the list under its name") : "")); }
+    html += line("Where", drop("place", p.in === "class" ? `class:${p.class}` : z, [["", "General, everywhere"], ...[...new Set(["", ...mates(board!) ? board!.group.map(g => g[1]).filter(Boolean) : [], ...Object.keys(board!.classes).filter(Boolean).sort(), ...(p.in === "class" ? [p.class] : [])])].map(c => [`class:${c}`, `Class, ${esc(upper(c)) || "any"}`] as [string, string]), ...zones.map(x => [x.zone, `${zoneName(x.zone)}${x.here ? " <b class=\"you\">here</b>" : ""}`] as [string, string])], "pl") + (z ? drop("inboss", p.in === "boss" ? p.boss : "", [["", "the whole zone"], ...bosses.map(b => [b.boss, esc(b.boss)] as [string, string])], "pl") : "") + (p.in === "boss" ? hint("in the list under its name") : "")); }
   if (!isNew) {
     html += `<div class="fm mo"><button data-do="more">${more ? "▾" : "▸"} More options</button>${more ? "" : hint("sound, colour, warn again, which character, note")}<span class="sp"></span>${more ? "" : shareButton + last()}</div>`;
     if (more) html += line("Sound", `${drop("sound", t.sound, [["", "None"], ...SOUNDS.map(s => [s, s] as [string, string])], "kd")}${hint("before the voice")}`)
@@ -218,15 +222,15 @@ function trig(s: Spell): Trigger {
   return s.saves ? fresh({ kind: "save", spell: s.spell }, place, "Tank saved", { on: false, timer: true, colour: 4, whom: { who: "tank" } }) : fresh({ kind: "buff", spell: s.spell }, place, s.spell.slice(0, 40), { on: false, timer: true, show: false, say: false, colour: 2, whom: { who: s.helps === "o" && s.on_me ? "me" : "anybody" } });
 }
 async function classPage(c: Classes, cls: string | null) {
-  const here = new Set(c.group.map(g => g[1])), all = cls === "*", wanted = (x: string) => cls && !all ? x === cls : all || here.has(x) || !x, by = [...new Set(c.spells.map(s => s.class))].filter(wanted);
+  const here = new Set(mates(c) ? c.group.map(g => g[1]) : []), all = cls === "*", wanted = (x: string) => cls && !all ? x === cls : all || here.has(x) || !x, by = [...new Set(c.spells.map(s => s.class))].filter(wanted);
   const names = (x: string) => c.group.filter(g => g[1] === x).map(g => esc(g[0])).join(", ");
   const blocks = await Promise.all(by.map(async x => `<div class="who2">${esc(upper(x) || "Any class")} <span class="hint">&nbsp;${names(x) || (all ? "" : "")}</span></div>${(await Promise.all(c.spells.map(async (s, i) => { if (s.class !== x) return ""; const t = trig(s), secs = s.saves ? s.again : s.secs;
     return `<div class="wrow go" data-spell="${i}">${await drawn(s.pic)}<span class="tx">${esc(s.spell)}<small>${s.saves ? "saves one person from death" : s.helps === "s" ? "whoever casts it" : s.helps === "o" ? "cast on one person" : "the whole group"}${s.by.length ? ` &nbsp;·&nbsp; by ${s.by.slice(0, 3).map(esc).join(", ")}` : ""}</small></span><span class="mine">${t.on ? `on ${{ me: "me", tank: "the tank", healers: "healers", anybody: "anybody", one: t.whom.who === "one" ? esc(t.whom.name) : "" }[t.whom.who]}` : ""}</span><span class="kinds"><i class="exact" title="${s.saves ? "Until it can be cast again" : "How long it lasts"}">${secs ? long(t.secs?.[0] ?? secs) : "?"}</i></span><span class="hint src">${known(s)}</span><button class="sw${t.on ? "" : " off"}" data-cast="${i}" role="switch" aria-checked="${t.on}"></button></div>`; }))).join("")}`));
   // Those the log shows nothing of are named as well, or it looks as if they were forgotten.
   const silent = Object.entries(c.met).filter(([x]) => all && !by.includes(x)).sort((x, y) => y[1] - x[1]).map(([x, n]) => `<div class="wrow silent"><b class="whose">${esc(upper(x))}</b><span class="hint">in ${n === 1 ? "one fight" : `${n} fights`} with you, but the log shows no buff of theirs that a timer could follow</span></div>`).join("");
   const quiet = cls && !all ? [] : [...here].filter(x => x && !by.includes(x));
-  return `<div class="ttl"><span>${cls && !all ? esc(upper(cls)) : all ? "All classes" : "In your group now"}</span><span class="sp"></span>${chips(all ? "*" : cls ?? "", [["", "My group"], ["*", "All classes"]])}</div><div class="saying">What the others cast on you and on each other, by class. Switch on what you want to follow.</div>
-    <div class="lines">${blocks.join("") + (silent && `<div class="who2">No buffs to follow</div>${silent}`) || `<div class="msg mut">${cls && !all ? `The log has shown nothing of ${/^[aeiou]/.test(cls) ? "an" : "a"} ${esc(cls)} yet.` : c.playing || all ? "Nothing yet. It fills up with every fight that is saved." : "The game is not running. When you play, the classes of your group are here."}</div>`}</div>
+  return `<div class="ttl"><span>${cls && !all ? esc(upper(cls)) : all ? "All classes" : "In your group now"}</span><span class="sp"></span>${chips(all ? "*" : cls || "", [["", "My group"], ["*", "All classes"]])}</div><div class="saying">What the others cast on you and on each other, by class. Switch on what you want to follow.</div>
+    <div class="lines">${blocks.join("") + (silent && `<div class="who2">No buffs to follow</div>${silent}`) || `<div class="msg mut">${cls && !all ? `The log has shown nothing of ${/^[aeiou]/.test(cls) ? "an" : "a"} ${esc(cls)} yet.` : mates(c) || all ? "Nothing yet. It fills up with every fight that is saved." : `${c.playing ? "Nobody is in your group" : "The game is not running"}. When you play with others, their classes are here.`}</div>`}</div>
     <div class="hint end">${quiet.length ? `Nothing seen yet of: ${quiet.map(x => esc(upper(x))).join(", ")}. ` : ""}Some buffs leave nothing in the log. They are not listed: the meter cannot see them unless somebody calls them in the group with their time.${c.spells.some(s => s.works && by.includes(s.class)) ? " “Seen by what it does” means that no line says when it was cast: its timer starts when it first does something." : ""}</div>`;
 }
 
@@ -280,10 +284,11 @@ let got: Inbox | null = null;
 let turn = 0;
 async function draw() {
   if (writing) return; const mine = ++turn;
-  const b = await invoke<Board>("board", { open: [...folds].filter(f => f[1] && f[0].startsWith("z:")).map(f => f[0].slice(2)) }); if (mine !== turn) return; const first = !board; board = b;
-  if (first && at.k === "nothing") at = { k: "class", cls: b.playing ? null : "*" };
+  const b = await invoke<Board>("board", { open: [...folds].filter(f => f[1] && f[0].startsWith("z:")).map(f => f[0].slice(2)) }); if (mine !== turn) return; const first = !board, had = board && mates(board); board = b;
   // It may have been changed in another window, or deleted.
   if (at.k === "trigger" && at.t.id && !writing) { const id = at.t.id, t = b.list.find(x => x.id === id); if (t) { const { lo: _, hi: __, here: ___, ...own } = t; at = { ...at, t: own }; } else at = { k: "class", cls: null }; }
+  // Without a group the page of one's group would be empty. Pressing "My group" still says why.
+  if (at.k === "nothing" && first || at.k === "class" && (at.cls === null || !at.cls && had && !mates(b))) at = { k: "class", cls: mates(b) ? null : "*" };
   let right = "";
   if (at.k === "boss" || at.k === "general") { page = await invoke<Page>("boss_page", at.k === "boss" ? { boss: at.boss, zone: at.zone } : { boss: "", zone: "" }); right = await bossPage(page); }
   else if (at.k === "class") { spells = await invoke<Classes>("class_page"); right = await classPage(spells, at.cls); }
@@ -340,7 +345,7 @@ async function press(b: HTMLElement) {
   if (d.naming) { naming = d.naming; await draw(); await invoke("typing", { on: true }); box.querySelector<HTMLInputElement>("[data-field^=name]")?.focus(); return; }
   if (d.trigger) { const l = board!.list.find(x => x.id === Number(d.trigger)); if (l) { const { lo: _, hi: __, here: ___, ...own } = l; found = null; foundFor = ""; go({ k: "trigger", t: own }); } return; }
   if (d.boss !== undefined) return go({ k: "boss", boss: d.boss, zone: d.in! });
-  if (d.general !== undefined) return go({ k: "general" }); if (d.class !== undefined) return go({ k: "class", cls: d.class || null });
+  if (d.general !== undefined) return go({ k: "general" }); if (d.class !== undefined) return go({ k: "class", cls: d.class });
   if (d.warn === "on" && page) { const i = page.items[Number(d.at)]; await change(i, page, { on: !usual(i, page).on }); return draw(); }
   if (d.item !== undefined && page) { const x = usual(page.items[Number(d.item)], page); found = null; foundFor = ""; return go({ k: "trigger", t: x, draft: x.id ? undefined : "learned" }); }
   if (d.cast !== undefined && spells) { const x = trig(spells.spells[Number(d.cast)]); await invoke("set_trigger", { trigger: { ...x, on: !x.on } }); return draw(); }
@@ -358,7 +363,7 @@ async function press(b: HTMLElement) {
     return draw();
   }
   if (d.chip) {
-    const v = d.value!; if (d.chip === "view") return go(at.k === "boss" ? { ...at, zone: v } : { k: "class", cls: v || null }); if (!t) return;
+    const v = d.value!; if (d.chip === "view") return go(at.k === "boss" ? { ...at, zone: v } : { k: "class", cls: v }); if (!t) return;
     if (d.chip === "whom") return put({ whom: { who: v } as Whom });
     if (d.chip === "zone" && t.place.in === "boss") { const on = t.place.zones.includes(v), zones = on ? t.place.zones.filter(z => z !== v) : [...t.place.zones, v]; if (zones.length) return put({ place: { ...t.place, zones } }); } return;
   }

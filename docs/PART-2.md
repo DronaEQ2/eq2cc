@@ -290,7 +290,14 @@ Not tried: a real settings file of ACT with many triggers of a player.
 Under them stands every class the player fought beside of which there is no buff to follow, with the number of fights, so that nobody takes them for forgotten. `private/class_test.py` checks both with the real logs.
 
 **"Here" and "now" need the game (24 Dec 2026).** The log ends in the last zone long after the game was closed, and the page said "You are here" from it. Now `find.rs` looks every 3 seconds whether EverQuest2.exe runs from our folder, and the zone and the group count only if the log has a line from after its start. The game writes the zone in the same second a character logs in (all 112 logins in six logs, counted by the line "Logging to" after ten quiet minutes or more).
-If the log grows although the game does not run on this PC, it is played on another one, and then ten quiet minutes are the end. With nobody playing, the page has no "You are here", "In your group now" becomes "All classes", and the title only says how many are on. Test copies see a running game through the file in `EQ2_RUNNING`: `<folder>|<since when>`.
+If the log grows although the game does not run on this PC, it is played on another one, and then ten quiet minutes are the end. With nobody playing, the page has no "You are here" and no "In your group now", and the title only says how many are on. Test copies see a running game through the file in `EQ2_RUNNING`: `<folder>|<since when>`.
+
+**Who is in the group (0.1.1, 24 Dec 2026).** The page took everybody from the fight on the meter. In an open zone those are also strangers who hit the same mobs: the author stood alone and saw three classes "in your group". Now `Team` in `fight.rs` follows the log:
+- in: "You form a group with", "has joined the group", whoever writes in the group chat, and whoever fights on our side in a zone with its kind behind the name ("[Heroic]"), because only one's own group gets in there. If one joins a group that was there before, the log does not name the others: then also who heals us or is healed.
+- out: "left the group", "The group has disbanded", "You have left the group", and every login ("Logging to ... *ON*").
+- Measured on two real logs with `cargo run --release -p eq2-parser --example group <log>`: it follows every join and leave the log writes. A first version counted a stranger who healed somebody in the guild hall. That is why heals do not count in a group one started oneself: there the log names everybody. A pet with a name of its own counts as a person, as everywhere.
+- The warnings were not wrong: they always asked a stricter list.
+"All classes" is now a row of its own under it, and "In your group now" is only there while somebody is. The window is drawn again when the group changes. `private/list_test.py` checks all of it with a stranger and with a friend.
 
 ## Shields as built (0.16.0, 24 Dec 2026)
 

@@ -456,3 +456,29 @@ fn how_the_double_cast_rate_came_about() {
     for (at, s) in [(100, "YOU hit Grak for 5B crushing damage."), (103, hymn), (105, "YOU hit Grak for 5B crushing damage."), (160, hymn), (200, "YOU hit Grak for 5B crushing damage."), (205, "Hero is protected from death by Aid of Grom!"), (206, "Grak hits YOU for 5B crushing damage."), (600, hymn), (900, "YOU hit Grak for 5B crushing damage.")] { all.extend(t.feed(at, s)); } all.extend(t.tick(2000));
     assert_eq!(all.iter().map(|f| f.buffs.iter().map(|b| b.at).collect::<Vec<_>>()).collect::<Vec<_>>(), [vec![103], vec![160, 205], vec![]], "in it, or shortly before the pull, and never in two");
 }
+
+/// Who is in the group after these lines, without oneself.
+fn group(lines: &[&str]) -> Vec<String> { let mut t = fight::Tracker::new("Hero"); for (i, l) in lines.iter().enumerate() { t.feed(100 + i as i64, l); } t.group().into_iter().skip(1).map(|p| p.0).collect() }
+const OPEN: &str = "You have entered Pit.";
+const OWN: &str = "You have entered Pit [Heroic].";
+const BESIDE: &str = "Scout hits a rat for 100 crushing damage.";
+#[test]
+fn a_stranger_who_fights_nearby_is_not_in_the_group() {
+    assert!(group(&[OPEN, "Hero hits a rat for 5 crushing damage.", BESIDE]).is_empty());
+    assert!(group(&["Scout has joined the group.", OPEN, "Hero hits a rat for 5 crushing damage.", "The group has disbanded.", BESIDE]).is_empty());
+    assert_eq!(group(&["You form a group with Elna Sharptooth.", OPEN, "Scout's Balm heals Hero for 5 hit points."]), ["Elna Sharptooth"], "the log names everybody who comes to one's own group");
+}
+#[test]
+fn the_group_is_who_came_who_writes_in_it_and_who_is_in_a_zone_of_its_own() {
+    assert_eq!(group(&["Scout has joined the group.", "Tank has joined the group.", "Tank left the group."]), ["Scout"]);
+    assert_eq!(group(&["You have joined the group.", "\\aPC 7 Scout:Scout\\/a says to the group, \"hi\"", "\\aPC 8 Tank:Tank\\/a says to the guild, \"hi\"", OPEN, "Healer's Balm heals Scout for 5 hit points."]), ["Healer", "Scout"]);
+    assert_eq!(group(&["You have joined the group.", OWN, "Hero hits a rat for 5 crushing damage.", BESIDE, OPEN]), ["Scout"], "and still after leaving the zone");
+    assert!(group(&["You have joined the group.", OWN, "Hero hits a rat for 5 crushing damage.", BESIDE, "The group has disbanded.", BESIDE]).is_empty(), "the others may go on fighting there");
+    assert!(group(&["You have joined the group.", OWN, "Hero hits a rat for 5 crushing damage.", BESIDE, "Scout left the group.", BESIDE]).is_empty());
+}
+#[test]
+fn after_a_login_nobody_is_in_the_group_until_the_log_says_so() {
+    let login = "Logging to 'logs/Server/eq2log_Hero.txt' is now *ON*";
+    assert!(group(&["Scout has joined the group.", login, OPEN, "Hero hits a rat for 5 crushing damage.", BESIDE]).is_empty());
+    assert_eq!(group(&["Scout has joined the group.", login, OWN, "Hero hits a rat for 5 crushing damage.", BESIDE]), ["Scout"], "back in the zone of the group");
+}
