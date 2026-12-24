@@ -25,6 +25,8 @@ pub struct Ask { places: Vec<Place>, wrong: Option<PathBuf>, folder: Option<Path
 
 /// The same folder can be written in more than one way.
 fn key(p: &Path) -> String { fs::canonicalize(p).unwrap_or_else(|_| p.into()).to_string_lossy().to_lowercase() }
+/// As Windows writes it itself: Steam says "c:/games/steam", and a folder can have a short name as well, as in "RUNNER~1".
+fn proper(p: PathBuf) -> PathBuf { fs::canonicalize(&p).ok().and_then(|p| Some(PathBuf::from(p.to_str()?.strip_prefix(r"\\?\").filter(|p| !p.starts_with("UNC"))?))).unwrap_or(p) }
 fn kind(p: &Path) -> &'static str {
     let p = p.to_string_lossy().to_lowercase();
     if p.contains("steamapps") { "Steam" } else if p.contains("daybreak game company") || p.contains(r"\sony") { "Daybreak launcher" } else { "Another folder" }
@@ -39,8 +41,7 @@ pub fn meant(p: &Path) -> Option<PathBuf> {
 fn sorted(paths: impl IntoIterator<Item = PathBuf>, running: &[PathBuf]) -> Vec<Place> {
     let run: Vec<String> = running.iter().map(|p| key(p)).collect(); let mut seen = vec![]; let mut out = vec![];
     for path in paths {
-        // As Windows writes it itself: Steam says "c:/games/steam".
-        let path = fs::canonicalize(&path).ok().and_then(|p| Some(PathBuf::from(p.to_str()?.strip_prefix(r"\\?\").filter(|p| !p.starts_with("UNC"))?))).unwrap_or(path);
+        let path = proper(path);
         let k = key(&path); if seen.contains(&k) || !is_game(&path) { continue; }
         let (last, characters) = follow::last_played(&path); let (who, when) = last.unzip();
         out.push(Place { kind: kind(&path), who, when, characters, running: run.contains(&k), path }); seen.push(k);
@@ -222,7 +223,7 @@ fn shown(app: &AppHandle, p: PathBuf) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn at(name: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("eq2find-{}-{name}", std::process::id())); let _ = fs::remove_dir_all(&d); fs::create_dir_all(&d).unwrap(); d }
+    fn at(name: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("eq2find-{}-{name}", std::process::id())); let _ = fs::remove_dir_all(&d); fs::create_dir_all(&d).unwrap(); proper(d) }
     fn game(d: &Path, name: &str) -> PathBuf { let g = d.join(name); fs::create_dir_all(g.join("logs/Server")).unwrap(); fs::write(g.join("EverQuest2.exe"), "").unwrap(); g }
     fn log(g: &Path, who: &str, days: u64) { let f = fs::File::create(g.join(format!("logs/Server/eq2log_{who}.txt"))).unwrap(); f.set_modified(std::time::SystemTime::now() - Duration::from_secs(days * 86400)).unwrap(); }
 
