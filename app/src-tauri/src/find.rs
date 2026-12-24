@@ -83,14 +83,17 @@ fn steam_libraries(vdf: &str) -> Vec<PathBuf> {
 
 fn trying() -> bool { crate::testing() && std::env::var_os("EQ2_PLACES").is_none_or(|v| v != "usual") }
 /// The folders the game runs from right now. Only asks Windows where the program is, nothing else of the game is touched.
-/// While trying things out: what is written in the file EQ2_RUNNING.
+/// While trying things out: what is written in the file EQ2_RUNNING, behind a `|` since when.
+fn programs_now() -> Vec<(PathBuf, i64)> {
+    if trying() { std::env::var_os("EQ2_RUNNING").and_then(|f| fs::read_to_string(f).ok()).map(|t| t.lines().map(|l| { let (p, t) = l.split_once('|').unwrap_or((l, "0")); (p.into(), t.trim().parse().unwrap_or(0)) }).collect()).unwrap_or_default() } else { programs("EverQuest2.exe") }
+}
 pub fn running() -> Vec<PathBuf> {
-    let list = if trying() { std::env::var_os("EQ2_RUNNING").and_then(|f| fs::read_to_string(f).ok()).map(|t| t.lines().map(PathBuf::from).collect()).unwrap_or_default() } else { programs("EverQuest2.exe") };
-    let mut out: Vec<PathBuf> = vec![]; for p in list { if is_game(&p) && !out.iter().any(|o| key(o) == key(&p)) { out.push(p); } } out
+    let list = programs_now().into_iter().map(|p| p.0); let mut out: Vec<PathBuf> = vec![]; for p in list { if is_game(&p) && !out.iter().any(|o| key(o) == key(&p)) { out.push(p); } } out
 }
 #[cfg(windows)]
-fn programs(name: &str) -> Vec<PathBuf> {
-    use windows::{core::PWSTR, Win32::{Foundation::CloseHandle, System::{Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS}, Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION}}}};
+/// Where it is and since when it runs, in seconds.
+fn programs(name: &str) -> Vec<(PathBuf, i64)> {
+    use windows::{core::PWSTR, Win32::{Foundation::{CloseHandle, FILETIME}, System::{Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS}, Threading::{GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION}}}};
     let mut out = vec![];
     // Both handles are closed again, and the text is as long as Windows says.
     unsafe {
@@ -100,8 +103,11 @@ fn programs(name: &str) -> Vec<PathBuf> {
             let n = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
             if String::from_utf16_lossy(&e.szExeFile[..n]).eq_ignore_ascii_case(name) {
                 if let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, e.th32ProcessID) {
+                    let (mut since, mut a, mut b, mut c) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default()); let known = GetProcessTimes(p, &mut since, &mut a, &mut b, &mut c).is_ok();
+                    // Windows counts in tenths of a microsecond since 1601.
+                    let since = if known { ((i64::from(since.dwHighDateTime) << 32 | i64::from(since.dwLowDateTime)) / 10_000_000) - 11_644_473_600 } else { 0 };
                     let mut buf = [0u16; 1024]; let mut len = buf.len() as u32;
-                    if QueryFullProcessImageNameW(p, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok() { if let Some(d) = Path::new(&String::from_utf16_lossy(&buf[..len as usize])).parent() { out.push(d.into()); } }
+                    if QueryFullProcessImageNameW(p, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok() { if let Some(d) = Path::new(&String::from_utf16_lossy(&buf[..len as usize])).parent() { out.push((d.into(), since)); } }
                     let _ = CloseHandle(p);
                 }
             }
@@ -112,7 +118,33 @@ fn programs(name: &str) -> Vec<PathBuf> {
     out
 }
 #[cfg(not(windows))]
-fn programs(_: &str) -> Vec<PathBuf> { vec![] }
+fn programs(_: &str) -> Vec<(PathBuf, i64)> { vec![] }
+
+/// Is somebody in the game right now? The log still ends in a zone long after the game was closed, and nobody is there.
+#[derive(Default)]
+struct Play { since: Option<i64>, last: i64, /** The log grows although the game does not run here: it is on another PC. */ elsewhere: bool }
+impl Play {
+    /// `run`: since when the game runs, for every one that does. `last`: the time of the last line in the log.
+    fn look(&mut self, run: &[i64], last: i64, now: i64) -> bool {
+        let since = run.iter().min().copied(); if since.is_some() { self.elsewhere = false; } else if self.since.is_none() && self.last > 0 && last > self.last && now - last < 60 { self.elsewhere = true; }
+        (self.since, self.last) = (since, last);
+        // The game writes the zone as soon as a character is in it. Until then the last one in the log is from another day.
+        match since { Some(s) => last > 0 && last >= s, None => self.elsewhere && now - last < 600 }
+    }
+}
+static PLAYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The zone and the group in the log are those of this moment.
+pub fn playing() -> bool { PLAYING.load(std::sync::atomic::Ordering::Relaxed) }
+/// Keeps an eye on that, and has the Triggers page drawn again when it changes.
+pub fn follow_game(app: AppHandle) {
+    let mut p = Play::default();
+    loop {
+        let (folder, last) = { let s = app.state::<crate::Shared>(); let a = s.lock().unwrap(); (a.folder.as_deref().map(key), a.last_line.unwrap_or(0)) };
+        let run: Vec<i64> = programs_now().into_iter().filter(|(d, _)| folder.as_ref().is_some_and(|f| *f == key(d))).map(|x| x.1).collect();
+        let is = p.look(&run, last, crate::now()); if is != PLAYING.swap(is, std::sync::atomic::Ordering::Relaxed) { let _ = app.emit("look", ()); }
+        thread::sleep(LOOK);
+    }
+}
 
 /// What to do about it. `Ask`: with a window.
 #[derive(Debug, PartialEq)]
@@ -217,6 +249,18 @@ mod tests {
         let d = at("started"); let (a, b) = (game(&d, "a"), game(&d, "b"));
         assert_eq!(started(None, &[], &[]), Do::Nothing); assert_eq!(started(None, &[a.clone()], &[]), Do::Use(a.clone())); assert_eq!(started(Some(&a), &[a.clone()], &[]), Do::Nothing);
         assert_eq!(started(Some(&a), &[b.clone()], &[]), Do::Ask, "another one than ours"); assert_eq!(started(Some(&a), &[b.clone()], &[b.clone()]), Do::Nothing, "asked once is enough"); assert_eq!(started(Some(&a), &[b.clone(), a.clone()], &[]), Do::Nothing, "both run, ours is one of them");
+    }
+    #[test] fn nobody_is_in_a_zone_when_the_game_is_closed() {
+        let t = 1_000_000; let mut p = Play::default(); assert!(!p.look(&[], 0, t)); assert!(!p.look(&[], t - 5, t), "the log ends in a zone, even a moment ago");
+        assert!(!p.look(&[t + 1], t - 5, t + 3), "the game has just started and nobody has logged in"); assert!(p.look(&[t + 1], t + 9, t + 12)); assert!(p.look(&[t + 1], t + 9, t + 9000), "it can be quiet for hours");
+        assert!(!p.look(&[], t + 9010, t + 9012), "closed, with last words in the log"); assert!(!p.look(&[], t + 9010, t + 9015)); assert!(p.look(&[t + 50, t + 1], t + 60, t + 9900), "the older of two that run");
+    }
+    #[cfg(windows)] #[test] fn windows_tells_since_when_a_program_runs() {
+        let me = std::env::current_exe().unwrap(); let l = programs(&me.file_name().unwrap().to_string_lossy()); assert!(l.iter().any(|(d, t)| key(d) == key(me.parent().unwrap()) && (0..60).contains(&(crate::now() - t))), "{l:?}"); assert!(programs("nothing like this.exe").is_empty());
+    }
+    #[test] fn a_log_that_grows_without_the_game_is_played_on_another_pc() {
+        let t = 1_000_000; let mut p = Play::default(); p.look(&[], t, t); assert!(p.look(&[], t + 2, t + 3)); assert!(p.look(&[], t + 2, t + 300)); assert!(!p.look(&[], t + 2, t + 700), "ten quiet minutes and it is over");
+        let mut p = Play::default(); p.look(&[], t - 90_000, t); assert!(!p.look(&[], t - 80_000, t + 3), "old logs being read are not somebody playing");
     }
     #[test] fn steam_library_list() { assert_eq!(steam_libraries("\"0\"\n{\n\t\t\"path\"\t\t\"D:\\\\Games\\\\Steam\"\n\t\t\"label\"\t\t\"\"\n}"), [PathBuf::from(r"D:\Games\Steam")]); }
 }

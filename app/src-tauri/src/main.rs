@@ -453,7 +453,7 @@ fn main() {
                 .on_menu_event(|app, e| match e.id.as_ref() { "quit" => leave(app), "past" => { let app = app.clone(); tauri::async_runtime::spawn(open_history(app, None, false)); } "triggers" => { let app = app.clone(); tauri::async_runtime::spawn(triggers::open_triggers(app, Some(String::new()))); } "settings" => { let app = app.clone(); tauri::async_runtime::spawn(open_settings(app)); } _ => middle(app.clone()) }).build(app)?;
             { let h = h.clone(); thread::spawn(move || saved::run(h, work)); } if !known { find::look(&h); let h = h.clone(); thread::spawn(move || find::watch(h)); } else { app.state::<Shared>().lock().unwrap().read_logs(); }
             if any { let h = h.clone(); thread::spawn(move || { warn::windows(&h); }); }
-            { let h = h.clone(); thread::spawn(move || front::watch(h)); } thread::spawn(move || follow_log(h));
+            { let h = h.clone(); thread::spawn(move || front::watch(h)); } { let h = h.clone(); thread::spawn(move || find::follow_game(h)); } thread::spawn(move || follow_log(h));
             Ok(())
         })
         .on_page_load(|w, _| if let Some(w) = w.app_handle().get_webview_window(w.label()) { icon::window(&w); })

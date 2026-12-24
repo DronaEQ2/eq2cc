@@ -286,6 +286,9 @@ Pictures 71 to 78 are what it should look like, and does. A trigger is one thing
 A mark "eq2cc only" was drawn (`102_only_in_eq2cc.png`) and dropped with it: without a promise for ACT there is nothing to mark. **Wrong in that picture:** it marks Jester's Cap. The log has plain lines for it ("You feel inspired by the Jester."), only our chat lines cannot say it.
 Not tried: a real settings file of ACT with many triggers of a player.
 
+**"Here" and "now" need the game (24 Dec 2026).** The log ends in the last zone long after the game was closed, and the page said "You are here" from it. Now `find.rs` looks every 3 seconds whether EverQuest2.exe runs from our folder, and the zone and the group count only if the log has a line from after its start. The game writes the zone in the same second a character logs in (71 of 71 logins after 10 quiet minutes, in six logs).
+If the log grows although the game does not run on this PC, it is played on another one, and then ten quiet minutes are the end. With nobody playing, the page has no "You are here", "In your group now" becomes "All classes", and the title only says how many are on. Test copies see a running game through the file in `EQ2_RUNNING`: `<folder>|<since when>`.
+
 ## Shields as built (0.16.0, 24 Dec 2026)
 
 Pictures 83, 84, 87 and 88. The author's words: "the issue is BIG text lasting too long on screen. Maybe big text and what you had in B?" So: a big text for 3 seconds and a bar until it is over.

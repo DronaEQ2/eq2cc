@@ -19,7 +19,7 @@ struct Foe { boss: String, fights: usize,
     /// How many things it does and says are known. Only counted for zones that are open in the list.
     found: Option<usize> }
 #[derive(Serialize)]
-pub struct Board { all: bool, on: usize, here: usize, me: String, class: String, list: Vec<Line>, zones: Vec<Area>, general: usize,
+pub struct Board { /** Somebody is in the game. Without that nobody is in a zone or a group. */ playing: bool, all: bool, on: usize, here: usize, me: String, class: String, list: Vec<Line>, zones: Vec<Area>, general: usize,
     /// Who is in the group now: name, class.
     group: Vec<(String, String)>,
     /// How many spells of each class are known.
@@ -29,13 +29,15 @@ pub fn spells(app: &AppHandle) -> std::sync::Arc<eq2_parser::Spells> { app.state
 /// Works with the saved fights. Without them, as if there were none.
 pub fn store<T: Default>(app: &AppHandle, f: impl FnOnce(&Store) -> T) -> T { app.state::<saved::Shared>().lock().unwrap().store.as_ref().map(f).unwrap_or_default() }
 pub fn home(t: &Trigger) -> String { match &t.place { Place::Boss { zones, .. } => zones.first().cloned().unwrap_or_default(), _ => String::new() } }
+/// Who is in the group now. Nobody, if the game does not run.
+fn with_me(app: &AppHandle) -> Vec<(String, String)> { if crate::find::playing() { app.state::<crate::Shared>().lock().unwrap().group() } else { vec![] } }
 /// The seconds it counts down, if that is known before it happens.
 pub fn span(a: &warn::Armed) -> Option<(i64, i64)> { a.t.secs.or(match a.timing { Timing::After { lo, hi, .. } | Timing::Every { lo, hi } => Some((lo, hi)), Timing::Told { lo, hi, .. } if hi > 1 => Some((lo, hi)), _ => a.secs.map(|s| (s, s)) }) }
 
 #[tauri::command]
 pub async fn board(app: AppHandle, open: Vec<String>) -> Board {
-    let spells = spells(&app); let group = app.state::<crate::Shared>().lock().unwrap().group();
-    let (list, place, me, class, all, here) = { let s = app.state::<warn::Shared>(); let w = s.lock().unwrap(); (w.list().to_vec(), w.place.clone(), w.me.clone(), w.class.clone(), w.all(), w.list().iter().map(|t| w.here(t)).collect::<Vec<_>>()) };
+    let spells = spells(&app); let playing = crate::find::playing(); let group = with_me(&app);
+    let (list, place, me, class, all, here) = { let s = app.state::<warn::Shared>(); let w = s.lock().unwrap(); (w.list().to_vec(), if playing { w.place.clone() } else { String::new() }, w.me.clone(), w.class.clone(), w.all(), w.list().iter().map(|t| w.here(t)).collect::<Vec<_>>()) };
     let book = Book::new(&spells); let mut by: HashMap<String, Vec<&Trigger>> = HashMap::new(); for t in &list { by.entry(home(t)).or_default().push(t); }
     let (facts, zones, general, classes) = store(&app, |s| {
         let facts: HashMap<String, Facts> = by.iter().map(|(z, v)| (z.clone(), Facts::of(s, z, v, &spells))).collect(); let mut classes = BTreeMap::new(); for b in s.buffs(&spells) { *classes.entry(b.class).or_default() += 1; }
@@ -43,7 +45,7 @@ pub async fn board(app: AppHandle, open: Vec<String>) -> Board {
         (facts, zones, s.general().len(), classes) });
     let none = Facts::default(); let mut zones = zones; if !place.is_empty() && !zones.iter().any(|z| z.here) { zones.insert(0, Area { zone: place, here: true, bosses: vec![] }); } zones.sort_by_key(|z| !z.here);
     let list: Vec<Line> = list.iter().zip(here).map(|(t, here)| { let s = span(&facts.get(&home(t)).unwrap_or(&none).arm(t, &book, &spells)); Line { lo: s.map(|x| x.0), hi: s.map(|x| x.1), here, t: t.clone() } }).collect();
-    let busy = app.state::<saved::Shared>().lock().unwrap().busy; Board { all, on: list.iter().filter(|l| l.t.on).count(), here: list.iter().filter(|l| l.here).count(), me, class, list, zones, general, group, classes, waiting: app.state::<crate::share::Shared>().lock().unwrap().waiting(), busy }
+    let busy = app.state::<saved::Shared>().lock().unwrap().busy; Board { playing, all, on: list.iter().filter(|l| l.t.on).count(), here: list.iter().filter(|l| l.here).count(), me, class, list, zones, general, group, classes, waiting: app.state::<crate::share::Shared>().lock().unwrap().waiting(), busy }
 }
 
 /// One thing a boss does, with the player's trigger for it.
@@ -84,12 +86,12 @@ pub async fn warnings(app: AppHandle) -> Option<Page> { let f = app.state::<crat
 #[derive(Serialize)]
 struct Spell { #[serde(flatten)] row: BuffRow, pic: Option<Pic>, trigger: Option<Trigger> }
 #[derive(Serialize)]
-pub struct Classes { group: Vec<(String, String)>, me: String, spells: Vec<Spell> }
+pub struct Classes { playing: bool, group: Vec<(String, String)>, me: String, spells: Vec<Spell> }
 /// What others cast on the player and on each other.
 #[tauri::command]
 pub async fn class_page(app: AppHandle) -> Classes {
-    let spells = spells(&app); let (list, me) = { let s = app.state::<warn::Shared>(); let w = s.lock().unwrap(); (w.list().to_vec(), w.me.clone()) }; let group = app.state::<crate::Shared>().lock().unwrap().group();
-    let rows = store(&app, |s| s.buffs(&spells)).into_iter().map(|row| Spell { pic: warn::spell_pic(&row.spell, &spells), trigger: list.iter().find(|t| matches!(&t.when, When::Buff { spell } | When::Save { spell } if *spell == row.spell)).cloned(), row }).collect(); Classes { group, me, spells: rows }
+    let spells = spells(&app); let (list, me) = { let s = app.state::<warn::Shared>(); let w = s.lock().unwrap(); (w.list().to_vec(), w.me.clone()) }; let group = with_me(&app);
+    let rows = store(&app, |s| s.buffs(&spells)).into_iter().map(|row| Spell { pic: warn::spell_pic(&row.spell, &spells), trigger: list.iter().find(|t| matches!(&t.when, When::Buff { spell } | When::Save { spell } if *spell == row.spell)).cloned(), row }).collect(); Classes { playing: crate::find::playing(), group, me, spells: rows }
 }
 
 /// A shield that was found in the fights, with what it is known by in the trigger.
