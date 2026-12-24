@@ -282,6 +282,10 @@ Pictures 71 to 78 are what it should look like, and does. A trigger is one thing
 - That other death saves than Redemption use the same words.
 - Two fighters in the group: both count as the tank.
 
+**Decided on 24 Dec 2026: no triggers for ACT.** We take them in from ACT, and people with eq2cc send them to each other. The chat lines keep ACT's form, because eq2cc reads it and it fits the game's chat, but the app no longer says that ACT can use them, and no work goes into making more kinds fit it.
+A mark "eq2cc only" was drawn (`102_only_in_eq2cc.png`) and dropped with it: without a promise for ACT there is nothing to mark. **Wrong in that picture:** it marks Jester's Cap. The log has plain lines for it ("You feel inspired by the Jester."), only our chat lines cannot say it.
+Not tried: a real settings file of ACT with many triggers of a player.
+
 ## Shields as built (0.16.0, 24 Dec 2026)
 
 Pictures 83, 84, 87 and 88. The author's words: "the issue is BIG text lasting too long on screen. Maybe big text and what you had in B?" So: a big text for 3 seconds and a bar until it is over.
