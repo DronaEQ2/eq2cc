@@ -364,7 +364,15 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .tree { width: 398px; flex: none; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0 }
 .tree .scroll { flex: 1; overflow: hidden auto; min-height: 0; padding-bottom: 14px }
 .top2 { display: flex; gap: 8px; padding: 11px 14px 4px; flex: none }
-.grp { padding: 13px 16px 4px; font-size: .8em; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--mut) }
+.two1, .kds { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 14px 8px; flex: none }
+.triggers .two1 .chip, .triggers .kds .chip { width: auto; margin: 0; font-size: .86em; padding: 3px 11px 4px; gap: 7px }
+.tree .chip small { font-size: 1em; opacity: .75 }
+/* A heading of the list. Whatever scrolls below it must not shine through. */
+.tree .scroll .part, .tree .scroll .part:hover { position: sticky; top: 0; z-index: 2; width: 100%; margin: 6px 0 2px; border: 0; border-radius: 0; padding: 7px 17px 8px; font-size: .86em; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--soft); background: linear-gradient(rgb(var(--lit) / .07), rgb(var(--lit) / .07)), rgb(var(--back)) }
+.tree .scroll .part:hover { color: var(--strong) }
+.tree .scroll .part.here1 { color: var(--warn); box-shadow: inset 3px 0 0 var(--warn) }
+.part em { letter-spacing: 0; text-transform: none; font-size: 1em !important }
+.also { color: var(--mut); font-weight: 600 }
 .tree button { display: flex; align-items: center; gap: 8px; text-align: left; white-space: nowrap }
 .tree .scroll button { width: calc(100% - 16px); margin: 0 8px; border: 1px solid transparent; border-radius: 6px }
 .tree .scroll button:hover { background: rgb(var(--lit) / .07) }
@@ -372,7 +380,7 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .tree i { font-style: normal; flex: none; width: 14px; margin-right: -2px; color: var(--mut); font-weight: 400; font-size: .9em }
 .tree em { font-style: normal; margin-left: auto; padding-left: 8px; flex: none; font-weight: 500; color: var(--mut); font-size: .88em }
 .zn { padding: 5px 9px; font-weight: 700 }
-.bo { padding: 4px 9px 4px 24px; font-weight: 600; color: var(--soft) }
+.bo { padding: 4px 9px 4px 30px; font-weight: 600; color: var(--soft) }
 .tg { padding: 4px 9px 5px 38px; font-weight: 600 }
 .tg.top { padding-left: 14px }
 .tree .scroll .sel, .tree .scroll .sel:hover { background: var(--sel); border-color: var(--accent); color: var(--strong) }

@@ -25,8 +25,11 @@ type Inbox = { items: Shown[]; group: boolean; raid: boolean; guild: boolean; ev
 
 const frame = document.getElementById("w")!, box = document.getElementById("c")!;
 let board: Board | null = null, at: At = { k: "nothing" }, page: Page | null = null, spells: Classes | null = null;
-/** Zones and classes that were opened or closed by hand. Without that, the zone you are in is open. */
-const folds = new Map<string, boolean>();
+/** What was opened or closed by hand. Without that, the zone you are in is open. The headings are remembered, the zones only until you go to another one. */
+const folds = new Map<string, boolean>(JSON.parse(localStorage.getItem("triggerFolds") ?? "[]") as [string, boolean][]);
+/** Which kinds of zones are wanted: none is all of them. And whether only that is wanted which is on: "" or "on:", which its own folds begin with. */
+const picked = new Set<string>(JSON.parse(localStorage.getItem("triggerKinds") ?? "[]") as string[]); let only = localStorage.getItem("triggerOnly") ?? "";
+const remember = () => { localStorage.setItem("triggerFolds", JSON.stringify([...folds].filter(f => !/^(on:|z:|f:)/.test(f[0])))); localStorage.setItem("triggerKinds", JSON.stringify([...picked])); localStorage.setItem("triggerOnly", only); };
 let copied = "", inside = 0, naming = "", notice = "";
 let search = "", menu = "", more = false, sure = 0, picking = false, writing = false, found: Found | null = null, foundFor = "";
 
@@ -47,39 +50,63 @@ const dot = (on: boolean) => `<span class="dt${on ? "" : " off"}"></span>`;
 const isAt = (t: Trigger) => at.k === "trigger" && at.t.id === t.id && t.id > 0;
 /** What it is called in the list. */
 const label = (t: Trigger) => t.when.kind === "shield" ? "Shielded" : t.words;
-const leaf = (t: Line, top = false) => `<button class="tg${isAt(t) ? " sel" : ""}${top ? " top" : ""}${t.on && board!.all ? "" : " idle"}" data-trigger="${t.id}">${dot(t.on)}<span>${esc(label(t))}</span><em>${t.when.kind === "shield" ? "any boss" : ""}${t.whom.who === "tank" ? "on the tank" : t.whom.who === "me" ? "on me" : ""} ${time(t)}</em></button>`;
-const isOpen = (key: string, usual: boolean) => search !== "" || (folds.get(key) ?? usual);
-const fold = (key: string, open: boolean) => `<i data-fold="${esc(key)}">${open ? "▾" : "▸"}</i>`;
+const leaf = (t: Line, top = false) => `<button class="tg${isAt(t) ? " sel" : ""}${top ? " top" : ""}${t.on && board!.all ? "" : " idle"}" data-trigger="${t.id}">${dot(t.on)}<span>${esc(label(t))}</span><em>${t.whom.who === "tank" ? "on the tank" : t.whom.who === "me" ? "on me" : ""} ${time(t)}</em></button>`;
+const isOpen = (key: string, usual: boolean) => search !== "" || (folds.get(only + key) ?? (only !== "" || usual));
+/** What a click on it needs: which one, and what it is now. */
+const folding = (key: string, open: boolean) => `data-fold="${esc(only + key)}" data-open="${open ? 1 : ""}"`;
+const arrow = (open: boolean) => `<i>${open ? "▾" : "▸"}</i>`;
+/** A heading. It stays in sight while its part is scrolled, and tells what is on even when it is folded. */
+const head = (key: string, name: string, count: string, usual: boolean, body: string) => { if ((search || only) && !body) return ""; const open = isOpen(key, usual); return `<button class="part${key === "here" ? " here1" : ""}" ${folding(key, open)}>${arrow(open)}${name}<em>${count}</em></button>${open ? body : ""}`; };
+const group = (key: string, name: string, count: string, body: string) => { if (!body) return ""; const open = isOpen(key, true); return `<button class="zn" ${folding(key, open)}>${arrow(open)}<span>${name}</span><em>${count}</em></button>${open ? body : ""}`; };
 const has = (...s: string[]) => { const q = search.toLowerCase(); return !q || s.some(x => x.toLowerCase().includes(q)); };
 const hit = (t: Line) => has(label(t), t.words, t.voice, t.note, t.when.kind === "cue" ? plain(t.when.cue) : "spell" in t.when ? t.when.spell : words(t));
 /** Learned ones that are off are under their boss. Everything else would be lost if it did not show here. */
-const shows = (t: Line) => t.on || t.when.kind !== "cue" || isAt(t);
+const shows = (t: Line) => t.on || !only && (t.when.kind !== "cue" || isAt(t));
+/** Solo, Heroic, Untold and whatever else the game writes behind a zone's name. Without that it is overland, a city or the like. */
+const KIND = ["", "Solo", "Heroic", "Untold"], place = (k: string) => (KIND.indexOf(k) + 1 || 9), kindName = (k: string) => k || "Overland";
+const zonesOf = (t: Trigger) => t.place.in === "zone" ? [t.place.zone] : t.place.in === "boss" ? t.place.zones : [];
 
 function tree(b: Board) {
-  const of = (f: (p: Place) => boolean) => b.list.filter(t => f(t.place) && shows(t) && hit(t)), on = (l: Trigger[]) => l.filter(t => t.on).length;
-  let html = `<div class="grp">General</div>` + (has("what many bosses do") ? `<button class="zn${at.k === "general" ? " sel" : ""}" data-general>What many bosses do<em>${b.general ? `${b.general} found` : ""}</em></button>` : "") + of(p => p.in === "general").map(t => leaf(t, true)).join("");
-  // The classes of the people who are here now, and those that have something switched on.
-  const mine = of(p => p.in === "class"), here = b.group.map(g => g[1]).filter(Boolean), open = isOpen("class", at.k === "class" || mine.length > 0);
-  html += `<div class="grp">Class</div><button class="zn${at.k === "class" && !at.cls ? " sel" : ""}" data-class="">${fold("class", open)}In your group now<em>${on(mine) ? `${on(mine)} on` : `${b.group.length || ""}`}</em></button>`;
-  if (open) for (const c of [...new Set([...here, ...mine.map(t => (t.place as { class: string }).class)])].filter(c => search ? has(c) || mine.some(t => (t.place as { class: string }).class === c) : true).sort((x, y) => Number(x === b.class) - Number(y === b.class) || x.localeCompare(y)))
-    html += `<button class="bo${at.k === "class" && at.cls === c ? " sel" : ""}" data-class="${esc(c)}"><span class="cl" style="background:${colour(c)}"></span>${esc(upper(c) || "Any class")}<em>${c === b.class ? "you" : b.classes[c] ? `${b.classes[c]} known` : ""}</em></button>${mine.filter(t => (t.place as { class: string }).class === c).map(t => leaf(t)).join("")}`;
-  // Zones of triggers whose fights are gone must not be lost.
-  const zones = [...b.zones, ...[...new Set(b.list.flatMap(t => t.place.in === "zone" ? [t.place.zone] : t.place.in === "boss" ? t.place.zones : []))].filter(z => !b.zones.some(x => x.zone === z)).map(zone => ({ zone, here: false, bosses: [] as Area["bosses"] }))];
-  html += `<div class="grp">Zones</div>`;
-  for (const z of zones) {
-    const all = b.list.filter(t => t.place.in === "zone" && t.place.zone === z.zone || t.place.in === "boss" && t.place.zones.includes(z.zone)), names = [...z.bosses, ...[...new Set(all.flatMap(t => t.place.in === "boss" ? [t.place.boss] : []))].filter(n => !z.bosses.some(x => x.boss === n)).map(boss => ({ boss, fights: 0, found: 0 }))];
-    const whole = has(z.zone), bosses = names.filter(x => whole || has(x.boss) || all.some(t => t.place.in === "boss" && t.place.boss === x.boss && hit(t))), loose = all.filter(t => t.place.in === "zone" && hit(t)); if (!whole && !bosses.length && !loose.length) continue;
+  const of = (f: (p: Place) => boolean) => b.list.filter(t => f(t.place) && shows(t) && hit(t)), on = (l: Trigger[]) => l.filter(t => t.on).length, count = (n: number) => n ? `${n} on` : "", leaves = (l: Line[], top = false) => l.map(t => leaf(t, top)).join("");
+  // Zones of triggers whose fights are gone must not be lost. Those where nothing is known are left out, but for a dungeon the player has just entered.
+  const all = [...b.zones, ...[...new Set(b.list.flatMap(zonesOf))].filter(z => !b.zones.some(x => x.zone === z)).map(zone => ({ zone, here: false, bosses: [] as Area["bosses"] }))].filter(z => z.bosses.length || b.list.some(t => zonesOf(t).includes(z.zone)) || z.here && version(z.zone) && !only);
+  const top = search ? undefined : all.find(z => z.here && (!only || b.list.some(t => t.on && zonesOf(t).includes(z.zone))));
+
+  const zone = (z: Area, tag: boolean) => {
+    const all = b.list.filter(t => zonesOf(t).includes(z.zone)), names = [...z.bosses, ...[...new Set(all.flatMap(t => t.place.in === "boss" ? [t.place.boss] : []))].filter(n => !z.bosses.some(x => x.boss === n)).map(boss => ({ boss, fights: 0, found: 0 }))], about = (n: string) => all.filter(t => t.place.in === "boss" && t.place.boss === n);
+    const whole = has(z.zone), bosses = names.filter(x => (whole || has(x.boss) || about(x.boss).some(hit)) && (!only || on(about(x.boss)))), loose = all.filter(t => t.place.in === "zone" && hit(t) && shows(t)); if (search && !whole && !bosses.length && !loose.length || only && !on(all)) return "";
     const open = isOpen(`z:${z.zone}`, z.here) && (!search || !whole || bosses.length < 9);
-    html += `<button class="zn" data-zone="${esc(z.zone)}" title="${esc(z.zone)}">${fold(`z:${z.zone}`, open)}<span>${zoneName(z.zone)}</span><em>${z.here ? `<b class="you">you are here</b>` : on(all) ? `${on(all)} on` : ""}</em></button>`;
-    if (!open) continue; html += loose.map(t => leaf(t)).join("");
-    for (const x of bosses) { const l = all.filter(t => t.place.in === "boss" && t.place.boss === x.boss), n = on(l), sel = at.k === "boss" && at.boss === x.boss && at.zone === z.zone;
-      html += `<button class="bo${sel ? " sel" : ""}" data-boss="${esc(x.boss)}" data-in="${esc(z.zone)}">${esc(x.boss)}<em>${n ? `${n} on${x.found && x.found > n ? `, ${x.found - n} more` : ""}` : x.found ? `${x.found} found` : ""}</em></button>${l.filter(t => shows(t) && (whole || hit(t) || has(x.boss))).map(t => leaf(t)).join("")}`; }
-  }
-  const others = [...new Set(b.list.flatMap(t => t.from ? [t.from] : []))].sort();
-  if (!zones.length) html += `<div class="msg mut">${b.busy ? "Reading your old logs…" : "Zones and bosses appear here with your fights."}</div>`;
-  if (!search || others.some(o => has(o))) html += `<div class="grp">From others</div><button class="zn${at.k === "inbox" ? " sel" : ""}" data-inbox>Waiting for you<em>${b.waiting ? `<b class="you">${b.waiting} new</b>` : ""}</em></button>`;
-  for (const o of others.filter(o => has(o))) { const l = b.list.filter(t => t.from === o), open = isOpen(`f:${o}`, false); html += `<button class="zn" data-other="${esc(o)}">${fold(`f:${o}`, open)}<span>Added from ${esc(o)}</span><em>${on(l)} on</em></button>${open ? l.map(t => leaf(t)).join("") : ""}`; }
-  return html;
+    let html = `<button class="zn" ${folding(`z:${z.zone}`, open)} title="${esc(z.zone)}">${arrow(open)}<span>${tag ? zoneName(z.zone) : esc(short(z.zone))}</span><em>${z.here && z !== top ? `<b class="you">you are here</b>` : count(on(all))}</em></button>`;
+    if (!open) return html; html += leaves(loose); if (!names.length && !loose.length) html += `<div class="msg mut">Nothing is known here yet. Its bosses come with the first fights.</div>`;
+    for (const x of bosses) { const l = about(x.boss), n = on(l), sel = at.k === "boss" && at.boss === x.boss && at.zone === z.zone;
+      html += `<button class="bo${sel ? " sel" : ""}" data-boss="${esc(x.boss)}" data-in="${esc(z.zone)}">${esc(x.boss)}<em>${n ? `${n} on${!only && x.found && x.found > n ? `, ${x.found - n} more` : ""}` : x.found ? `${x.found} found` : ""}</em></button>${leaves(l.filter(t => shows(t) && (whole || hit(t) || has(x.boss))))}`; }
+    return html;
+  };
+  let html = top ? head("here", "You are here", count(on(b.list.filter(t => zonesOf(t).includes(top.zone)))), true, zone(top, true)) : "";
+
+  // What a boss does is one thing, and what the player made for everywhere another.
+  const general = of(p => p.in === "general"), boss = general.filter(t => t.when.kind === "cue" || t.when.kind === "shield"), rest = general.filter(t => !boss.includes(t));
+  html += head("general", "General", count(on(general)), !top, (!only && has("any boss", "what many bosses do") ? `<button class="zn${at.k === "general" ? " sel" : ""}" data-general>Any boss<em>${b.general ? `${b.general} found` : ""}</em></button>` : "") + leaves(boss, true) + group("everywhere", "Everywhere", count(on(rest)), leaves(rest)));
+
+  // The classes of the people who are here now, and those that have something switched on.
+  const classed = of(p => p.in === "class"), about = (c: string) => classed.filter(t => (t.place as { class: string }).class === c), here = b.group.map(g => g[1]).filter(Boolean), open = isOpen("group", true);
+  const names = [...new Set([...only ? [] : here, ...classed.map(t => (t.place as { class: string }).class)])].filter(c => c && (!search || has(c) || about(c).length)).sort((x, y) => Number(y === b.class) - Number(x === b.class) || x.localeCompare(y));
+  html += head("class", "Class", count(on(classed)) || (here.length ? `${here.length} in your group` : ""), !top, group("anyclass", "Any class", count(on(about(""))), leaves(about(""))) + (names.length || !search && !only ? `<button class="zn${at.k === "class" && !at.cls ? " sel" : ""}" data-class=""><i ${folding("group", open)}>${open ? "▾" : "▸"}</i>In your group now<em>${here.length || ""}</em></button>` : "")
+    + (open ? names.map(c => `<button class="bo${at.k === "class" && at.cls === c ? " sel" : ""}" data-class="${esc(c)}"><span class="cl" style="background:${colour(c)}"></span>${esc(upper(c))}<em>${c === b.class ? "you" : b.classes[c] ? `${b.classes[c]} known` : ""}</em></button>${leaves(about(c))}`).join("") : ""));
+
+  // The versions of one zone stand together, the zone that was played last comes first.
+  const zones = all.filter(z => z !== top), base = (z: Area) => z.zone.replace(/\s*\[.*/, ""), order = [...new Set(zones.map(base))], kinds = [...new Set(zones.map(z => version(z.zone)))].sort((x, y) => place(x) - place(y) || x.localeCompare(y)), pressed = only ? [] : kinds.filter(k => picked.has(k)), wanted = (k: string) => !pressed.length || pressed.includes(k);
+  zones.sort((x, y) => order.indexOf(base(x)) - order.indexOf(base(y)) || place(version(x.zone)) - place(version(y.zone)));
+  const buttons = kinds.length > 1 && !only ? `<div class="kds">${[["*", "All", zones.length] as const, ...kinds.map(k => [k, kindName(k), zones.filter(z => version(z.zone) === k).length] as const)].map(([k, n, c]) => `<button class="chip${(k === "*" ? !pressed.length : pressed.includes(k)) ? " yes" : ""}" data-kinds="${esc(k)}"${k ? "" : ` title="Zones without Solo, Heroic or the like behind their name: overland, cities and others"`}>${esc(n)} <small>${c}</small></button>`).join("")}</div>` : "";
+  const shown = zones.filter(z => wanted(version(z.zone))).map(z => zone(z, pressed.length !== 1)).join("");
+  // What a button hides is still told, or a trigger that is on would seem to be gone.
+  const hidden = kinds.filter(k => !wanted(k)).map(k => { const l = zones.filter(z => version(z.zone) === k), n = search ? l.filter(z => zone(z, false)).length : on(b.list.filter(t => zonesOf(t).some(z => l.some(x => x.zone === z)))); return n ? `<button class="zn also" data-kinds="${esc(k)}">Also in ${esc(kindName(k))}<em>${search ? `${n} found` : `${n} on`}</em></button>` : ""; }).join("");
+  html += head("zones", "Zones", count(on(b.list.filter(t => zonesOf(t).some(z => z !== top?.zone)))), true, shown + hidden ? buttons + shown + hidden : zones.length || search || only ? "" : `<div class="msg mut">${b.busy ? "Reading your old logs…" : "Zones and bosses appear here with your fights."}</div>`);
+
+  const others = [...new Set(b.list.flatMap(t => t.from ? [t.from] : []))].sort().filter(o => has(o));
+  if (!only) html += head("others", "From others", b.waiting ? `<b class="you">${b.waiting} new</b>` : "", b.waiting > 0 || others.length > 0, (!search ? `<button class="zn${at.k === "inbox" ? " sel" : ""}" data-inbox>Waiting for you<em>${b.waiting ? `<b class="you">${b.waiting} new</b>` : ""}</em></button>` : "")
+    + others.map(o => { const l = b.list.filter(t => t.from === o), open = isOpen(`f:${o}`, false); return `<button class="zn" ${folding(`f:${o}`, open)}>${arrow(open)}<span>Added from ${esc(o)}</span><em>${on(l)} on</em></button>${open ? leaves(l) : ""}`; }).join(""));
+  return html || `<div class="msg mut">${search ? "Nothing with these words." : "Nothing is switched on yet."}</div>`;
 }
 
 // ---- One trigger ----
@@ -133,8 +160,8 @@ async function form(t: Trigger, draft?: "new" | "learned") {
   html += line("Timer", `${field("secs", t.secs ? span({ lo: t.secs[0], hi: t.secs[1] }) : "", f.lo !== null ? span({ lo: f.lo, hi: f.hi! }) : found?.secs ? long(found.secs) : "seconds", `secs1${t.secs ? "" : " known"}`, 20)}${hint(learned(t, f))}`, sw("timer", t.timer));
   // Where
   if (t.place.in === "boss" && !own) { const p = t.place, all = [...new Set([...f.zones, ...p.zones])]; html += line("Where", `<span class="chips2">${all.map(z => chip("zone", z, all.filter(x => version(x) === version(z)).length > 1 || !version(z) ? esc(short(z)) + (version(z) ? ` ${esc(version(z))}` : "") : esc(version(z)), p.zones.includes(z))).join("")}</span>${hint(all.length > 1 ? "the versions you met this boss in" : "the only zone you met this boss in")}`); }
-  else if (own && t.place.in !== "class") { const p = t.place, z = p.in === "zone" ? p.zone : p.in === "boss" ? p.zones[0] : "", zones = board!.zones; const bosses = zones.find(x => x.zone === z)?.bosses ?? [];
-    html += line("Where", drop("place", z, [["", "General, everywhere"], ...zones.map(x => [x.zone, `${zoneName(x.zone)}${x.here ? " <b class=\"you\">here</b>" : ""}`] as [string, string])], "pl") + (z ? drop("inboss", p.in === "boss" ? p.boss : "", [["", "the whole zone"], ...bosses.map(b => [b.boss, esc(b.boss)] as [string, string])], "pl") : "") + (p.in === "boss" ? hint("in the list under its name") : "")); }
+  else if (own && !(t.place.in === "class" && (w.kind === "save" || w.kind === "buff"))) { const p = t.place, z = p.in === "zone" ? p.zone : p.in === "boss" ? p.zones[0] : "", zones = board!.zones; const bosses = zones.find(x => x.zone === z)?.bosses ?? [];
+    html += line("Where", drop("place", p.in === "class" ? `class:${p.class}` : z, [["", "General, everywhere"], ...[...new Set(["", ...board!.group.map(g => g[1]).filter(Boolean), ...(p.in === "class" ? [p.class] : [])])].map(c => [`class:${c}`, `Class, ${esc(upper(c)) || "any"}`] as [string, string]), ...zones.map(x => [x.zone, `${zoneName(x.zone)}${x.here ? " <b class=\"you\">here</b>" : ""}`] as [string, string])], "pl") + (z ? drop("inboss", p.in === "boss" ? p.boss : "", [["", "the whole zone"], ...bosses.map(b => [b.boss, esc(b.boss)] as [string, string])], "pl") : "") + (p.in === "boss" ? hint("in the list under its name") : "")); }
   if (!isNew) {
     html += `<div class="fm mo"><button data-do="more">${more ? "▾" : "▸"} More options</button>${more ? "" : hint("sound, colour, warn again, which character, note")}<span class="sp"></span>${more ? "" : shareButton + last()}</div>`;
     if (more) html += line("Sound", `${drop("sound", t.sound, [["", "None"], ...SOUNDS.map(s => [s, s] as [string, string])], "kd")}${hint("before the voice")}`)
@@ -180,7 +207,7 @@ const pickLines = (t: Trigger) => { lately = null; void invoke<string[]>("last_l
 const chips = (now: string, l: [string, string][]) => `<span class="chips2">${l.map(([v, t]) => chip("view", v, t, v === now)).join("")}</span>`;
 async function bossPage(p: Page) {
   const on = p.items.some(i => i.trigger?.on), all = [...new Set([...p.zones, p.place])];
-  return `<div class="ttl"><span>${p.boss ? esc(p.boss) : "What many bosses do"}</span><small>${p.boss ? esc(short(p.place)) : "General"}</small>${p.boss && all.length > 1 ? chips(p.place, all.map(z => [z, all.filter(x => version(x) === version(z)).length > 1 || !version(z) ? `${esc(short(z))} ${esc(version(z))}` : esc(version(z))])) : ""}<span class="sp"></span><button class="tb${on ? "" : " idle"}" data-do="share">Share</button><button class="tb${on ? "" : " idle"}" data-do="testall">▶ Test</button></div>
+  return `<div class="ttl"><span>${p.boss ? esc(p.boss) : "Any boss"}</span><small>${p.boss ? esc(short(p.place)) : "General"}</small>${p.boss && all.length > 1 ? chips(p.place, all.map(z => [z, all.filter(x => version(x) === version(z)).length > 1 || !version(z) ? `${esc(short(z))} ${esc(version(z))}` : esc(version(z))])) : ""}<span class="sp"></span><button class="tb${on ? "" : " idle"}" data-do="share">Share</button><button class="tb${on ? "" : " idle"}" data-do="testall">▶ Test</button></div>
     <div class="saying">${p.boss ? p.items[0] ? `Everything it did and said in your ${p.items[0].of === 1 ? "fight" : `${p.items[0].of} fights`} here.` : "Nothing is known about it yet." : "Seen with at least three bosses, whatever the zone. If a boss has its own trigger for the same thing, that one counts."} Switch on what you want, then click it to change the words or the timer.</div>
     <div class="lines">${await rows(p)}</div><div class="hint end">Something missing? <button class="lk" data-do="new">+ New</button> makes your own from any line of the log.</div>`;
 }
@@ -264,7 +291,7 @@ async function draw() {
   if (mine !== turn || writing) return;
   const scroll = [box.querySelector(".tree .scroll")?.scrollTop ?? 0, box.querySelector(".pane")?.scrollTop ?? 0], same = box.dataset.at === where();
   box.innerHTML = `<div class="hd"><span class="gear bl">${BELL(b.all && b.on > 0)}</span><span>Triggers</span><span class="t">${b.on ? `${b.on} on, ${b.here === b.on ? "all" : b.here} of them ${b.here === 1 && b.on !== 1 ? "works" : "work"} here` : "nothing is on yet"}</span>${b.waiting && at.k !== "inbox" ? `<button class="lk you" data-inbox>${b.waiting} from others wait${b.waiting === 1 ? "s" : ""} for you</button>` : ""}<div class="grab" data-tauri-drag-region></div><button class="tb" data-do="arrange" title="Move the big text and the timer bars">Place on screen</button><span class="t">All on</span><button class="sw${b.all ? "" : " off"}" data-do="all" role="switch" aria-checked="${b.all}"></button><button class="x" data-do="close" title="Close">✕</button></div>
-    <div class="main"><div class="tree"><div class="top2"><input class="fld wide" data-field="search" maxlength="40" spellcheck="false" value="${esc(search)}" placeholder="Search"><button class="tb on" data-do="new">+ New</button></div><div class="scroll">${tree(b)}</div></div><div class="pane">${right}</div></div>`;
+    <div class="main"><div class="tree"><div class="top2"><input class="fld wide" data-field="search" maxlength="40" spellcheck="false" value="${esc(search)}" placeholder="Search"><button class="tb on" data-do="new">+ New</button></div><div class="two1"><button class="chip${only ? "" : " yes"}" data-only="">Everything</button><button class="chip${only ? " yes" : ""}" data-only="on:">Only what is on <small>${b.on}</small></button></div><div class="scroll">${tree(b)}</div></div><div class="pane">${right}</div></div>`;
   box.dataset.at = where(); box.querySelector(".tree .scroll")!.scrollTop = scroll[0]; if (same) box.querySelector(".pane")!.scrollTop = scroll[1]; shrink();
   // A list near the bottom opens upwards.
   const m = box.querySelector(".menu"), p = box.querySelector(".pane")!.getBoundingClientRect(); if (m && m.getBoundingClientRect().bottom > p.bottom) m.classList.add("up");
@@ -280,7 +307,7 @@ async function put(by: Partial<Trigger>) {
   if (at.draft !== "new") { t.id = await invoke<number>("set_trigger", { trigger: t }); at = { k: "trigger", t }; } await draw();
 }
 const go = (to: At) => { if (to.k !== "inbox") notice = ""; at = to; menu = ""; copied = ""; naming = ""; picking = false; sure = 0; if (to.k !== "trigger") { found = null; foundFor = ""; } void draw(); };
-const newOne = () => { found = null; foundFor = ""; more = false; const p: Place = at.k === "boss" ? { in: "boss", boss: at.boss, zones: [at.zone] } : { in: "general" }; go({ k: "trigger", draft: "new", t: fresh({ kind: "chat", text: "", regex: false }, p, "", { timer: true, colour: 2 }) }); };
+const newOne = () => { found = null; foundFor = ""; more = false; const p: Place = at.k === "boss" ? { in: "boss", boss: at.boss, zones: [at.zone] } : at.k === "class" && at.cls && at.cls !== "*" ? { in: "class", class: at.cls } : { in: "general" }; go({ k: "trigger", draft: "new", t: fresh({ kind: "chat", text: "", regex: false }, p, "", { timer: true, colour: 2 }) }); };
 function kindOf(k: string, t: Trigger): When { const text = words(t); return k === "ability" ? { kind: k, name: text, by: "" } : k === "hand" ? { kind: k, text } : k === "save" ? { kind: k, spell: "" } : { kind: k as "chat" | "line", text, regex: false }; }
 
 /** Somebody wrote in a field and left it. */
@@ -297,9 +324,9 @@ async function wrote(what: string, v: string) {
 let auto = "";
 async function press(b: HTMLElement) {
   const d = b.dataset, t = at.k === "trigger" ? at.t : null;
-  if (d.fold !== undefined) { const z = d.fold.startsWith("z:") ? board!.zones.find(x => `z:${x.zone}` === d.fold) : null; folds.set(d.fold, !(folds.get(d.fold) ?? (z ? z.here : at.k === "class" || board!.list.some(x => x.place.in === "class")))); return draw(); }
-  if (d.zone !== undefined && d.boss === undefined && !d.chip) { const k = `z:${d.zone}`; folds.set(k, !(folds.get(k) ?? board!.zones.find(z => z.zone === d.zone)?.here ?? false)); return draw(); }
-  if (d.other) { const k = `f:${d.other}`; folds.set(k, !folds.get(k)); return draw(); }
+  if (d.fold !== undefined) { if (search) return; folds.set(d.fold, !d.open); remember(); return draw(); }
+  if (d.kinds !== undefined) { if (d.kinds === "*") picked.clear(); else if (!picked.delete(d.kinds)) picked.add(d.kinds); remember(); return draw(); }
+  if (d.only !== undefined && !d.answer && !d.try) { only = d.only; remember(); return draw(); }
   if (d.inbox !== undefined) return go({ k: "inbox" });
   if (d.much && at.k === "share") { copied = ""; at = { ...at, much: d.much as Much }; return draw(); }
   if (d.copy) { await invoke("copy", { text: ready[d.copy as "chat" | "text"] }); copied = d.copy; setTimeout(() => { copied = ""; void draw(); }, 2500); return draw(); }
@@ -325,7 +352,7 @@ async function press(b: HTMLElement) {
     if (d.pick === "kind") { found = null; foundFor = ""; return put({ when: kindOf(v, t) }); } if (d.pick === "spell") return put({ when: { kind: "save", spell: v } }); if (d.pick === "by") return put({ when: { ...(t.when as { kind: "ability"; name: string; by: string }), by: v } });
     if (d.pick === "sound") { if (v) void invoke("play_sound", { name: v }); return put({ sound: v }); } if (d.pick === "finish") return put({ finish: v === "y" });
     if (d.pick === "play") return put({ play: (v === "any" || v === "healers" ? { as: v } : { as: "class", class: v }) as Play });
-    const z = t.place.in === "zone" ? t.place.zone : t.place.in === "boss" ? t.place.zones[0] : ""; if (d.pick === "place") return put({ place: v ? { in: "zone", zone: v } : { in: "general" } }); if (d.pick === "inboss") return put({ place: v ? { in: "boss", boss: v, zones: [z] } : { in: "zone", zone: z } });
+    const z = t.place.in === "zone" ? t.place.zone : t.place.in === "boss" ? t.place.zones[0] : ""; if (d.pick === "place") return put({ place: v.startsWith("class:") ? { in: "class", class: v.slice(6) } : v ? { in: "zone", zone: v } : { in: "general" } }); if (d.pick === "inboss") return put({ place: v ? { in: "boss", boss: v, zones: [z] } : { in: "zone", zone: z } });
     return draw();
   }
   if (d.chip) {
@@ -380,5 +407,5 @@ async function jump() {
 void listen("go", () => void jump()); void listen("look", () => void draw()); void listen("triggers", () => void draw()); void listen("saved", () => void draw());
 void listen("waiting", () => void draw());
 // Another zone: that one opens by itself, and the others fold.
-void listen("place", () => { for (const k of [...folds.keys()]) if (k.startsWith("z:")) folds.delete(k); void draw(); });
+void listen("place", () => { for (const k of [...folds.keys()]) if (/^(on:)?z:/.test(k)) folds.delete(k); void draw(); });
 void jump();

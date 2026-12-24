@@ -247,6 +247,17 @@ Pictures 71 to 78 are what it should look like, and does. A trigger is one thing
 | What any boss does | `boss::general` | seen with at least three different bosses. The name of the boss is replaced, so "Barrage" is one line |
 | Showing, saying, timer bars | `app/src-tauri/src/warn.rs` | windows `warning` and `timers`. A running timer survives a change of the list |
 | The page | `triggers.rs`, `ui/src/triggers.ts` | opened by the bell on the meter, the tray, Settings, and any line of the Warnings tab |
+| The list at the left | `tree` in `ui/src/triggers.ts` | since 24 Dec 2026, see below. `mockups/part24.py` draws 98 to 100 |
+
+**The list, changed on 24 Dec 2026.** "What many bosses do" with Ready Up below it read as if a boss did that, and 24 zones made it long.
+
+- Five headings that fold, stay in sight while scrolling and tell how many are on: You are here, General, Class, Zones, From others. Which are folded is remembered. In a zone with bosses, that zone comes first and open, and General and Class are folded.
+- General: **Any boss** (what was found with many bosses, and Shielded). What the player made for everywhere stands apart, under Everywhere. The app tells them apart by what a trigger listens for.
+- Class: **Any class** (`"class": ""`) holds what is not a boss's doing and belongs to no single class. Ready Up is in the logs of three characters of different classes, a bulwark comes from whichever fighter is there.
+- Zones: buttons for All, Overland, Solo, Heroic, and whatever else stands in brackets behind a zone's name. More than one can be pressed. The versions of a zone stand next to each other, so a part of the name finds Solo and Heroic together.
+  Hiding must not look like losing: "Also in Heroic, 5 on" stands below, and a click adds that kind.
+- "Overland" is every zone without brackets, so also cities. **How a raid zone is called is not known**: no log has one. If it has no brackets, it will be under Overland.
+- "Only what is on" shows just that, whatever buttons are pressed, and has folds of its own.
 | Sharing | `crates/parser/src/share.rs`, `app/src-tauri/src/share.rs` | ACT's words for the chat, our own for files and Discord, and what waits |
 
 - **Kept in** `triggers.json` beside the exe, and `shared.json` in "Settings". (Until 24 Dec both were in the user's app data folder, and the choices of 0.14 were taken over from `warnings.json`. Both are gone.)
