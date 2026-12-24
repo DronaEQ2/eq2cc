@@ -46,6 +46,6 @@ mod tests {
         // The tray and the taskbar at 100, 125, 150 and 200%, and the desktop.
         for s in [16, 20, 24, 30, 32, 36, 48, 256] { let p = picture(s).unwrap(); assert_eq!((p.width(), p.height(), p.rgba().len()), (s, s, (s * s * 4) as usize)); }
         assert_eq!(picture(28).unwrap().width(), 30, "the next bigger one"); assert_eq!(picture(400).unwrap().width(), 256);
-        let p = picture(24).unwrap(); let at = |x: usize, y: usize| p.rgba()[(y * 24 + x) * 4 + 3]; assert_eq!((at(12, 12), at(0, 23)), (255, 0), "a shield, with nothing beside its point");
+        let p = picture(24).unwrap(); let at = |x: usize, y: usize| &p.rgba()[(y * 24 + x) * 4..][..4]; assert_eq!(at(0, 23)[3], 0, "a round corner"); assert_eq!((at(8, 19), at(13, 19)), (&[255, 217, 122, 255][..], &[255, 217, 122, 255][..]), "the two gold Cs, drawn for the tray");
     }
 }
