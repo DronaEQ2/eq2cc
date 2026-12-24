@@ -1,4 +1,8 @@
+<img src="app/src-tauri/icons/icon.png" width="96" alt="The icon of EQ2 Combat Companion">
+
 # EQ2 Combat Companion
+
+**Designed by DronaEQ2. Written by Claude Opus 5.6**, the AI model from Anthropic.
 
 A small combat meter for EverQuest II. It reads the log the game writes and shows your group's **DPS, HPS and cures** over the game. After the fight you can look up everything, and it learns your bosses so that it can warn you.
 
@@ -18,7 +22,7 @@ Everybody in your group has a line, with the icon of their class. A pet with a n
 4. In the game, type `/log` in the chat. That makes the game write its log.
 5. Play in a window or borderless window. In full screen nothing can be drawn over the game.
 
-The first start reads your old logs and saves the fights in them. That can take some seconds.
+The first start reads your old logs and saves the fights in them. That can take half a minute if you have many.
 
 | In the folder | What it is |
 |---|---|
@@ -69,9 +73,17 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 
 ![A wipe](docs/pictures/wipe.png)
 
-**Triggers and timers.** It lists what each boss announced in your own fights, and you switch on what you want to see or hear. Nothing is switched on by itself.
+**Triggers and timers.** It lists what each boss announced in your own fights, and you switch on what you want to see or hear. Nothing is switched on by itself. The list has three parts: **General** for what any boss does, **Class** for what players cast, and **Zones** for each boss, with buttons for Solo, Heroic and the other kinds.
 
 ![Triggers](docs/pictures/triggers.png)
+
+**HOLD and HIT IT.** On bosses where the app has seen a shield a few times, it tells you when your hits stop doing damage and when they count again.
+
+**Buffs of the others.** What each class casts on the group, and how long it lasts, learned from your own fights. Switch one on and it gets a bar that counts down. Many buffs leave nothing in the log, so not every class has some.
+
+![Buffs by class](docs/pictures/classes.png)
+
+**Share them.** Send one trigger to friends in the chat, or give them a file with all of yours. Triggers made for ACT can be read too. Making triggers for ACT is not supported.
 
 ## What it does not do
 

@@ -9,7 +9,7 @@ The first version for friends to test.
 - A small meter over the game: DPS, HPS and cures of your group, with a countdown for Cure Curse.
 - Click a person for every ability: hits, average, biggest, crits, double casts, ticks, and what was avoided.
 - Every fight is saved. A Summary and a Story for each one, and for a wipe what was different from your kills.
-- Triggers and timers: what a boss announces, buffs of others, your own words. The app learns the bosses from your fights. The list puts the zone you are in first, has buttons for Solo, Heroic and the other kinds of zones, and can show only what is switched on.
+- Triggers and timers: what a boss announces, buffs of others, your own words. The app learns the bosses from your fights, and the buffs of each class from what the log says and from what they do. The list puts the zone you are in first, has buttons for Solo, Heroic and the other kinds of zones, and can show only what is switched on.
 - HOLD, IMMUNE and HIT IT when a boss is shielded, on bosses where it saw that a few times.
 - Five themes.
 - A padlock keeps the meter in its place.
