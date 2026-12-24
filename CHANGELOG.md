@@ -4,7 +4,7 @@ Versions are a.b.c: **a** is a big release, **b** something new or changed, **c*
 
 ## 0.1.0
 
-The first version for friends to test.
+The first version for friends to test. It has only been tested on EQ2 Live servers.
 
 - A small meter over the game: DPS, HPS and cures of your group, with a countdown for Cure Curse.
 - Click a person for every ability: hits, average, biggest, crits, double casts, ticks, and what was avoided.

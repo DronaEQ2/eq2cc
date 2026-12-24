@@ -12,7 +12,7 @@ A small combat meter for EverQuest II. It reads the log the game writes and show
 
 Everybody in your group has a line, with the icon of their class. A pet with a name of its own has one too. The tabs at the bottom switch between DPS, HPS, cures, and all of it together.
 
-**This is a test version.** Its numbers were compared with ACT.
+**This is a test version.** It has only been tested on EQ2 Live servers. Its numbers were compared with ACT.
 
 ## Get it
 
