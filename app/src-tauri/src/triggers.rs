@@ -86,12 +86,12 @@ pub async fn warnings(app: AppHandle) -> Option<Page> { let f = app.state::<crat
 #[derive(Serialize)]
 struct Spell { #[serde(flatten)] row: BuffRow, pic: Option<Pic>, trigger: Option<Trigger> }
 #[derive(Serialize)]
-pub struct Classes { playing: bool, group: Vec<(String, String)>, me: String, spells: Vec<Spell> }
+pub struct Classes { playing: bool, /** The classes of those the player fought beside, and in how many fights. */ met: BTreeMap<String, usize>, group: Vec<(String, String)>, me: String, spells: Vec<Spell> }
 /// What others cast on the player and on each other.
 #[tauri::command]
 pub async fn class_page(app: AppHandle) -> Classes {
     let spells = spells(&app); let (list, me) = { let s = app.state::<warn::Shared>(); let w = s.lock().unwrap(); (w.list().to_vec(), w.me.clone()) }; let group = with_me(&app);
-    let rows = store(&app, |s| s.buffs(&spells)).into_iter().map(|row| Spell { pic: warn::spell_pic(&row.spell, &spells), trigger: list.iter().find(|t| matches!(&t.when, When::Buff { spell } | When::Save { spell } if *spell == row.spell)).cloned(), row }).collect(); Classes { playing: crate::find::playing(), group, me, spells: rows }
+    let rows = store(&app, |s| s.buffs(&spells)).into_iter().map(|row| Spell { pic: warn::spell_pic(&row.spell, &spells), trigger: list.iter().find(|t| matches!(&t.when, When::Buff { spell } | When::Save { spell } if *spell == row.spell)).cloned(), row }).collect(); Classes { playing: crate::find::playing(), met: store(&app, |s| s.company()), group, me, spells: rows }
 }
 
 /// A shield that was found in the fights, with what it is known by in the trigger.
@@ -128,9 +128,9 @@ pub async fn look_for(app: AppHandle, trigger: Trigger) -> Found {
         // The log of who plays now, or else the one written last.
         let logs = follow::logs(&folder); let Some(log) = logs.iter().find(|l| who.is_some() && follow::owner(l) == who).or_else(|| logs.iter().max_by_key(|l| l.metadata().and_then(|m| m.modified()).ok())) else { return f };
         let me = follow::owner(log).map_or(String::new(), |o| o.1); let size = log.metadata().map_or(0, |m| m.len()); let people: HashMap<String, String> = people.into_iter().collect(); let class = |n: &str| people.get(n).cloned().unwrap_or_default();
-        let buffs = matches!(trigger.when, When::Buff { .. } | When::Save { .. }); let book = Book::new(&spells); let ability = matches!(trigger.when, When::Ability { .. });
+        let buffs = matches!(trigger.when, When::Buff { .. } | When::Save { .. }); let mut book = Book::new(&spells); let ability = matches!(trigger.when, When::Ability { .. });
         follow::each_line(log, size.saturating_sub(LOOK), |l| if let Some((t, s)) = split_time(l) {
-            f.since.get_or_insert(t); let e = if ability { parse_line(s, &me) } else { None }; let b = if buffs { book.read(t, s, &me, &|n| people.contains_key(n)) } else { None };
+            f.since.get_or_insert(t); let e = if ability || buffs { parse_line(s, &me) } else { None }; let b = if buffs { book.hear(t, s, e.as_ref(), &me, &|n| people.contains_key(n)).0 } else { None };
             for h in ears.hear(t, s, e.as_ref(), b.as_ref(), &me, &class) { if h.over { continue; } f.times += 1; f.secs = h.secs.or(f.secs); let x: String = eq2_parser::buffs::chat(s, &me).map_or(clean(s), |c| c.2.into()).chars().take(120).collect(); f.lines.retain(|y| *y != x); f.lines.insert(0, x); f.lines.truncate(4); }
         }); f
     }).await.unwrap_or_default()

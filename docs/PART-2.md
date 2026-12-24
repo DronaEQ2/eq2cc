@@ -286,6 +286,9 @@ Pictures 71 to 78 are what it should look like, and does. A trigger is one thing
 A mark "eq2cc only" was drawn (`102_only_in_eq2cc.png`) and dropped with it: without a promise for ACT there is nothing to mark. **Wrong in that picture:** it marks Jester's Cap. The log has plain lines for it ("You feel inspired by the Jester."), only our chat lines cannot say it.
 Not tried: a real settings file of ACT with many triggers of a player.
 
+**Buffs by what they do, and every class met (24 Dec 2026).** The author missed the shadowknight and the brigand under All classes. The list knew only buffs with a sentence, a save or a call in chat. Now it also learns from what a buff does ("seen by what it does, 104 times"); how is in LOG-RULES. Its timer starts with the first thing it does. If the game writes when it begins, that counts instead.
+Under them stands every class the player fought beside of which there is no buff to follow, with the number of fights, so that nobody takes them for forgotten. `private/class_test.py` checks both with the real logs.
+
 **"Here" and "now" need the game (24 Dec 2026).** The log ends in the last zone long after the game was closed, and the page said "You are here" from it. Now `find.rs` looks every 3 seconds whether EverQuest2.exe runs from our folder, and the zone and the group count only if the log has a line from after its start. The game writes the zone in the same second a character logs in (all 112 logins in six logs, counted by the line "Logging to" after ten quiet minutes or more).
 If the log grows although the game does not run on this PC, it is played on another one, and then ten quiet minutes are the end. With nobody playing, the page has no "You are here", "In your group now" becomes "All classes", and the title only says how many are on. Test copies see a running game through the file in `EQ2_RUNNING`: `<folder>|<since when>`.
 

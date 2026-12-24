@@ -12,9 +12,9 @@ type Area = { zone: string; here: boolean; bosses: { boss: string; fights: numbe
 type Board = { playing: boolean; all: boolean; on: number; here: number; me: string; class: string; list: Line[]; zones: Area[]; general: number; group: [string, string][]; classes: Record<string, number>; waiting: number; busy: boolean };
 type Form = { lo: number | null; hi: number | null; pic: Pic | null; below: string; row: Row | null; zones: string[]; problem: string | null };
 type Found = { times: number; lines: string[]; secs: number | null; since: number | null };
-type Spell = { spell: string; class: string; saves: number; calls: number; on_me: number; on_group: number; on_others: number; secs: number; again: number; ends: boolean; helps: string; by: string[]; pic: Pic | null; trigger: Trigger | null };
+type Spell = { spell: string; class: string; works: number; saves: number; calls: number; on_me: number; on_group: number; on_others: number; secs: number; again: number; ends: boolean; helps: string; by: string[]; pic: Pic | null; trigger: Trigger | null };
 type Shield = { boss: string; cue: Cue | null; end: Cue | null; times: number; of: number; fights: number; usual: number; lo: number; hi: number; exact: boolean; through: number; key: string };
-type Classes = { playing: boolean; group: [string, string][]; me: string; spells: Spell[] };
+type Classes = { playing: boolean; met: Record<string, number>; group: [string, string][]; me: string; spells: Spell[] };
 /** What is at the right. A draft is a trigger that is not kept yet. */
 type At = { k: "trigger"; t: Trigger; draft?: "new" | "learned" } | { k: "boss"; boss: string; zone: string } | { k: "general" } | { k: "class"; cls: string | null } | { k: "share"; t: Trigger | null; boss: string; zone: string; much: Much; back: At } | { k: "inbox" } | { k: "nothing" };
 /** How much of it goes along. */
@@ -212,7 +212,7 @@ async function bossPage(p: Page) {
     <div class="lines">${await rows(p)}</div><div class="hint end">Something missing? <button class="lk" data-do="new">+ New</button> makes your own from any line of the log.</div>`;
 }
 /** How a spell is known, and what of it a trigger would tell. */
-const known = (s: Spell) => s.saves ? `game says who was saved, ${s.saves === 1 ? "once" : `${s.saves} times`}` : s.calls > s.on_me + s.on_group + s.on_others ? `called in chat, ${s.calls === 1 ? "once" : `${s.calls} times`}` : `${s.ends ? "game says start and end" : "game says when it starts"}, ${s.on_me + s.on_group + s.on_others} times`;
+const known = (s: Spell) => s.works ? `seen by what it does, ${s.works === 1 ? "once" : `${s.works} times`}` : s.saves ? `game says who was saved, ${s.saves === 1 ? "once" : `${s.saves} times`}` : s.calls > s.on_me + s.on_group + s.on_others ? `called in chat, ${s.calls === 1 ? "once" : `${s.calls} times`}` : `${s.ends ? "game says start and end" : "game says when it starts"}, ${s.on_me + s.on_group + s.on_others} times`;
 function trig(s: Spell): Trigger {
   if (s.trigger) return s.trigger; const place: Place = { in: "class", class: s.class };
   return s.saves ? fresh({ kind: "save", spell: s.spell }, place, "Tank saved", { on: false, timer: true, colour: 4, whom: { who: "tank" } }) : fresh({ kind: "buff", spell: s.spell }, place, s.spell.slice(0, 40), { on: false, timer: true, show: false, say: false, colour: 2, whom: { who: s.helps === "o" && s.on_me ? "me" : "anybody" } });
@@ -222,10 +222,12 @@ async function classPage(c: Classes, cls: string | null) {
   const names = (x: string) => c.group.filter(g => g[1] === x).map(g => esc(g[0])).join(", ");
   const blocks = await Promise.all(by.map(async x => `<div class="who2">${esc(upper(x) || "Any class")} <span class="hint">&nbsp;${names(x) || (all ? "" : "")}</span></div>${(await Promise.all(c.spells.map(async (s, i) => { if (s.class !== x) return ""; const t = trig(s), secs = s.saves ? s.again : s.secs;
     return `<div class="wrow go" data-spell="${i}">${await drawn(s.pic)}<span class="tx">${esc(s.spell)}<small>${s.saves ? "saves one person from death" : s.helps === "s" ? "whoever casts it" : s.helps === "o" ? "cast on one person" : "the whole group"}${s.by.length ? ` &nbsp;·&nbsp; by ${s.by.slice(0, 3).map(esc).join(", ")}` : ""}</small></span><span class="mine">${t.on ? `on ${{ me: "me", tank: "the tank", healers: "healers", anybody: "anybody", one: t.whom.who === "one" ? esc(t.whom.name) : "" }[t.whom.who]}` : ""}</span><span class="kinds"><i class="exact" title="${s.saves ? "Until it can be cast again" : "How long it lasts"}">${secs ? long(t.secs?.[0] ?? secs) : "?"}</i></span><span class="hint src">${known(s)}</span><button class="sw${t.on ? "" : " off"}" data-cast="${i}" role="switch" aria-checked="${t.on}"></button></div>`; }))).join("")}`));
+  // Those the log shows nothing of are named as well, or it looks as if they were forgotten.
+  const silent = Object.entries(c.met).filter(([x]) => all && !by.includes(x)).sort((x, y) => y[1] - x[1]).map(([x, n]) => `<div class="wrow silent"><b class="whose">${esc(upper(x))}</b><span class="hint">in ${n === 1 ? "one fight" : `${n} fights`} with you, but the log shows no buff of theirs that a timer could follow</span></div>`).join("");
   const quiet = cls && !all ? [] : [...here].filter(x => x && !by.includes(x));
   return `<div class="ttl"><span>${cls && !all ? esc(upper(cls)) : all ? "All classes" : "In your group now"}</span><span class="sp"></span>${chips(all ? "*" : cls ?? "", [["", "My group"], ["*", "All classes"]])}</div><div class="saying">What the others cast on you and on each other, by class. Switch on what you want to follow.</div>
-    <div class="lines">${blocks.join("") || `<div class="msg mut">${cls && !all ? `The log has shown nothing of ${/^[aeiou]/.test(cls) ? "an" : "a"} ${esc(cls)} yet.` : c.playing || all ? "Nothing yet. It fills up with every fight that is saved." : "The game is not running. When you play, the classes of your group are here."}</div>`}</div>
-    <div class="hint end">${quiet.length ? `Nothing seen yet of: ${quiet.map(x => esc(upper(x))).join(", ")}. ` : ""}Some buffs leave nothing in the log. They are not listed: the meter cannot see them unless somebody calls them in the group with their time.</div>`;
+    <div class="lines">${blocks.join("") + (silent && `<div class="who2">No buffs to follow</div>${silent}`) || `<div class="msg mut">${cls && !all ? `The log has shown nothing of ${/^[aeiou]/.test(cls) ? "an" : "a"} ${esc(cls)} yet.` : c.playing || all ? "Nothing yet. It fills up with every fight that is saved." : "The game is not running. When you play, the classes of your group are here."}</div>`}</div>
+    <div class="hint end">${quiet.length ? `Nothing seen yet of: ${quiet.map(x => esc(upper(x))).join(", ")}. ` : ""}Some buffs leave nothing in the log. They are not listed: the meter cannot see them unless somebody calls them in the group with their time.${c.spells.some(s => s.works && by.includes(s.class)) ? " “Seen by what it does” means that no line says when it was cast: its timer starts when it first does something." : ""}</div>`;
 }
 
 // ---- Sharing ----

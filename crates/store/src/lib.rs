@@ -4,7 +4,7 @@ use chrono::{Local, TimeZone};
 use eq2_parser::{shield::{self, Shield}, boss::{self, Lesson}, buffs::{self, BuffRow, Cast}, fight::{same_place, Fight}, learn::{self, Evidence, Rules}, Outcome, Spells};
 use flate2::{read::MultiGzDecoder, write::GzEncoder, Compression};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,8 +14,8 @@ use std::fs;
 /// Raise this when the parser learns something. A fight read again from its log then replaces the older version of itself.
 /// 2: which uses count for ADC. 7: a fight keeps what was seen second by second, and what double cast is worked out from that.
 /// 8: deaths without a killer. 9: a boss's chest, a stop of the game. 10: what everybody did second by second.
-/// 11: buffs.
-pub const VERSION: u32 = 14;
+/// 11: buffs. 15: also those that only show by what they do.
+pub const VERSION: u32 = 15;
 const INDEX: &str = "index.json";
 /// What each file teaches about abilities and about bosses. Like the index, it only saves reading all files again.
 const LEARNED: &str = "learned.gz";
@@ -62,7 +62,7 @@ struct Index {
 
 type Learned = BTreeMap<String, Taught>;
 #[derive(Serialize, Deserialize)]
-struct Taught { day: i64, abilities: Evidence, bosses: Vec<Lesson>, #[serde(default)] buffs: Vec<Cast> }
+struct Taught { day: i64, abilities: Evidence, bosses: Vec<Lesson>, #[serde(default)] buffs: Vec<Cast>, /** In how many fights each class was there, not counting the player's own. */ #[serde(default)] company: BTreeMap<String, usize> }
 /// A zone, as far as it was fought in. Solo and heroic are two.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Zone { pub zone: String, pub last: i64, pub bosses: Vec<Foe> }
@@ -89,6 +89,7 @@ fn pack(fights: &[In]) -> io::Result<Vec<u8>> {
     z.finish()
 }
 fn cast(f: &Fight) -> Vec<Cast> { f.buffs.iter().map(|b| Cast { class: b.by.as_ref().map_or(String::new(), |n| f.class_then(n).into()), me: f.me.as_str().into(), buff: b.clone() }).collect() }
+fn company(f: &Fight) -> BTreeSet<String> { f.players().into_iter().filter(|p| *p != f.me).map(|p| f.class_then(p).to_string()).filter(|c| !c.is_empty()).collect() }
 /// What Windows allows in a file name.
 fn clean(s: &str) -> String {
     let s: String = s.chars().map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { ' ' } else { c }).take(80).collect();
@@ -119,7 +120,7 @@ impl Store {
     fn learn(&mut self, p: &Path) {
         let (Some(name), Some((size, changed))) = (self.name(p), stamp(p)) else { return };
         let all = read(p); let mut e = Evidence::default(); for x in &all { e.add(&x.fight); }
-        self.teach(&name, all.first().map(|x| Taught { day: learn::day(x.fight.start), abilities: e, bosses: all.iter().filter_map(|x| Lesson::of(&x.fight)).collect(), buffs: all.iter().flat_map(|x| cast(&x.fight)).collect() }));
+        self.teach(&name, all.first().map(|x| Taught { day: learn::day(x.fight.start), abilities: e, bosses: all.iter().filter_map(|x| Lesson::of(&x.fight)).collect(), buffs: all.iter().flat_map(|x| cast(&x.fight)).collect(), company: all.iter().flat_map(|x| company(&x.fight)).fold(BTreeMap::new(), |mut m, c| { *m.entry(c).or_default() += 1; m }) }));
         let fights = all.iter().map(|x| Entry::of(x.v, &x.server, &x.fight)).collect(); self.index.files.insert(name, Known { size, changed, fights }); self.changed = true;
     }
     /// Another opinion about one file, or none any more. What was worked out with the old one is forgotten.
@@ -142,6 +143,8 @@ impl Store {
     pub fn shields(&self) -> Vec<Shield> { shield::learn(&self.learned.values().flat_map(|t| &t.bosses).collect::<Vec<_>>()) }
     /// What people cast on each other, by spell.
     pub fn buffs(&self, spells: &Spells) -> Vec<BuffRow> { buffs::rows(self.learned.values().flat_map(|t| &t.buffs), spells) }
+    /// The classes of everybody the player fought beside, with the number of fights.
+    pub fn company(&self) -> BTreeMap<String, usize> { let mut m = BTreeMap::new(); for (c, n) in self.learned.values().flat_map(|t| &t.company) { *m.entry(c.clone()).or_default() += n; } m }
     /// Every zone with a boss in it, the last one visited first, and the same for its bosses.
     pub fn zones(&self) -> Vec<Zone> {
         let mut all: HashMap<&str, HashMap<&str, (HashSet<i64>, i64)>> = HashMap::new();

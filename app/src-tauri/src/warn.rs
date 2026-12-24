@@ -301,7 +301,7 @@ impl Warn {
             }
             // Last, so that it is known whether the player's own warning for the same moment is up.
             let mut news = vec![]; if let (Some(e), Some(_)) = (&e, self.shield()) { let people = &self.people; let ours = |n: &str| n == me || people.contains_key(n); if fighting { news = self.guard.hear(t, e, &ours); } else { self.guard.learn(e, &ours); } }
-            let heard = if self.ears.is_empty() { vec![] } else { let people = &self.people; let buff = self.book.read(t, s, &self.me, &|n| people.contains_key(n)); let class = |n: &str| people.get(n).cloned().unwrap_or_default(); self.ears.hear(t, s, e.as_ref(), buff.as_ref(), &self.me, &class) };
+            let heard = if self.ears.is_empty() { vec![] } else { let people = &self.people; let buff = self.book.hear(t, s, e.as_ref(), &self.me, &|n| people.contains_key(n)).0; let class = |n: &str| people.get(n).cloned().unwrap_or_default(); self.ears.hear(t, s, e.as_ref(), buff.as_ref(), &self.me, &class) };
             for h in heard { self.heard(h, s, t * 1000, now); }
             for n in news { self.guarded(n, now); }
         }

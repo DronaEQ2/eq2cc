@@ -1,5 +1,5 @@
 //! Events -> fights -> numbers per player.
-use crate::buffs::{Book, Buff};
+use crate::buffs::{Book, Buff, How};
 use crate::line::{parse_line, Crit, Event, Source, Swing, INTERCEPT, NOBODY};
 use crate::learn::{Lasts, Rule};
 use crate::shield::{self, Felt, Lost, Strokes};
@@ -656,6 +656,9 @@ impl Tracker {
         let boss = f.title().0; f.on_boss.retain(|n, _| **n == *boss);
         (f.felt, f.lost) = std::mem::take(&mut f.strokes).get(boss.as_str()).map(|s| shield::felt(s, f.start)).unwrap_or_default();
         for p in f.players() { if let Some(c) = self.spells.class_of(f.uses(p)) { self.classes.insert(p.into(), c); } }
+        // A buff that shows only by what it does counts if somebody is there who can cast it. In a group each may be named with it, not only who cast it.
+        let can = |n: &str, b: &Buff| self.spells.get(&b.spell).is_some_and(|s| self.classes.get(n).is_some_and(|c| s.classes.contains(c)));
+        let friends = &f.friends; f.buffs.retain_mut(|b| { if b.how != How::Work || b.by.as_ref().is_some_and(|n| can(n, b)) { return true; } b.by = friends.iter().find(|n| can(n, b)).cloned(); b.by.is_some() });
         // Something a friend hit is needed, or it was only a scuffle between strangers.
         if !f.damage.iter().any(|((s, _, d), x)| x.sum > 0.0 && f.friend(s) && !f.friend(d)) { return None; }
         if f.title().1 { self.open = (f.outcome() != Outcome::Kill).then(|| f.clone()); }
@@ -698,8 +701,10 @@ impl Tracker {
         if t - self.heard >= GAP { self.pause = busy.then_some((self.heard, t)); }
         self.heard = t; if self.lines.len() == BUSY { self.lines.pop_front(); } self.lines.push_back(t);
         let me = self.me.clone();
-        if let Some(b) = self.book.read(t, text, &me, &|n| self.side_of(n) == Some(true)) { while self.buffs.front().is_some_and(|x| t - x.at > 3600) { self.buffs.pop_front(); } self.buffs.push_back(b); }
-        let Some(event) = parse_line(text, &me) else { return done };
+        let event = parse_line(text, &me); let mut book = std::mem::take(&mut self.book); let (new, still) = book.hear(t, text, event.as_ref(), &me, &|n| self.side_of(n) == Some(true)); self.book = book;
+        if let Some(b) = new { while self.buffs.front().is_some_and(|x| t - x.at > 3600) { self.buffs.pop_front(); } self.buffs.push_back(b); }
+        if let Some((spell, secs)) = still { if let Some(b) = self.buffs.iter_mut().rev().find(|b| b.how == How::Work && b.spell == spell) { b.secs = Some(secs); } }
+        let Some(event) = event else { return done };
         if let Event::Zone(z) = event {
             let done = done.or_else(|| self.finish()); self.open = None; self.pause = None;
             self.stray.clear(); self.before.clear(); self.zone = z.into(); self.visit = t;

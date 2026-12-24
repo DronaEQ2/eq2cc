@@ -1,6 +1,7 @@
-//! What people cast on each other, as far as the log shows it: a line that names the spell, a save from death, or somebody who says so in the group with the time.
+//! What people cast on each other, as far as the log shows it: a line that names the spell, a save from death, somebody who says so in the group with the time,
+//! or what the buff does while it runs: "Tank1's Unholy Horses hits a rat". Then nobody writes when it was cast, only that it works.
 //! Which spells there are, whose they are and how long they last comes from the spell table. No spell is built in here.
-use crate::{line::parse_line, spells::{Spell, Spells}};
+use crate::{line::{parse_line, source, Event}, spells::{Spell, Spells}};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -12,13 +13,13 @@ pub const RENEWED: i64 = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum How { Start, End, /** It has just kept somebody alive. */ Save, /** Somebody says in the group or raid that they cast it. */ Call }
+pub enum How { Start, End, /** It has just kept somebody alive. */ Save, /** Somebody says in the group or raid that they cast it. */ Call, /** It does something, and did not a moment ago. */ Work }
 /// Something cast on one of us. The words of the line are not kept.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Buff { pub at: i64, pub spell: Arc<str>, pub how: How,
     /// None: the whole group.
     #[serde(default, skip_serializing_if = "Option::is_none")] pub on: Option<Arc<str>>, #[serde(default, skip_serializing_if = "Option::is_none")] pub by: Option<Arc<str>>,
-    /// What a call says how long it lasts.
+    /// What a call says how long it lasts. And of `Work`, for how long it was seen to do something.
     #[serde(default, skip_serializing_if = "Option::is_none")] pub secs: Option<i64> }
 
 /// Who said it, where, and what. Also for what one writes oneself.
@@ -46,7 +47,20 @@ pub fn secs_in(text: &str) -> Option<i64> {
 
 /// The helpful spells of the table, ready to be found in a line.
 #[derive(Debug, Clone, Default)]
-pub struct Book { by_word: HashMap<String, Vec<Arc<str>>>, calls: Vec<(String, Arc<str>)> }
+pub struct Book { by_word: HashMap<String, Vec<Arc<str>>>, calls: Vec<(String, Arc<str>)>,
+    /// Those that end long before they can be cast again, by their first word. A buff that always runs needs no timer.
+    works: HashMap<String, Vec<Works>>, runs: HashMap<Arc<str>, Runs> }
+#[derive(Debug, Clone)]
+struct Works { spell: Arc<str>, secs: i64, /** Nobody can cast it again sooner. */ again: i64, /** On one person. */ one: bool }
+/// A buff that was seen to work: since when, and the last time. `told`: the game writes when it begins, which is better.
+#[derive(Debug, Clone, Copy)]
+struct Runs { start: i64, last: i64, told: bool }
+/// Only those that cannot be cast again for this long.
+const RARE: f32 = 30.0;
+/// The game lets nobody bring that time below half. A little less, for the way seconds are counted.
+const SOONEST: f32 = 0.45;
+/// So many seconds without a sign of it, and what comes after is the next one, if it can be.
+const QUIET: i64 = 6;
 fn words(s: &str) -> impl Iterator<Item = &str> { s.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()) }
 impl Book {
     pub fn new(spells: &Spells) -> Book {
@@ -55,9 +69,28 @@ impl Book {
             let Some(helps) = s.helps else { continue }; let n: Arc<str> = name.as_str().into();
             // A short single word is also an ordinary one: "chaos", "encore".
             if name.contains(' ') && name.len() >= 9 || name.len() >= 8 { b.calls.push((name.to_lowercase(), n.clone())); }
+            if helps != 's' && !s.classes.is_empty() && LASTS.contains(&s.duration) && s.recast >= RARE && s.recast > s.duration { b.works.entry(name.split(' ').next().unwrap_or(name).into()).or_default().push(Works { spell: n.clone(), secs: s.duration.round() as i64, again: (s.recast * SOONEST) as i64, one: helps == 'o' }); }
             if helps != 's' && !s.classes.is_empty() && LASTS.contains(&s.duration) { let mut w: Vec<&str> = words(name).filter(|w| w.len() >= 5).collect(); w.sort_unstable(); w.dedup(); for w in w { b.by_word.entry(w.into()).or_default().push(n.clone()); } }
         }
         b.calls.sort_by_key(|c| (std::cmp::Reverse(c.0.len()), c.0.clone())); b
+    }
+    /// "Tank1's Unholy Horses XIII hits a rat" -> the spell and Tank1. The name of a spell goes on with a verb in small letters, so "Chaos Essence" is not "Chaos".
+    fn worked<'a>(&self, s: &'a str, me: &'a str) -> Option<(&Works, &'a str)> {
+        if s.starts_with('\\') || s.contains('"') { return None; } let x = source(s, me); let a = x.ability?; let first = &a[..a.find(' ')?];
+        let goes_on = |r: &str| { let r = r.strip_prefix(' ').and_then(|x| x.split_once(' ')).filter(|x| !x.0.is_empty() && x.0.bytes().all(|c| b"IVXL".contains(&c))).map_or(r, |x| &r[1 + x.0.len()..]); r.starts_with("'s ") || r.strip_prefix(' ').is_some_and(|x| x.starts_with(char::is_lowercase)) };
+        self.works.get(first)?.iter().filter(|w| a.strip_prefix(&*w.spell).is_some_and(goes_on)).max_by_key(|w| w.spell.len()).map(|w| (w, x.name))
+    }
+    /// Like `read`, and it remembers what runs, so that it can tell when a buff begins to work. Then also for how long one has worked that did before.
+    pub fn hear(&mut self, at: i64, s: &str, e: Option<&Event>, me: &str, ours: &dyn Fn(&str) -> bool) -> (Option<Buff>, Option<(Arc<str>, i64)>) {
+        if let Some(b) = self.read(at, s, me, ours) {
+            if matches!(b.how, How::Start | How::Call) && !self.works.is_empty() { let told = b.how == How::Start || self.runs.get(&b.spell).is_some_and(|r| r.told); self.runs.insert(b.spell.clone(), Runs { start: at, last: at, told }); } return (Some(b), None);
+        }
+        let Some((w, by)) = self.worked(s, me).filter(|x| ours(x.1)) else { return (None, None) }; let w = w.clone();
+        let old = self.runs.get(&w.spell).copied(); if old.is_some_and(|r| r.told) { return (None, None); }
+        // A ward does nothing while nobody is hit, so a silence alone is not its end.
+        if let Some(r) = old.filter(|r| at - r.last <= w.secs && (at - r.last < QUIET || at - r.start < w.again)) { self.runs.insert(w.spell.clone(), Runs { last: at, ..r }); return (None, Some((w.spell, at - r.start))); }
+        let on = match e { Some(Event::Heal { dst, .. } | Event::Ward { dst, .. }) if w.one && ours(dst) => Some(Arc::from(*dst)), _ => None };
+        self.runs.insert(w.spell.clone(), Runs { start: at, last: at, told: false }); (Some(Buff { at, spell: w.spell, how: How::Work, on, by: Some(by.into()), secs: None }), None)
     }
     pub fn is_empty(&self) -> bool { self.calls.is_empty() }
     /// The spell that somebody's own words name, if they name one.
@@ -94,6 +127,8 @@ pub struct Cast { pub buff: Buff, #[serde(default)] pub class: String, pub me: A
 /// One spell of the Class pages, learned from the fights.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct BuffRow { pub spell: String, pub class: String, pub icon: Option<(i32, i32)>, pub saves: usize, pub calls: usize, pub on_me: usize, pub on_group: usize, pub on_others: usize,
+    /// How often it was only seen by what it does.
+    pub works: usize,
     /// How long it lasts, and until it can be cast again. 0: not known.
     pub secs: i64, pub again: i64,
     /// The game also writes when it ends.
@@ -102,11 +137,19 @@ pub struct BuffRow { pub spell: String, pub class: String, pub icon: Option<(i32
     pub helps: char,
     /// Who cast it, as far as that is known. The latest first.
     pub by: Vec<String>, pub last: i64 }
+/// For how long it was seen to work, each time. None if that is no buff with an end: too seldom, over at once, or it goes on and on.
+fn worked(mut v: Vec<i64>, table: i64) -> Option<i64> {
+    v.sort_unstable(); let (half, most) = (v.get(v.len() / 2)?, v.get(v.len() * 3 / 4)?); if v.len() < 3 || *half < 3 || most * 5 > table * 8 { return None; }
+    // A fight that ends or nobody to help cuts it short, by any length. The real one is the length that comes again and again. What people have learned makes many longer than the table says.
+    let (n, long) = v.iter().filter(|x| **x * 4 >= table * 3).map(|x| (v.iter().filter(|y| (**y - x).abs() <= 1).count(), *x)).max().unwrap_or((0, 0));
+    Some(if n >= 5 { long } else { table })
+}
 fn middle(mut v: Vec<i64>) -> Option<i64> { v.sort_unstable(); v.get(v.len() / 2).copied() }
 pub fn rows<'a>(seen: impl Iterator<Item = &'a Cast>, spells: &Spells) -> Vec<BuffRow> {
     let mut by: BTreeMap<&str, Vec<&Cast>> = BTreeMap::new(); for x in seen { by.entry(&x.buff.spell).or_default().push(x); }
     let mut out: Vec<BuffRow> = by.into_iter().filter_map(|(name, mut v)| {
-        v.sort_by_key(|x| x.buff.at); let s = spells.get(name).cloned().unwrap_or(Spell { icon: -1, backdrop: -1, duration: 0.0, recast: 0.0, classes: vec![], helps: Some('o') });
+        if v.iter().any(|x| x.buff.how != How::Work) { v.retain(|x| x.buff.how != How::Work); } v.sort_by_key(|x| x.buff.at); let s = spells.get(name).cloned().unwrap_or(Spell { icon: -1, backdrop: -1, duration: 0.0, recast: 0.0, classes: vec![], helps: Some('o') });
+        let by_work = if v[0].buff.how == How::Work { Some(worked(v.iter().map(|x| x.buff.secs.unwrap_or(0)).collect(), s.duration.round() as i64)?) } else { None };
         let (mut gaps, mut start) = (vec![], None); let mut told: Vec<(&Buff, bool)> = vec![];
         for x in &v { let b = &x.buff; let told = &mut told; let mine = b.on.as_ref().is_some_and(|o| *o == x.me); match b.how { How::End => if let Some(t) = start { if (RENEWED..=600).contains(&(b.at - t)) { gaps.push(b.at - t); start = None; } }, How::Start => { start = Some(b.at); told.push((b, mine)); } _ => told.push((b, mine)) } }
         told.dedup_by(|a, b| a.0.how == b.0.how && a.0.on == b.0.on && a.0.by == b.0.by && a.0.at - b.0.at <= 3); let last = told.last()?.0.at;
@@ -114,12 +157,12 @@ pub fn rows<'a>(seen: impl Iterator<Item = &'a Cast>, spells: &Spells) -> Vec<Bu
         let mut votes: BTreeMap<&str, usize> = BTreeMap::new(); for c in v.iter().map(|x| &x.class) { if !c.is_empty() && (s.classes.is_empty() || s.classes.contains(c)) { *votes.entry(c).or_default() += 1; } }
         let class = if s.classes.len() == 1 { s.classes[0].clone() } else { votes.iter().max_by_key(|x| x.1).map(|x| x.0.to_string()).or(s.classes.first().cloned()).unwrap_or_default() };
         let count = |f: &dyn Fn(&Buff, bool) -> bool| told.iter().filter(|b| f(b.0, b.1)).count(); let ends = gaps.len() >= 3;
-        let said = middle(told.iter().filter_map(|b| b.0.secs).collect());
+        let said = by_work.or_else(|| middle(told.iter().filter_map(|b| b.0.secs).collect()));
         let mut who: Vec<String> = vec![]; for b in told.iter().rev() { if let Some(x) = &b.0.by { if !who.iter().any(|w| **w == **x) { who.push(x.to_string()); } } } who.truncate(6);
-        Some(BuffRow { spell: name.into(), class, icon: (s.icon >= 0).then_some((s.icon, s.backdrop)), saves: count(&|b, _| b.how == How::Save), calls: count(&|b, _| b.how == How::Call), on_me: count(&|b, mine| b.how != How::Call && mine), on_group: count(&|b, _| b.how == How::Start && b.on.is_none()), on_others: count(&|b, mine| b.how != How::Call && b.on.is_some() && !mine),
+        Some(BuffRow { spell: name.into(), class, icon: (s.icon >= 0).then_some((s.icon, s.backdrop)), saves: count(&|b, _| b.how == How::Save), calls: count(&|b, _| b.how == How::Call), works: count(&|b, _| b.how == How::Work), on_me: count(&|b, mine| !matches!(b.how, How::Call | How::Work) && mine), on_group: count(&|b, _| b.how == How::Start && b.on.is_none()), on_others: count(&|b, mine| !matches!(b.how, How::Call | How::Work) && b.on.is_some() && !mine),
             secs: middle(gaps).filter(|_| ends).or(said).unwrap_or(s.duration.round() as i64), again: s.recast.round() as i64, ends, helps: s.helps.unwrap_or('o'), by: who, last })
     }).collect();
-    out.sort_by(|a, b| a.class.cmp(&b.class).then((b.saves + b.calls + b.on_me + b.on_group + b.on_others).cmp(&(a.saves + a.calls + a.on_me + a.on_group + a.on_others))).then(a.spell.cmp(&b.spell))); out
+    out.sort_by(|a, b| a.class.cmp(&b.class).then((b.saves + b.calls + b.on_me + b.on_group + b.on_others + b.works).cmp(&(a.saves + a.calls + a.on_me + a.on_group + a.on_others + a.works))).then(a.spell.cmp(&b.spell))); out
 }
 
 #[cfg(test)]
@@ -144,6 +187,28 @@ mod tests {
     #[test] fn buffs_somebody_calls() {
         let c = |t: &str| read(&format!("\\aPC -1 Tank1:Tank1\\/a says to the group, \"{t}\"")); assert_eq!(c("bladedance ae prevent 32 sec"), is("Bladedance", How::Call, None, Some("Tank1"), Some(32)));
         assert_eq!(c("bladedance now"), None); assert_eq!(c("total chaos for 20 min"), None, "an ordinary word"); assert_eq!(read("\\aPC -1 Tank1:Tank1\\/a says to the guild, \"bladedance 32 sec\""), None);
+    }
+    fn horses() -> Book { Book::new(&Spells::load("Unholy Horses\t1\t2\t190\t116\tshadowknight\tg\nBig Ward\t1\t2\t300\t100\tmystic\to\nChaos\t1\t2\t300\t90\tberserker\tg\nBreeze\t1\t2\t60\t2\tcoercer\tg\n")) }
+    #[test] fn a_buff_that_only_shows_by_what_it_does() {
+        let mut b = horses(); let mut h = |t: i64, s: &str| { let (n, w) = b.hear(t, s, parse_line(s, "Hero").as_ref(), "Hero", &|n| matches!(n, "Tank1" | "Hero")); (n.map(|b| (b.spell.to_string(), b.how, b.on.map(|x| x.to_string()), b.by.map(|x| x.to_string()))), w.map(|w| w.1)) };
+        let new = |spell: &str, on: Option<&str>, by: &str| (Some((spell.to_string(), How::Work, on.map(String::from), Some(by.to_string()))), None);
+        assert_eq!(h(100, "Tank1's Unholy Horses XIII hits a rat for 5 crushing damage."), new("Unholy Horses", None, "Tank1")); assert_eq!(h(105, "Tank1's Unholy Horses's Hooves hits a rat for 5 disease damage."), (None, Some(5)));
+        assert_eq!(h(120, "Tank1's Unholy Horses hits a rat for 5 crushing damage."), (None, Some(20)), "nobody can cast it again so soon"); assert_eq!(h(160, "Tank1's Unholy Horses multi attacks a rat for 5 crushing damage."), new("Unholy Horses", None, "Tank1"));
+        assert_eq!(h(200, "YOUR Big Ward absorbs 5 points of damage from being done to Tank1. (9 points remaining)"), new("Big Ward", Some("Tank1"), "Hero")); assert_eq!(h(225, "YOUR Big Ward regenerates 5 points of absorption."), (None, Some(25)), "it was only quiet");
+        for s in ["Tank1's Chaos Essence hits a rat for 5 heat damage.", "Tank1's Breeze refreshes Hero for 5 mana points.", "Grak's Unholy Horses hits Tank1 for 5 crushing damage.", "a rat hits Tank1's Unholy Horses for 5 crushing damage.", "\\aPC -1 Tank1:Tank1\\/a says to the group, \"Tank1's Unholy Horses hits a rat\""] { assert_eq!(h(900, s), (None, None), "{s}"); }
+    }
+    #[test] fn a_line_that_says_when_it_begins_is_better_than_what_it_does() {
+        let mut b = Book::new(&Spells::load("Loudest Hymn\t1\t2\t300\t90\tdirge\tg\n")); let mut h = |t: i64, s: &str| b.hear(t, s, None, "Hero", &|_| true).0.map(|b| b.how);
+        assert_eq!(h(10, "Your group is protected by Bard's Loudest Hymn!"), Some(How::Start)); assert_eq!(h(300, "Bard's Loudest Hymn heals Hero for 5 hit points."), None);
+    }
+    #[test] fn how_long_a_buff_works() {
+        assert_eq!(worked(vec![5, 9], 20), None, "too seldom"); assert_eq!(worked(vec![0, 0, 0, 1, 9], 30), None, "over at once"); assert_eq!(worked(vec![50, 60, 70, 80], 20), None, "it goes on and on");
+        assert_eq!(worked(vec![4, 9, 12], 20), Some(20)); assert_eq!(worked(vec![3, 8, 8, 8, 8, 8, 12, 15, 29, 30, 30, 30, 31, 31], 19), Some(30), "what comes again and again, and not where a fight ended");
+    }
+    #[test] fn a_buff_is_known_by_its_best_sign() {
+        let c = |at, how, secs| Cast { buff: Buff { at, spell: "Loudest Hymn".into(), how, on: None, by: Some("Bard".into()), secs }, class: "dirge".into(), me: "Hero".into() }; let v: Vec<_> = (0..3).map(|i| c(i * 100, How::Work, Some(9))).collect(); let r = rows(v.iter(), &spells());
+        assert_eq!((r[0].works, r[0].secs, r[0].on_group, r[0].calls, r[0].by.as_slice()), (3, 30, 0, 0, &["Bard".to_string()][..])); let v = [v, vec![c(900, How::Start, None)]].concat(); let r = rows(v.iter(), &spells()); assert_eq!((r[0].works, r[0].on_group), (0, 1));
+        assert!(rows([c(1, How::Work, Some(9))].iter(), &spells()).is_empty());
     }
     #[test] fn what_is_learned_about_a_buff() {
         let b = |at, how, on: Option<&str>, by: Option<&str>, secs| Cast { buff: Buff { at, spell: "Loudest Hymn".into(), how, on: on.map(Into::into), by: by.map(Into::into), secs }, class: String::new(), me: "Hero".into() };

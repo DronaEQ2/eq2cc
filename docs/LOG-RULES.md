@@ -278,6 +278,13 @@ Nothing here is a list written by hand. The names, whom a spell is cast on, how 
 - **Called in the group or raid chat**: a spell's name and a time in the message ("Bladedance AE prevent 32 sec"). The last time in the message counts. A macro calls it also when the cast failed, so this is less sure, and the page says "called in chat".
 - The same buff on the same person within 8 s is the same one.
 - **Overturned:** the first try took any line with a spell's name for a cast. It counted trades, loot and power lines.
+- **By what they do (24 Dec 2026).** `Tank1's Unholy Stampede multi attacks a rat` names a buff that runs, though no line says when it was cast. Taken are the helpful spells of the table for others, 5 s to 10 min long, that cannot be cast again for 30 s or more and longer than they last. What always runs (Breeze, Runic Armor) needs no timer.
+  - The name must go on with a verb in small letters, `'s` or a rank: "Chaos Essence" is an item, not the berserker's Chaos.
+  - The next cast is one after more silence than the buff is long, or after 6 s of silence once 45% of the recast time has passed, as the game lets nobody bring that below half. With silence alone, a ward that nobody hit was a new cast (13 s apart); with this rule the horses are 59 to 61 s apart and Forceful Channeling 54 to 56.
+  - The length is the one that comes again and again, because any fight that ends cuts it short: 30 s for the horses (table 18.9), 79 s for Foretold Prophecy (60), 51 s for Forceful Channeling (60). Fewer than 5 alike: the table's.
+  - A buff of the group is named with everybody it works for. So it counts only if somebody in the fight is of a class that can cast it, and that one is taken for the caster.
+  - Left out: seen fewer than 3 times, over at once (Lay on Hands, Holy Aid, Bloodletter) or going on and on (Natural Infusion, 14 casts from 0 to 40 s long).
+  - Found in 847 fights: 10 buffs, of the shadowknight (104 casts), coercer (145), mystic, defiler, channeler, monk and warden. Of a brigand in 57 fights: nothing. "deceives their target!" (75 times) names no spell.
 - Many buffs leave nothing at all. The page says so and does not list them.
 
 ## Barrage, bulwark and Ready Up (2026-12-23, measured on one assassin's log, 14 days)

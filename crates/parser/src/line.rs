@@ -75,7 +75,7 @@ fn who<'a>(s: &'a str, me: &'a str) -> &'a str {
 }
 
 /// Splits "Bob's Fireball", "Nemesis' Fireball", "YOUR Fireball", "Bob's shadow's mirror image" or plain "Bob".
-fn source<'a>(s: &'a str, me: &'a str) -> Source<'a> {
+pub(crate) fn source<'a>(s: &'a str, me: &'a str) -> Source<'a> {
     if matches!(s, "YOU" | "You") { return Source { name: me, ability: None, pet: false }; }
     let (name, rest) = if let Some(r) = s.strip_prefix("YOUR ").or_else(|| s.strip_prefix("Your ")) { (me, r) } else {
         // The owner is the FIRST possessive. A name ending in s is written "Nemesis' ", any other "Bob's ".
