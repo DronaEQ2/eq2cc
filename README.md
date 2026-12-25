@@ -84,7 +84,7 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 
 **HOLD and HIT IT.** On bosses where the app has seen a shield a few times, it tells you when your hits stop doing damage and when they count again.
 
-**Buffs of the others.** What each class casts on the group, and how long it lasts, learned from your own fights. Switch one on and it gets a bar that counts down. Many buffs leave nothing in the log, so not every class has some.
+**Buffs of the others.** What each class casts on the group, on one person or on themselves, and how long it lasts, learned from your own fights. Switch one on and it gets a bar that counts down. Many buffs leave nothing in the log, so not every class has some.
 
 ![Buffs by class](docs/pictures/classes.png)
 

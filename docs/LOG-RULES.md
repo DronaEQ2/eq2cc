@@ -285,6 +285,13 @@ Nothing here is a list written by hand. The names, whom a spell is cast on, how 
   - A buff of the group is named with everybody it works for. So it counts only if somebody in the fight is of a class that can cast it, and that one is taken for the caster.
   - Left out: seen fewer than 3 times, over at once (Lay on Hands, Holy Aid, Bloodletter) or going on and on (Natural Infusion, 14 casts from 0 to 40 s long).
   - Found in 847 fights: 10 buffs, of the shadowknight (104 casts), coercer (145), mystic, defiler, channeler, monk and warden. Of a brigand in 57 fights: nothing. "deceives their target!" (75 times) names no spell.
+- **Overturned on 25 Dec 2026 (0.3.0): "only the helpful spells for others" and "seen fewer than 3 times is left out".** The author had grouped with a berserker and saw none of their buffs. Adrenaline was in the log, twice, 39 and 41 s long (table 28), but the table says it is cast on oneself. Now also taken:
+  - What people cast **on themselves**. It runs for each of them on its own, and only the one who is named can be the caster.
+  - What the table gives to **no class**: spells that come with points spent, and things worn. Whose it is comes from who cast it: one class with 90% of the casts, or two that share 90% with 5 or more each (Totemic Protection: defiler and mystic). Otherwise everybody can have it (Peace of Mind, Xenolith), and nobody is named, because a buff of the group is named with everybody it works for.
+  - **Rare ones**, if they lasted 5 s or more. Their length is the table's, or the longest that was seen, and the page says it is not sure.
+  - The length that comes again and again counts from half of the table's on (before: three quarters), and also where most casts last longer than the table allows. Crusader's Faith lasts 25 s, the table says 16.
+  - In the logs of 25 Dec: 67 buffs of 18 classes, before 22 of 12. Of a brigand still nothing. Chaos, the berserker's buff for the group, is not in the log under any wording.
+  - Not solved: things worn that work like a buff (Savage Blaze, Ralissk's Insight) stand with the class that wore them.
 - Many buffs leave nothing at all. The page says so and does not list them.
 
 ## Barrage, bulwark and Ready Up (2026-12-23, measured on one assassin's log, 14 days)

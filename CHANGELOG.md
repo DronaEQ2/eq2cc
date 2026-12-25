@@ -6,6 +6,8 @@ Versions are a.b.c: **a** is a big release, **b** something new or changed, **c*
 
 - The list on the Triggers page has two tabs. **My triggers** is what you have, and nothing else. **Learned** is what the app found in your fights: what many bosses do, the buffs of each class, and every boss by zone. Before, both stood in one list and looked alike.
 - From a trigger, a link leads to everything that is known about the same boss or class.
+- Many more buffs of the classes: also those that people cast on themselves, like a berserker's Adrenaline, and those the spell list gives to no class, like a shadowknight's Crusader's Faith. A buff is listed from the first time it was seen; until its length is sure, the page says so. Your old fights are read again for this at the first start.
+- The bar of a buff on somebody else has their name, and two people with the same buff have a bar each.
 - Something switched on under Learned and off again without changes leaves nothing behind in your list. What you switch off in My triggers stays there.
 
 ## 0.2.1

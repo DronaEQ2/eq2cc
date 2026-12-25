@@ -226,8 +226,8 @@ impl Warn {
     }
     /// Something else was heard. `at`: when, in milliseconds. `line`: what the log says.
     fn heard(&mut self, h: Heard, line: &str, at: i64, now: i64) {
-        let a = self.set[h.i].clone(); let key = match (&a.t.when, &h.spell) { (When::Save { .. }, Some(s)) => format!("{s}\t{}", h.who.as_deref().unwrap_or("")), _ => String::new() };
-        if h.over { for b in self.bars.iter_mut().filter(|b| b.of == h.i && b.from > now) { (b.from, b.to, b.until, b.early) = (now, now, now + 700, None); } return; }
+        let a = self.set[h.i].clone(); let key = match (&a.t.when, &h.spell) { (When::Save { .. }, Some(s)) => format!("{s}\t{}", h.who.as_deref().unwrap_or("")), (When::Buff { .. }, _) => h.who.clone().unwrap_or_default(), _ => String::new() };
+        if h.over { for b in self.bars.iter_mut().filter(|b| b.of == h.i && b.from > now && (key.is_empty() || b.key.is_empty() || b.key == key)) { (b.from, b.to, b.until, b.early) = (now, now, now + 700, None); } return; }
         self.fire(&a, h.i, &key, h, line, at, now);
     }
     #[allow(clippy::too_many_arguments)]
@@ -238,7 +238,7 @@ impl Warn {
         let times = || self.facts.times(&spell, &self.spells);
         let secs = a.t.secs.or(match &a.t.when { When::Save { .. } => Some(times().1), When::Buff { .. } => h.secs.or(a.secs).or(Some(times().0)), _ => h.secs }.filter(|s| *s > 0).map(|s| (s, s)));
         self.texts.retain(|t| t.of != of || of == usize::MAX); self.play(a, who); self.show(a, of, name, pic.clone(), None, now, false);
-        if let (true, Some((lo, hi))) = (a.t.timer, secs) { let bar = if let When::Save { .. } = a.t.when { format!("{spell} again") } else { a.t.words.clone() }; self.bar(a, of, key, bar, pic, at, (at + lo * 1000, at + hi * 1000), now); }
+        if let (true, Some((lo, hi))) = (a.t.timer, secs) { let bar = match (&a.t.when, who) { (When::Save { .. }, _) => format!("{spell} again"), (When::Buff { .. }, Some(w)) => format!("{} · {w}", a.t.words), _ => a.t.words.clone() }; self.bar(a, of, key, bar, pic, at, (at + lo * 1000, at + hi * 1000), now); }
     }
     /// A shield went up or down.
     fn guarded(&mut self, n: News, now: i64) {
@@ -411,7 +411,7 @@ mod tests {
     fn line(t: i64, s: &str) -> String { format!("({t})[Sun Dec 20 20:54:51 2026] {s}") }
     fn cue(c: &Cue, boss: &str, zone: &str, words: &str) -> Trigger { Trigger { timer: true, ..Trigger::new(When::Cue { cue: c.clone() }, Place::Boss { boss: boss.into(), zones: vec![zone.into()] }, words) } }
     fn row(cue: &Cue, timing: Timing) -> Row { Row { cue: cue.clone(), timing, label: boss::Label::Exact, times: 9, fights: 3, of: 3, died: 0, people: 0, most: 0, sum: 0, kind: "poison".into(), also: vec![] } }
-    fn spells() -> Spells { Spells::load("Aid of Grom\t1\t2\t200\t600\tinquisitor\to\nLoudest Hymn\t1\t2\t300\t15\tdirge\tg\n") }
+    fn spells() -> Spells { Spells::load("Red Rage\t1\t2\t280\t120\tberserker\ts\nAid of Grom\t1\t2\t200\t600\tinquisitor\to\nLoudest Hymn\t1\t2\t300\t15\tdirge\tg\n") }
     fn empty(zone: &str) -> (Warn, mpsc::Receiver<voice::Say>) { let (say, heard) = mpsc::channel(); let mut w = Warn::new(None, say, 80, 1.0, None, None); (w.me, w.place) = ("Hero".into(), zone.into()); w.people = [("Hero", "fury"), ("Tank1", "guardian"), ("Mage1", "wizard")].map(|(a, b)| (a.to_string(), b.to_string())).into(); (w, heard) }
     fn arm(w: &mut Warn, boss: &str, rows: Vec<Row>, general: Vec<Row>) { w.arm(Facts { rows: HashMap::from([(boss.to_string(), rows)]), general, ..Facts::default() }, &spells()); }
     fn ready() -> (Warn, mpsc::Receiver<voice::Say>, Cue, Cue) {
@@ -467,6 +467,11 @@ mod tests {
     #[test] fn a_buff_and_its_end() {
         let (mut w, _heard) = empty("Pit"); w.keep(Trigger { timer: true, ..Trigger::new(When::Buff { spell: "Loudest Hymn".into() }, Place::Class { class: "dirge".into() }, "Hymn") }); arm(&mut w, "", vec![], vec![]);
         w.hear(&[line(T, "Your group is protected by Mage1's Loudest Hymn!")], true, false, T * 1000); assert_eq!(w.bars[0].from, (T + 30) * 1000); w.hear(&[line(T + 20, "Tank1's group is no longer protected by a Loudest Hymn.")], true, false, (T + 20) * 1000); assert_eq!(w.bars[0].from, (T + 20) * 1000); w.tick((T + 21) * 1000); assert!(w.bars.is_empty());
+    }
+    #[test] fn the_same_buff_of_two_people_is_two_bars_with_their_names() {
+        let (mut w, _heard) = empty("Pit"); w.keep(Trigger { timer: true, show: false, ..Trigger::new(When::Buff { spell: "Red Rage".into() }, Place::Class { class: "berserker".into() }, "Rage") }); arm(&mut w, "", vec![], vec![]); let rage = |t, n: &str| line(t, &format!("{n}'s Red Rage heals {n} for 5 hit points."));
+        w.hear(&[rage(T, "Tank1")], true, false, T * 1000); w.hear(&[rage(T + 5, "Mage1"), rage(T + 6, "Tank1")], true, false, (T + 6) * 1000); w.hear(&[line(T + 9, "YOUR Red Rage heals YOU for 5 hit points.")], true, false, (T + 9) * 1000);
+        assert_eq!(w.bars.iter().map(|b| (b.name.as_str(), b.from / 1000 - T)).collect::<Vec<_>>(), [("Rage · Tank1", 28), ("Rage · Mage1", 33), ("Rage", 37)]);
     }
     #[test] fn the_end_of_the_fight_ends_the_countdown() { let (mut w, ..) = ready(); w.hear(&[line(T, "\\#FF0000Grak draws a deep breath! Get back!")], true, true, T * 1000); w.hear(&[], true, false, T * 1000 + 2000); assert!(w.texts.is_empty() && w.bars.is_empty()); }
     /// Grak curls up and takes 15% for 8 seconds, or he takes nothing at all from the pull on.

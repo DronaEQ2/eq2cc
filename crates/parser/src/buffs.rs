@@ -49,9 +49,11 @@ pub fn secs_in(text: &str) -> Option<i64> {
 #[derive(Debug, Clone, Default)]
 pub struct Book { by_word: HashMap<String, Vec<Arc<str>>>, calls: Vec<(String, Arc<str>)>,
     /// Those that end long before they can be cast again, by their first word. A buff that always runs needs no timer.
-    works: HashMap<String, Vec<Works>>, runs: HashMap<Arc<str>, Runs> }
+    works: HashMap<String, Vec<Works>>, runs: HashMap<Whose, Runs> }
+/// A buff that runs. One that people cast on themselves runs for each of them on its own.
+type Whose = (Arc<str>, Option<Arc<str>>);
 #[derive(Debug, Clone)]
-struct Works { spell: Arc<str>, secs: i64, /** Nobody can cast it again sooner. */ again: i64, /** On one person. */ one: bool }
+struct Works { spell: Arc<str>, secs: i64, /** Nobody can cast it again sooner. */ again: i64, /** On one person. */ one: bool, /** On nobody but who casts it. */ own: bool }
 /// A buff that was seen to work: since when, and the last time. `told`: the game writes when it begins, which is better.
 #[derive(Debug, Clone, Copy)]
 struct Runs { start: i64, last: i64, told: bool }
@@ -69,7 +71,8 @@ impl Book {
             let Some(helps) = s.helps else { continue }; let n: Arc<str> = name.as_str().into();
             // A short single word is also an ordinary one: "chaos", "encore".
             if name.contains(' ') && name.len() >= 9 || name.len() >= 8 { b.calls.push((name.to_lowercase(), n.clone())); }
-            if helps != 's' && !s.classes.is_empty() && LASTS.contains(&s.duration) && s.recast >= RARE && s.recast > s.duration { b.works.entry(name.split(' ').next().unwrap_or(name).into()).or_default().push(Works { spell: n.clone(), secs: s.duration.round() as i64, again: (s.recast * SOONEST) as i64, one: helps == 'o' }); }
+            // The table knows no class of what comes with points spent (Crusader's Faith, Divine Waters). `rows` finds whose it is.
+            if LASTS.contains(&s.duration) && s.recast >= RARE && s.recast > s.duration { b.works.entry(name.split(' ').next().unwrap_or(name).into()).or_default().push(Works { spell: n.clone(), secs: s.duration.round() as i64, again: (s.recast * SOONEST) as i64, one: helps == 'o', own: helps == 's' }); }
             if helps != 's' && !s.classes.is_empty() && LASTS.contains(&s.duration) { let mut w: Vec<&str> = words(name).filter(|w| w.len() >= 5).collect(); w.sort_unstable(); w.dedup(); for w in w { b.by_word.entry(w.into()).or_default().push(n.clone()); } }
         }
         b.calls.sort_by_key(|c| (std::cmp::Reverse(c.0.len()), c.0.clone())); b
@@ -80,17 +83,18 @@ impl Book {
         let goes_on = |r: &str| { let r = r.strip_prefix(' ').and_then(|x| x.split_once(' ')).filter(|x| !x.0.is_empty() && x.0.bytes().all(|c| b"IVXL".contains(&c))).map_or(r, |x| &r[1 + x.0.len()..]); r.starts_with("'s ") || r.strip_prefix(' ').is_some_and(|x| x.starts_with(char::is_lowercase)) };
         self.works.get(first)?.iter().filter(|w| a.strip_prefix(&*w.spell).is_some_and(goes_on)).max_by_key(|w| w.spell.len()).map(|w| (w, x.name))
     }
+    fn whose(&self, spell: &Arc<str>, by: Option<&str>) -> Whose { (spell.clone(), by.filter(|_| self.works.get(spell.split(' ').next().unwrap_or(spell)).is_some_and(|v| v.iter().any(|w| w.own && w.spell == *spell))).map(Arc::from)) }
     /// Like `read`, and it remembers what runs, so that it can tell when a buff begins to work. Then also for how long one has worked that did before.
-    pub fn hear(&mut self, at: i64, s: &str, e: Option<&Event>, me: &str, ours: &dyn Fn(&str) -> bool) -> (Option<Buff>, Option<(Arc<str>, i64)>) {
+    pub fn hear(&mut self, at: i64, s: &str, e: Option<&Event>, me: &str, ours: &dyn Fn(&str) -> bool) -> (Option<Buff>, Option<(Whose, i64)>) {
         if let Some(b) = self.read(at, s, me, ours) {
-            if matches!(b.how, How::Start | How::Call) && !self.works.is_empty() { let told = b.how == How::Start || self.runs.get(&b.spell).is_some_and(|r| r.told); self.runs.insert(b.spell.clone(), Runs { start: at, last: at, told }); } return (Some(b), None);
+            if matches!(b.how, How::Start | How::Call) && !self.works.is_empty() { let k = self.whose(&b.spell, b.by.as_deref().or(b.on.as_deref())); let told = b.how == How::Start || self.runs.get(&k).is_some_and(|r| r.told); self.runs.insert(k, Runs { start: at, last: at, told }); } return (Some(b), None);
         }
-        let Some((w, by)) = self.worked(s, me).filter(|x| ours(x.1)) else { return (None, None) }; let w = w.clone();
-        let old = self.runs.get(&w.spell).copied(); if old.is_some_and(|r| r.told) { return (None, None); }
+        let Some((w, by)) = self.worked(s, me).filter(|x| ours(x.1)) else { return (None, None) }; let w = w.clone(); let k: Whose = (w.spell.clone(), w.own.then(|| by.into()));
+        let old = self.runs.get(&k).copied(); if old.is_some_and(|r| r.told) { return (None, None); }
         // A ward does nothing while nobody is hit, so a silence alone is not its end.
-        if let Some(r) = old.filter(|r| at - r.last <= w.secs && (at - r.last < QUIET || at - r.start < w.again)) { self.runs.insert(w.spell.clone(), Runs { last: at, ..r }); return (None, Some((w.spell, at - r.start))); }
-        let on = match e { Some(Event::Heal { dst, .. } | Event::Ward { dst, .. }) if w.one && ours(dst) => Some(Arc::from(*dst)), _ => None };
-        self.runs.insert(w.spell.clone(), Runs { start: at, last: at, told: false }); (Some(Buff { at, spell: w.spell, how: How::Work, on, by: Some(by.into()), secs: None }), None)
+        if let Some(r) = old.filter(|r| at - r.last <= w.secs && (at - r.last < QUIET || at - r.start < w.again)) { self.runs.insert(k.clone(), Runs { last: at, ..r }); return (None, Some((k, at - r.start))); }
+        let on = match e { _ if w.own => Some(Arc::from(by)), Some(Event::Heal { dst, .. } | Event::Ward { dst, .. }) if w.one && ours(dst) => Some(Arc::from(*dst)), _ => None };
+        self.runs.insert(k, Runs { start: at, last: at, told: false }); (Some(Buff { at, spell: w.spell, how: How::Work, on, by: Some(by.into()), secs: None }), None)
     }
     pub fn is_empty(&self) -> bool { self.calls.is_empty() }
     /// The spell that somebody's own words name, if they name one.
@@ -131,23 +135,33 @@ pub struct BuffRow { pub spell: String, pub class: String, pub icon: Option<(i32
     pub works: usize,
     /// How long it lasts, and until it can be cast again. 0: not known.
     pub secs: i64, pub again: i64,
+    /// Whether `secs` was seen often enough. If not, it is what the table says, or longer if it was seen to last longer.
+    pub sure: bool,
     /// The game also writes when it ends.
     pub ends: bool,
     /// One person, the group, or the one who casts it.
     pub helps: char,
     /// Who cast it, as far as that is known. The latest first.
     pub by: Vec<String>, pub last: i64 }
-/// For how long it was seen to work, each time. None if that is no buff with an end: too seldom, over at once, or it goes on and on.
-fn worked(mut v: Vec<i64>, table: i64) -> Option<i64> {
-    v.sort_unstable(); let (half, most) = (v.get(v.len() / 2)?, v.get(v.len() * 3 / 4)?); if v.len() < 3 || *half < 3 || most * 5 > table * 8 { return None; }
+/// How long it lasts, from how long it was seen to work each time, and whether that is sure. None if that is no buff with an end: over at once, or it goes on and on.
+fn worked(mut v: Vec<i64>, table: i64) -> Option<(i64, bool)> {
+    v.sort_unstable(); let (half, most, longest) = (*v.get(v.len() / 2)?, *v.get(v.len() * 3 / 4)?, *v.last()?);
     // A fight that ends or nobody to help cuts it short, by any length. The real one is the length that comes again and again. What people have learned makes many longer than the table says.
-    let (n, long) = v.iter().filter(|x| **x * 4 >= table * 3).map(|x| (v.iter().filter(|y| (**y - x).abs() <= 1).count(), *x)).max().unwrap_or((0, 0));
-    Some(if n >= 5 { long } else { table })
+    let (n, long) = v.iter().filter(|x| **x * 2 >= table).map(|x| (v.iter().filter(|y| (**y - x).abs() <= 1).count(), *x)).max().unwrap_or((0, 0)); let clear = n >= 5 && n * 6 >= v.len();
+    // Seen once or twice it is shown too, if it lasted long enough to be a buff at all.
+    let few = v.len() < 3; if if few { longest < *LASTS.start() as i64 } else { half < 3 } { return None; }
+    let on_and_on = |x: i64| x * 5 > table * 8; if on_and_on(if few { longest } else { most }) && !(clear && long < table * 3) { return None; }
+    Some(if clear || n >= 5 { (long, true) } else { (v.iter().rev().find(|x| !on_and_on(**x)).map_or(table, |x| table.max(*x)), false) })
+}
+/// Whose a spell is that the table gives to no class: of the one class that nearly always casts it, or of two that were both seen to do so often enough. Otherwise everybody can have it.
+fn owners(votes: &BTreeMap<&str, usize>) -> Vec<String> {
+    let all: usize = votes.values().sum(); let mut v: Vec<_> = votes.iter().map(|x| (*x.1, *x.0)).collect(); v.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(b.1)));
+    match v[..] { [(n, c), ..] if n * 10 >= all * 9 => vec![c.into()], [(n, a), (m, b), ..] if (n + m) * 10 >= all * 9 && m >= 5 && m * 10 >= all => vec![a.into(), b.into()], _ => vec![String::new()] }
 }
 fn middle(mut v: Vec<i64>) -> Option<i64> { v.sort_unstable(); v.get(v.len() / 2).copied() }
 pub fn rows<'a>(seen: impl Iterator<Item = &'a Cast>, spells: &Spells) -> Vec<BuffRow> {
     let mut by: BTreeMap<&str, Vec<&Cast>> = BTreeMap::new(); for x in seen { by.entry(&x.buff.spell).or_default().push(x); }
-    let mut out: Vec<BuffRow> = by.into_iter().filter_map(|(name, mut v)| {
+    let mut out: Vec<BuffRow> = by.into_iter().flat_map(|(name, mut v)| (|| {
         if v.iter().any(|x| x.buff.how != How::Work) { v.retain(|x| x.buff.how != How::Work); } v.sort_by_key(|x| x.buff.at); let s = spells.get(name).cloned().unwrap_or(Spell { icon: -1, backdrop: -1, duration: 0.0, recast: 0.0, classes: vec![], helps: Some('o') });
         let by_work = if v[0].buff.how == How::Work { Some(worked(v.iter().map(|x| x.buff.secs.unwrap_or(0)).collect(), s.duration.round() as i64)?) } else { None };
         let (mut gaps, mut start) = (vec![], None); let mut told: Vec<(&Buff, bool)> = vec![];
@@ -155,20 +169,23 @@ pub fn rows<'a>(seen: impl Iterator<Item = &'a Cast>, spells: &Spells) -> Vec<Bu
         told.dedup_by(|a, b| a.0.how == b.0.how && a.0.on == b.0.on && a.0.by == b.0.by && a.0.at - b.0.at <= 3); let last = told.last()?.0.at;
         // The class that owns the spell. Of several, or of one that every class can have, the class of who cast it.
         let mut votes: BTreeMap<&str, usize> = BTreeMap::new(); for c in v.iter().map(|x| &x.class) { if !c.is_empty() && (s.classes.is_empty() || s.classes.contains(c)) { *votes.entry(c).or_default() += 1; } }
-        let class = if s.classes.len() == 1 { s.classes[0].clone() } else { votes.iter().max_by_key(|x| x.1).map(|x| x.0.to_string()).or(s.classes.first().cloned()).unwrap_or_default() };
+        let by_all = s.classes.is_empty() && by_work.is_some(); let classes = if by_all { owners(&votes) } else { vec![if s.classes.len() == 1 { s.classes[0].clone() } else { votes.iter().max_by_key(|x| x.1).map(|x| x.0.to_string()).or(s.classes.first().cloned()).unwrap_or_default() }] };
         let count = |f: &dyn Fn(&Buff, bool) -> bool| told.iter().filter(|b| f(b.0, b.1)).count(); let ends = gaps.len() >= 3;
-        let said = by_work.or_else(|| middle(told.iter().filter_map(|b| b.0.secs).collect()));
-        let mut who: Vec<String> = vec![]; for b in told.iter().rev() { if let Some(x) = &b.0.by { if !who.iter().any(|w| **w == **x) { who.push(x.to_string()); } } } who.truncate(6);
-        Some(BuffRow { spell: name.into(), class, icon: (s.icon >= 0).then_some((s.icon, s.backdrop)), saves: count(&|b, _| b.how == How::Save), calls: count(&|b, _| b.how == How::Call), works: count(&|b, _| b.how == How::Work), on_me: count(&|b, mine| !matches!(b.how, How::Call | How::Work) && mine), on_group: count(&|b, _| b.how == How::Start && b.on.is_none()), on_others: count(&|b, mine| !matches!(b.how, How::Call | How::Work) && b.on.is_some() && !mine),
-            secs: middle(gaps).filter(|_| ends).or(said).unwrap_or(s.duration.round() as i64), again: s.recast.round() as i64, ends, helps: s.helps.unwrap_or('o'), by: who, last })
-    }).collect();
+        let said = by_work.map(|x| x.0).or_else(|| middle(told.iter().filter_map(|b| b.0.secs).collect()));
+        let secs = middle(gaps).filter(|_| ends).or(said).unwrap_or(s.duration.round() as i64);
+        Some(classes.into_iter().map(|class| {
+        // A buff of the group that everybody can have is named with everybody it works for. So nobody knows who cast it.
+        let mut who: Vec<String> = vec![]; if !(by_all && class.is_empty() && s.helps != Some('s')) { for x in v.iter().rev().filter(|x| !by_all || class.is_empty() || x.class == class) { if let Some(x) = &x.buff.by { if !who.iter().any(|w| **w == **x) { who.push(x.to_string()); } } } } who.truncate(6);
+        BuffRow { spell: name.into(), icon: (s.icon >= 0).then_some((s.icon, s.backdrop)), saves: count(&|b, _| b.how == How::Save), calls: count(&|b, _| b.how == How::Call), works: if by_all && !class.is_empty() { v.iter().filter(|x| x.class == class).count() } else { count(&|b, _| b.how == How::Work) }, on_me: count(&|b, mine| !matches!(b.how, How::Call | How::Work) && mine), on_group: count(&|b, _| b.how == How::Start && b.on.is_none()), on_others: count(&|b, mine| !matches!(b.how, How::Call | How::Work) && b.on.is_some() && !mine),
+            class, secs, sure: by_work.is_none_or(|x| x.1), again: s.recast.round() as i64, ends, helps: s.helps.unwrap_or('o'), by: who, last } }).collect::<Vec<_>>())
+    })().unwrap_or_default()).collect();
     out.sort_by(|a, b| a.class.cmp(&b.class).then((b.saves + b.calls + b.on_me + b.on_group + b.on_others + b.works).cmp(&(a.saves + a.calls + a.on_me + a.on_group + a.on_others + a.works))).then(a.spell.cmp(&b.spell))); out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn spells() -> Spells { Spells::load("Aid of Grom\t1\t2\t200\t600\tinquisitor\to\nLoudest Hymn\t1\t2\t300\t15\tdirge\tg\nJoker's Hat\t1\t2\t300\t30\ttroubador\to\nBladedance\t1\t2\t300\t600\t\ts\nChaos\t1\t2\t300\t90\tberserker\tg\nLoud Noise\t1\t2\t300\t90\tfury\t\n") }
+    fn spells() -> Spells { Spells::load("Aid of Grom\t1\t2\t200\t600\tinquisitor\to\nLoudest Hymn\t1\t2\t300\t15\tdirge\tg\nJoker's Hat\t1\t2\t300\t30\ttroubador\to\nBladedance\t1\t2\t300\t600\t\ts\nTrue Belief\t1\t2\t160\t120\t\tg\nChaos\t1\t2\t300\t90\tberserker\tg\nLoud Noise\t1\t2\t300\t90\tfury\t\n") }
     fn read(s: &str) -> Option<(String, How, Option<String>, Option<String>, Option<i64>)> { Book::new(&spells()).read(100, s, "Hero", &|n| matches!(n, "Tank1" | "Big Bob")).map(|b| (b.spell.to_string(), b.how, b.on.map(|x| x.to_string()), b.by.map(|x| x.to_string()), b.secs)) }
     fn is(spell: &str, how: How, on: Option<&str>, by: Option<&str>, secs: Option<i64>) -> Option<(String, How, Option<String>, Option<String>, Option<i64>)> { Some((spell.into(), how, on.map(Into::into), by.map(Into::into), secs)) }
     #[test] fn times_in_a_call() {
@@ -188,7 +205,7 @@ mod tests {
         let c = |t: &str| read(&format!("\\aPC -1 Tank1:Tank1\\/a says to the group, \"{t}\"")); assert_eq!(c("bladedance ae prevent 32 sec"), is("Bladedance", How::Call, None, Some("Tank1"), Some(32)));
         assert_eq!(c("bladedance now"), None); assert_eq!(c("total chaos for 20 min"), None, "an ordinary word"); assert_eq!(read("\\aPC -1 Tank1:Tank1\\/a says to the guild, \"bladedance 32 sec\""), None);
     }
-    fn horses() -> Book { Book::new(&Spells::load("Unholy Horses\t1\t2\t190\t116\tshadowknight\tg\nBig Ward\t1\t2\t300\t100\tmystic\to\nChaos\t1\t2\t300\t90\tberserker\tg\nBreeze\t1\t2\t60\t2\tcoercer\tg\n")) }
+    fn horses() -> Book { Book::new(&Spells::load("Unholy Horses\t1\t2\t190\t116\tshadowknight\tg\nBig Ward\t1\t2\t300\t100\tmystic\to\nChaos\t1\t2\t300\t90\tberserker\tg\nBreeze\t1\t2\t60\t2\tcoercer\tg\nRed Rage\t1\t2\t280\t120\tberserker\ts\nTrue Belief\t1\t2\t160\t120\t\tg\n")) }
     #[test] fn a_buff_that_only_shows_by_what_it_does() {
         let mut b = horses(); let mut h = |t: i64, s: &str| { let (n, w) = b.hear(t, s, parse_line(s, "Hero").as_ref(), "Hero", &|n| matches!(n, "Tank1" | "Hero")); (n.map(|b| (b.spell.to_string(), b.how, b.on.map(|x| x.to_string()), b.by.map(|x| x.to_string()))), w.map(|w| w.1)) };
         let new = |spell: &str, on: Option<&str>, by: &str| (Some((spell.to_string(), How::Work, on.map(String::from), Some(by.to_string()))), None);
@@ -197,18 +214,32 @@ mod tests {
         assert_eq!(h(200, "YOUR Big Ward absorbs 5 points of damage from being done to Tank1. (9 points remaining)"), new("Big Ward", Some("Tank1"), "Hero")); assert_eq!(h(225, "YOUR Big Ward regenerates 5 points of absorption."), (None, Some(25)), "it was only quiet");
         for s in ["Tank1's Chaos Essence hits a rat for 5 heat damage.", "Tank1's Breeze refreshes Hero for 5 mana points.", "Grak's Unholy Horses hits Tank1 for 5 crushing damage.", "a rat hits Tank1's Unholy Horses for 5 crushing damage.", "\\aPC -1 Tank1:Tank1\\/a says to the group, \"Tank1's Unholy Horses hits a rat\""] { assert_eq!(h(900, s), (None, None), "{s}"); }
     }
+    #[test] fn what_people_cast_on_themselves_runs_for_each_of_them() {
+        let mut b = horses(); let mut h = |t: i64, s: &str| { let (n, w) = b.hear(t, s, parse_line(s, "Hero").as_ref(), "Hero", &|n| matches!(n, "Tank1" | "Tank2" | "Hero")); (n.map(|b| (b.how, b.on.map(|x| x.to_string()), b.by.map(|x| x.to_string()))), w.map(|((s, who), n)| (s.to_string(), who.map(|x| x.to_string()), n))) };
+        let new = |n: &str| (Some((How::Work, Some(n.to_string()), Some(n.to_string()))), None); let on = |n: &str, t| (None, Some(("Red Rage".to_string(), Some(n.to_string()), t)));
+        assert_eq!(h(100, "Tank1's Red Rage heals Tank1 for 5 hit points."), new("Tank1")); assert_eq!(h(110, "Tank2's Red Rage heals Tank2 for 5 hit points."), new("Tank2"), "the same buff of somebody else");
+        assert_eq!(h(112, "Tank1's Red Rage heals Tank1 for 5 hit points."), on("Tank1", 12)); assert_eq!(h(115, "Tank2's Red Rage IV heals Tank2 for 5 hit points."), on("Tank2", 5)); assert_eq!(h(120, "YOUR Red Rage heals YOU for 5 hit points."), new("Hero"));
+        assert_eq!(h(130, "Tank1's True Belief heals Hero for 5 hit points.").0, Some((How::Work, None, Some("Tank1".into()))), "the table knows no class of it"); assert_eq!(h(140, "Hero's True Belief heals Hero for 5 hit points.").1, Some(("True Belief".into(), None, 10)), "one for the group");
+    }
+    #[test] fn a_spell_of_no_class_is_of_those_who_cast_it() {
+        let o = |v: &[(&str, usize)]| owners(&v.iter().copied().collect()).join("+"); assert_eq!(o(&[("paladin", 38)]), "paladin"); assert_eq!(o(&[("coercer", 106), ("conjuror", 5)]), "coercer"); assert_eq!(o(&[("defiler", 17), ("mystic", 13), ("scout", 1)]), "defiler+mystic");
+        assert_eq!(o(&[("berserker", 1), ("coercer", 1)]), "", "seen too seldom to say"); assert_eq!(o(&[("guardian", 22), ("mystic", 26), ("warlock", 13)]), "", "everybody can have it"); assert_eq!(o(&[]), "");
+        let c = |at, by: &str, class: &str| Cast { buff: Buff { at, spell: "True Belief".into(), how: How::Work, on: None, by: Some(by.into()), secs: Some(16) }, class: class.into(), me: "Hero".into() };
+        let v: Vec<_> = (0..5).flat_map(|i| [c(i * 200, "Bob", "defiler"), c(100 + i * 200, "Bard", "mystic")]).collect(); let r = rows(v.iter(), &spells()); assert_eq!(r.iter().map(|r| (r.class.as_str(), r.by.join(" "), r.works, r.secs, r.sure)).collect::<Vec<_>>(), [("defiler", "Bob".into(), 5, 16, true), ("mystic", "Bard".into(), 5, 16, true)]);
+        let v: Vec<_> = ["monk", "fury", "dirge"].iter().enumerate().map(|(i, k)| c(i as i64 * 200, "Bob", k)).collect(); let r = rows(v.iter(), &spells()); assert_eq!((r.len(), r[0].class.as_str(), r[0].by.len()), (1, "", 0), "named with everybody it works for, so nobody knows who cast it");
+    }
     #[test] fn a_line_that_says_when_it_begins_is_better_than_what_it_does() {
         let mut b = Book::new(&Spells::load("Loudest Hymn\t1\t2\t300\t90\tdirge\tg\n")); let mut h = |t: i64, s: &str| b.hear(t, s, None, "Hero", &|_| true).0.map(|b| b.how);
         assert_eq!(h(10, "Your group is protected by Bard's Loudest Hymn!"), Some(How::Start)); assert_eq!(h(300, "Bard's Loudest Hymn heals Hero for 5 hit points."), None);
     }
     #[test] fn how_long_a_buff_works() {
-        assert_eq!(worked(vec![5, 9], 20), None, "too seldom"); assert_eq!(worked(vec![0, 0, 0, 1, 9], 30), None, "over at once"); assert_eq!(worked(vec![50, 60, 70, 80], 20), None, "it goes on and on");
-        assert_eq!(worked(vec![4, 9, 12], 20), Some(20)); assert_eq!(worked(vec![3, 8, 8, 8, 8, 8, 12, 15, 29, 30, 30, 30, 31, 31], 19), Some(30), "what comes again and again, and not where a fight ended");
+        assert_eq!(worked(vec![39, 41], 28), Some((41, false)), "seen twice: longer than the table says, but not sure"); assert_eq!(worked(vec![9], 20), Some((20, false))); assert_eq!((worked(vec![0, 4], 20), worked(vec![70], 20)), (None, None), "over at once, or not to be believed"); assert_eq!(worked(vec![0, 0, 0, 1, 9], 30), None, "over at once"); assert_eq!(worked(vec![50, 60, 70, 80], 20), None, "it goes on and on");
+        assert_eq!(worked(vec![4, 9, 12], 20), Some((20, false))); assert_eq!(worked(vec![5, 9, 24, 27, 27, 27, 27, 27, 38], 16), Some((27, true)), "always longer than the table says"); assert_eq!(worked(vec![3, 8, 8, 8, 8, 8, 12, 15, 29, 30, 30, 30, 31, 31], 19), Some((30, true)), "what comes again and again, and not where a fight ended");
     }
     #[test] fn a_buff_is_known_by_its_best_sign() {
         let c = |at, how, secs| Cast { buff: Buff { at, spell: "Loudest Hymn".into(), how, on: None, by: Some("Bard".into()), secs }, class: "dirge".into(), me: "Hero".into() }; let v: Vec<_> = (0..3).map(|i| c(i * 100, How::Work, Some(9))).collect(); let r = rows(v.iter(), &spells());
         assert_eq!((r[0].works, r[0].secs, r[0].on_group, r[0].calls, r[0].by.as_slice()), (3, 30, 0, 0, &["Bard".to_string()][..])); let v = [v, vec![c(900, How::Start, None)]].concat(); let r = rows(v.iter(), &spells()); assert_eq!((r[0].works, r[0].on_group), (0, 1));
-        assert!(rows([c(1, How::Work, Some(9))].iter(), &spells()).is_empty());
+        let r = rows([c(1, How::Work, Some(9))].iter(), &spells()); assert_eq!((r[0].works, r[0].secs, r[0].sure), (1, 30, false)); assert!(rows([c(1, How::Work, None)].iter(), &spells()).is_empty());
     }
     #[test] fn what_is_learned_about_a_buff() {
         let b = |at, how, on: Option<&str>, by: Option<&str>, secs| Cast { buff: Buff { at, spell: "Loudest Hymn".into(), how, on: on.map(Into::into), by: by.map(Into::into), secs }, class: String::new(), me: "Hero".into() };

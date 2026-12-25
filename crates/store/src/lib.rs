@@ -14,8 +14,8 @@ use std::fs;
 /// Raise this when the parser learns something. A fight read again from its log then replaces the older version of itself.
 /// 2: which uses count for ADC. 7: a fight keeps what was seen second by second, and what double cast is worked out from that.
 /// 8: deaths without a killer. 9: a boss's chest, a stop of the game. 10: what everybody did second by second.
-/// 11: buffs. 15: also those that only show by what they do.
-pub const VERSION: u32 = 15;
+/// 11: buffs. 15: also those that only show by what they do. 16: also those people cast on themselves, and those the table gives to no class.
+pub const VERSION: u32 = 16;
 const INDEX: &str = "index.json";
 /// What each file teaches about abilities and about bosses. Like the index, it only saves reading all files again.
 const LEARNED: &str = "learned.gz";

@@ -456,6 +456,12 @@ fn how_the_double_cast_rate_came_about() {
     for (at, s) in [(100, "YOU hit Grak for 5B crushing damage."), (103, hymn), (105, "YOU hit Grak for 5B crushing damage."), (160, hymn), (200, "YOU hit Grak for 5B crushing damage."), (205, "Hero is protected from death by Aid of Grom!"), (206, "Grak hits YOU for 5B crushing damage."), (600, hymn), (900, "YOU hit Grak for 5B crushing damage.")] { all.extend(t.feed(at, s)); } all.extend(t.tick(2000));
     assert_eq!(all.iter().map(|f| f.buffs.iter().map(|b| b.at).collect::<Vec<_>>()).collect::<Vec<_>>(), [vec![103], vec![160, 205], vec![]], "in it, or shortly before the pull, and never in two");
 }
+#[test] fn what_somebody_casts_on_themselves_stays_theirs() {
+    let spells = Spells::load("Red Rage\t1\t2\t280\t120\tberserker\ts\nTrue Belief\t1\t2\t160\t120\t\tg\nHead Crush\t1\t2\t0\t20\tberserker\t\nKnee Break\t1\t2\t0\t20\tberserker\t\n"); let mut t = Tracker::new("Hero").knowing(&spells); let mut all = vec![];
+    for (at, s) in [(100, "YOU hit Grak for 5B crushing damage."), (100, "Tank1 hits Grak for 5 crushing damage."), (100, "Scout1 hits Grak for 5 crushing damage."), (101, "Grak hits Tank1 for 5 crushing damage."), (101, "Tank1's Red Rage heals Tank1 for 5 hit points."), (102, "Tank1's Head Crush hits Grak for 5 crushing damage."), (102, "Tank1's Knee Break hits Grak for 5 crushing damage."),
+        (103, "Scout1's Red Rage heals Scout1 for 5 hit points."), (104, "Tank1's True Belief heals Hero for 5 hit points."), (106, "YOU hit Grak for 5B crushing damage."), (110, "Tank1's Red Rage heals Tank1 for 5 hit points."), (112, "YOU hit Grak for 5B crushing damage.")] { all.extend(t.feed(at, s)); } all.extend(t.tick(2000));
+    assert_eq!(all[0].buffs.iter().map(|b| (&*b.spell, b.by.as_deref(), b.on.as_deref(), b.secs)).collect::<Vec<_>>(), [("Red Rage", Some("Tank1"), Some("Tank1"), Some(9)), ("True Belief", Some("Tank1"), None, None)], "nobody else is taken for the caster, and the scout can have no Red Rage");
+}
 
 /// Who is in the group after these lines, without oneself.
 fn group(lines: &[&str]) -> Vec<String> { let mut t = fight::Tracker::new("Hero"); for (i, l) in lines.iter().enumerate() { t.feed(100 + i as i64, l); } t.group().into_iter().skip(1).map(|p| p.0).collect() }

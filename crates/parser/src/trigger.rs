@@ -175,8 +175,8 @@ mod tests {
     fn chat_line(who: &str, text: &str) -> String { format!("\\aPC 7 {who}:{who}\\/a says to the group, \"{text}\"") }
     struct T { ears: Ears, book: Book }
     impl T {
-        fn new(v: Vec<(When, Whom)>) -> T { let v: Vec<Trigger> = v.into_iter().map(|(w, h)| Trigger { whom: h, ..Trigger::new(w, Place::General, "x") }).collect(); T { ears: Ears::new(v.iter().enumerate()), book: Book::new(&Spells::load("Aid of Grom\t1\t2\t200\t600\tinquisitor\to\nLoudest Hymn\t1\t2\t300\t15\tdirge\tg\n")) } }
-        fn hear(&mut self, t: i64, s: &str) -> Vec<Heard> { let b = self.book.read(t, s, "Hero", &|n| n != "Grak"); self.ears.hear(t, s, parse_line(s, "Hero").as_ref(), b.as_ref(), "Hero", &|n| if n == "Tank1" { "guardian".into() } else { "fury".into() }) }
+        fn new(v: Vec<(When, Whom)>) -> T { let v: Vec<Trigger> = v.into_iter().map(|(w, h)| Trigger { whom: h, ..Trigger::new(w, Place::General, "x") }).collect(); T { ears: Ears::new(v.iter().enumerate()), book: Book::new(&Spells::load("Aid of Grom\t1\t2\t200\t600\tinquisitor\to\nLoudest Hymn\t1\t2\t300\t15\tdirge\tg\nRed Rage\t1\t2\t280\t120\tberserker\ts\n")) } }
+        fn hear(&mut self, t: i64, s: &str) -> Vec<Heard> { let b = self.book.hear(t, s, parse_line(s, "Hero").as_ref(), "Hero", &|n| n != "Grak").0; self.ears.hear(t, s, parse_line(s, "Hero").as_ref(), b.as_ref(), "Hero", &|n| if n == "Tank1" { "guardian".into() } else { "fury".into() }) }
         fn who(&mut self, t: i64, s: &str) -> Vec<(usize, Option<String>, Option<i64>, bool)> { self.hear(t, s).into_iter().map(|h| (h.i, h.who, h.secs, h.over)).collect() }
     }
     fn text(t: &str) -> String { t.into() }
@@ -206,6 +206,10 @@ mod tests {
     #[test] fn a_buff_its_renewal_and_its_end() {
         let mut t = T::new(vec![(When::Buff { spell: text("Loudest Hymn") }, Whom::Me)]); let (on, off) = ("Your group is protected by Bard's Loudest Hymn!", "Tank1's group is no longer protected by a Loudest Hymn.");
         assert_eq!(t.who(10, on), [(0, None, None, false)]); assert!(t.who(12, off).is_empty(), "that was the old one"); assert_eq!(t.who(39, off), [(0, None, None, true)]);
+    }
+    #[test] fn what_a_tank_casts_on_itself() {
+        let mut t = T::new(vec![(When::Buff { spell: text("Red Rage") }, Whom::Tank), (When::Buff { spell: text("Red Rage") }, Whom::Me)]); assert_eq!(t.who(10, "Tank1's Red Rage heals Tank1 for 5 hit points."), [(0, Some(text("Tank1")), None, false)]);
+        assert!(t.who(20, "Tank1's Red Rage heals Tank1 for 5 hit points.").is_empty(), "it still runs"); assert!(t.who(22, "Mage1's Red Rage heals Mage1 for 5 hit points.").is_empty(), "no tank"); assert_eq!(t.who(150, "Tank1's Red Rage heals Tank1 for 5 hit points.").len(), 1);
     }
     #[test] fn a_time_written_over_the_learned_one() {
         let c = Cue::hit("Grak", "Stomp"); assert_eq!(timing(Timing::After { lo: 6, hi: 9, then: Some(c.clone()) }, Some((7, 7))), Timing::After { lo: 7, hi: 7, then: Some(c) }); assert_eq!(timing(Timing::Unknown, Some((7, 7))), Timing::After { lo: 7, hi: 7, then: None }); assert_eq!(timing(Timing::Unknown, None), Timing::Unknown);
