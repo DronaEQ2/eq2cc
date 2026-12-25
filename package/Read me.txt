@@ -1,0 +1,27 @@
+EQ2 Combat Companion {version}
+Designed by DronaEQ2. Written by Claude Opus 5.6, the AI model from Anthropic.
+This is a test version. It has only been tested on EQ2 Live servers.
+
+START
+1. Unzip everything into a folder of its own, for example C:\Games\eq2cc. Do not run it from inside the zip, and not from Program Files.
+2. Start eq2cc.exe. Windows will probably say "Windows protected your PC", because the file is not signed. Click "More info", then "Run anyway".
+3. In the game, type /log in the chat. That makes the game write its log.
+4. Play in a window or borderless window. In full screen nothing can be drawn over the game.
+
+The first start reads your old logs. That can take half a minute if you have many.
+
+STARTER TRIGGERS
+The folder starter_triggers holds some warnings and timers to begin with. They do nothing until you add them:
+1. Click the bell on the meter.
+2. On the left, open "From others" and click "Waiting for you".
+3. Press "Open a file" and choose starter_triggers.json in the folder starter_triggers. Or drag that file onto the meter.
+4. "Look inside" shows what they are. "Add" adds them all.
+Triggers you have already stay as they are.
+One more is built in and switched off: "Shielded", under General. It says HOLD when a boss takes hardly any damage.
+
+A NEW VERSION
+Close the program and put the new eq2cc.exe over the old one. Unzipping everything over the old folder is fine too. Your triggers, fights and settings stay: nothing in the zip has their names.
+
+Everything is kept in this folder and nowhere else. To remove the program, delete the folder.
+Something wrong? Settings, About, Report a problem saves a file without names or chat. Send me that.
+Home page: https://github.com/DronaEQ2/eq2cc

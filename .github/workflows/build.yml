@@ -1,4 +1,4 @@
-# Tests every push. A tag like v0.1.0 also builds eq2cc.exe and puts it on a draft release, which only becomes public when somebody presses Publish.
+# Tests every push. A tag like v0.1.0 also builds eq2cc.exe and the zip with it, and puts them on a draft release, which only becomes public when somebody presses Publish.
 name: Build
 on:
   push:
@@ -43,6 +43,8 @@ jobs:
       - run: |
           Copy-Item target/release/eq2cc.exe eq2cc.exe
           "$((Get-FileHash eq2cc.exe -Algorithm SHA256).Hash.ToLower())  eq2cc.exe" | Out-File eq2cc.exe.sha256 -Encoding ascii
-          gh release create "$env:GITHUB_REF_NAME" eq2cc.exe eq2cc.exe.sha256 --draft --title "EQ2 Combat Companion $env:GITHUB_REF_NAME" --notes-file notes.md
+          python -I tools/make_zip.py eq2cc.exe
+          if ($LASTEXITCODE) { exit 1 }
+          gh release create "$env:GITHUB_REF_NAME" (Get-Item eq2cc-*.zip).Name eq2cc.exe eq2cc.exe.sha256 --draft --title "EQ2 Combat Companion $env:GITHUB_REF_NAME" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

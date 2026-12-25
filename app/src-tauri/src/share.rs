@@ -230,7 +230,10 @@ pub fn take_file(app: &AppHandle, p: &Path) {
     take(app, "file", &name, &text.unwrap_or_default());
 }
 #[tauri::command]
-pub fn open_triggers_file(app: AppHandle) { app.clone().dialog().file().set_title("Triggers from somebody").add_filter("Triggers", &["json", "xml", "txt"]).pick_file(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { take_file(&app, &p); }); }
+pub fn open_triggers_file(app: AppHandle) { 
+    // The starter triggers of the zip lie beside the program.
+    let (f, starter) = (app.dialog().file().set_title("Triggers from somebody").add_filter("Triggers", &["json", "xml", "txt"]), crate::home::beside().join("starter_triggers"));
+    let f = if starter.is_dir() { f.set_directory(starter) } else { f }; f.pick_file(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { take_file(&app, &p); }); }
 pub fn dropped(app: &AppHandle, files: &[PathBuf]) { for p in files.iter().take(5) { take_file(app, p); } let app = app.clone(); tauri::async_runtime::spawn(async move { let _ = triggers::open_triggers(app, Some("inbox".into())).await; }); }
 
 /// The new lines of the log. In a fight nothing is added and nothing blinks, not even from somebody the player always takes them from.
@@ -244,6 +247,10 @@ pub fn listen(app: &AppHandle, lines: &[String], me: &str, fighting: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn all_starter_triggers_of_the_zip_can_be_read() {
+        let text = include_str!("../../../package/starter_triggers/starter_triggers.json"); let all = serde_json::from_str::<serde_json::Value>(text).unwrap()["triggers"].as_array().unwrap().len();
+        assert!(all >= 5); assert_eq!(read(text).unwrap().len(), all);
+    }
     fn line(who: &str, to: &str, said: &str) -> String { format!("(1798027600)[Wed Dec 23 12:06:40 2026] \\aPC 5 {who}:{who}\\/a says to the {to}, \"{said}\"") }
     fn duck() -> Trigger { Trigger { timer: true, note: "Hide".into(), ..Trigger::new(When::Cue { cue: Cue::Message { text: "Grak's tail will soon destroy you! Duck!".into() } }, Place::Boss { boss: "Grak".into(), zones: vec!["Pit: Deep Hole [Heroic]".into()] }, "Duck") } }
     #[test] fn a_trigger_and_its_timer_come_in_two_lines_of_chat() {

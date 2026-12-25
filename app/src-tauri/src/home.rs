@@ -2,7 +2,7 @@
 //! `triggers.json` and "Saved fights" lie right beside the program, because people give those to others. The rest is in "Settings": what somebody set, what others sent, errors, and what WebView2 keeps for our pages.
 use std::{fs, path::{Path, PathBuf}};
 
-fn beside() -> PathBuf {
+pub fn beside() -> PathBuf {
     if crate::testing() { return std::env::var_os("EQ2_HOME").map_or_else(|| std::env::temp_dir().join("eq2cc-test"), PathBuf::from); }
     std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_path_buf())).unwrap_or_default()
 }

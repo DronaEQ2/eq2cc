@@ -1,0 +1,403 @@
+{
+  "all": true,
+  "next": 11,
+  "triggers": [
+    {
+      "id": 1,
+      "when": {
+        "kind": "cue",
+        "cue": {
+          "kind": "says",
+          "who": "Makoo the Mad",
+          "text": "says, \"No hoarders left, means it's all mine!\""
+        }
+      },
+      "place": {
+        "in": "boss",
+        "boss": "Makoo the Mad",
+        "zones": [
+          "Khor Boldir: Corrupted Burrow [Heroic]"
+        ]
+      },
+      "on": true,
+      "words": "No hoarders left, means",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": false,
+      "sound": "",
+      "colour": 0,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": false,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": ""
+    },
+    {
+      "id": 2,
+      "when": {
+        "kind": "cue",
+        "cue": {
+          "kind": "says",
+          "who": "Desecratia D'Ryil",
+          "text": "says, \"Join our immortal curse.\""
+        }
+      },
+      "place": {
+        "in": "boss",
+        "boss": "Desecratia D'Ryil",
+        "zones": [
+          "The Duchy of the Dead: Inhumed Gardens [Heroic]"
+        ]
+      },
+      "on": true,
+      "words": "Cure curse",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": false,
+      "sound": "",
+      "colour": 0,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "",
+      "learned": {
+        "when": "every",
+        "lo": 65,
+        "hi": 68
+      }
+    },
+    {
+      "id": 3,
+      "when": {
+        "kind": "cue",
+        "cue": {
+          "kind": "says",
+          "who": "Kal'Kirkya",
+          "text": "says in Thexian, \"Only death can come of death.\""
+        }
+      },
+      "place": {
+        "in": "boss",
+        "boss": "Kal'Kirkya",
+        "zones": [
+          "The Duchy of the Dead: Inhumed Gardens [Heroic]"
+        ]
+      },
+      "on": true,
+      "words": "Cure curse",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": false,
+      "sound": "",
+      "colour": 0,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": ""
+    },
+    {
+      "id": 4,
+      "when": {
+        "kind": "cue",
+        "cue": {
+          "kind": "says",
+          "who": "Tray'Vix Prime",
+          "text": "attacks."
+        }
+      },
+      "place": {
+        "in": "boss",
+        "boss": "Tray'Vix Prime",
+        "zones": [
+          "The Duchy of the Dead: Inhumed Gardens [Heroic]"
+        ]
+      },
+      "on": true,
+      "words": "Prime Slam",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": true,
+      "sound": "",
+      "colour": 0,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "",
+      "learned": {
+        "when": "after",
+        "lo": 4,
+        "hi": 8,
+        "then": {
+          "kind": "hit",
+          "from": "Tray'Vix Prime",
+          "name": "Prime Slam"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "when": {
+        "kind": "cue",
+        "cue": {
+          "kind": "hit",
+          "from": "Tray'Vix Prime",
+          "name": "Prime Slam"
+        }
+      },
+      "place": {
+        "in": "boss",
+        "boss": "Tray'Vix Prime",
+        "zones": [
+          "The Duchy of the Dead: Inhumed Gardens [Heroic]"
+        ]
+      },
+      "on": true,
+      "words": "Prime Slam",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": true,
+      "sound": "",
+      "colour": 0,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "",
+      "learned": {
+        "when": "every",
+        "lo": 34,
+        "hi": 40
+      }
+    },
+    {
+      "id": 6,
+      "when": {
+        "kind": "cue",
+        "cue": {
+          "kind": "message",
+          "text": "\u0002 prepares to unleash a barrage of attacks!"
+        }
+      },
+      "place": {
+        "in": "general"
+      },
+      "on": true,
+      "words": "Barrage",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": true,
+      "sound": "",
+      "colour": 0,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "",
+      "learned": {
+        "when": "after",
+        "lo": 5,
+        "hi": 5,
+        "then": {
+          "kind": "says",
+          "who": "\u0002",
+          "text": "releases a barrage of attacks!"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "when": {
+        "kind": "cue",
+        "cue": {
+          "kind": "says",
+          "who": "\u0002",
+          "text": "releases a barrage of attacks!"
+        }
+      },
+      "place": {
+        "in": "general"
+      },
+      "on": true,
+      "words": "Next barrage",
+      "voice": "",
+      "show": false,
+      "say": false,
+      "timer": true,
+      "sound": "",
+      "colour": 3,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "",
+      "learned": {
+        "when": "every",
+        "lo": 40,
+        "hi": 46
+      }
+    },
+    {
+      "id": 8,
+      "when": {
+        "kind": "line",
+        "text": "^Readied Up!$",
+        "regex": true
+      },
+      "place": {
+        "in": "class",
+        "class": ""
+      },
+      "on": true,
+      "words": "Ready Up",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": true,
+      "secs": [
+        80,
+        80
+      ],
+      "sound": "",
+      "colour": 3,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "Your combat arts are back. The bar shows the earliest time it can come again."
+    },
+    {
+      "id": 9,
+      "when": {
+        "kind": "line",
+        "text": "applies a bulwark to the group\\.$",
+        "regex": true
+      },
+      "place": {
+        "in": "class",
+        "class": ""
+      },
+      "on": true,
+      "words": "Bulwark up",
+      "voice": "",
+      "show": true,
+      "say": true,
+      "timer": false,
+      "sound": "",
+      "colour": 2,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": true,
+      "whom": {
+        "who": "anybody"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "The fighter answered the barrage. No Bulwark up after Barrage: expect a big hit."
+    },
+    {
+      "id": 10,
+      "when": {
+        "kind": "buff",
+        "spell": "Jester's Cap"
+      },
+      "place": {
+        "in": "class",
+        "class": "troubador"
+      },
+      "on": true,
+      "words": "Jester's Cap",
+      "voice": "",
+      "show": false,
+      "say": true,
+      "timer": true,
+      "sound": "",
+      "colour": 2,
+      "early": false,
+      "early_secs": 3,
+      "early_words": "",
+      "finish": false,
+      "anybody": false,
+      "whom": {
+        "who": "me"
+      },
+      "play": {
+        "as": "any"
+      },
+      "note": "",
+      "learned": {
+        "when": "after",
+        "lo": 30,
+        "hi": 30,
+        "then": null
+      }
+    }
+  ]
+}

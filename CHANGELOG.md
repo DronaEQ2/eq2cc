@@ -2,6 +2,12 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.2.0
+
+- A zip with everything: the program, a read-me, the licence and the folder `starter_triggers` with some warnings and timers to begin with. They do nothing until you add them on the Triggers page, and they never write over your own.
+- To update, `eq2cc.exe` alone is enough: put it over the old one.
+- The Triggers page tells how to add the starter triggers, and "Open a file" begins in their folder.
+
 ## 0.1.1
 
 - "In your group now" on the Triggers page only shows people who really are in your group. It took everybody from the last fight, so in an open zone strangers who fought nearby stood there too.

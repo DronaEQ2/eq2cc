@@ -129,7 +129,11 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
   Not used in the game yet.
 - **0.1.0** (24 Dec): ready for friends, not uploaded yet. The window that asks where the game is (`app/src-tauri/src/find.rs`), "Report a problem" and the message without WebView2 (`problem.rs`), the new name, README with clean pictures.
 - **0.1.0 is public** since 24 Dec, 23:09: https://github.com/DronaEQ2/eq2cc/releases. "Not uploaded yet" above was true when it was written.
-- **0.1.1** (24 Dec): who is in the group, and All classes back in the list. See "Who is in the group" in PART-2.
+- **0.1.1** (24 Dec): who is in the group, and All classes back in the list. See "Who is in the group" in PART-2. Public since 25 Dec.
+- **0.2.0** (25 Dec): a zip on the release, made by `tools/make_zip.py`: `eq2cc.exe`, `Read me.txt`, `LICENSE.txt` and `starter_triggers/starter_triggers.json` (both texts are in `package/`).
+  The author wanted the triggers in a folder of their own, so that unzipping a new version never writes over somebody's `triggers.json`. The script fails if anything in the zip has the name of something the program keeps.
+  They are added on the Triggers page like any file from others. Left out of the file, because reading a file drops them: what is switched off, and the one for shields, which every copy has. A test in `share.rs` reads the real file and fails if one gets lost.
+  "Open a file" begins in that folder if it is there. The dialog itself was not tried by a script.
   Settings, theme and size of the old name come along once (`bring_all` in `main.rs`). Tried in test copies: not found, a wrong folder, three found, the game started from a second folder (a stand-in program named EverQuest2.exe).
   Found on the way: any folder with "logs" in it was taken for the game, even `C:\Windows`; and the list of player names that keeps them out of git had 100 of about 360.
   Measured: 390 MB of memory with the meter alone, 520 MB with three more windows open, under 1% of one processor core while nothing happens.

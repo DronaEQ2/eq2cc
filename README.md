@@ -16,9 +16,9 @@ Everybody in your group has a line, with the icon of their class. A pet with a n
 
 ## Get it
 
-1. Download **eq2cc.exe** from [Releases](../../releases). There is no installer.
-2. Put it in a folder of its own, for example `C:\Games\eq2cc`. Everything is kept there and nowhere else.
-3. Start it. Windows will probably say **"Windows protected your PC"**, because the file is not signed. Click **More info**, then **Run anyway**.
+1. Download the **zip** from [Releases](../../releases/latest). There is no installer.
+2. Unzip it into a folder of its own, for example `C:\Games\eq2cc`. Everything is kept there and nowhere else.
+3. Start `eq2cc.exe`. Windows will probably say **"Windows protected your PC"**, because the file is not signed. Click **More info**, then **Run anyway**.
 4. In the game, type `/log` in the chat. That makes the game write its log.
 5. Play in a window or borderless window. In full screen nothing can be drawn over the game.
 
@@ -26,10 +26,15 @@ The first start reads your old logs and saves the fights in them. That can take 
 
 | In the folder | What it is |
 |---|---|
-| `eq2cc.exe` | The program. For a new version, close it and replace only this file |
+| `eq2cc.exe` | The program |
+| `starter_triggers` | Some warnings and timers to begin with. They do nothing until you add them |
 | `triggers.json` | Your triggers and timers, with the times learned from your fights |
 | `Saved fights` | Every fight |
 | `Settings` | Everything else |
+
+**Starter triggers:** click the bell on the meter, open **From others** and **Waiting for you**, press **Open a file** and choose `starter_triggers.json` in the folder `starter_triggers`. You can also drag the file onto the meter. **Look inside** shows what they are, and **Add** adds them. What you have already stays as it is. One more is built in and switched off: **Shielded**, under General.
+
+**A new version:** close the program and put the new `eq2cc.exe` over the old one. It is also on the [Releases](../../releases/latest) page by itself. Your triggers, fights and settings stay.
 
 **A friend's triggers:** if you have none yet, close the program and put their `triggers.json` beside `eq2cc.exe`. If you have your own, drag their file onto the Triggers page and choose which ones to add.
 
