@@ -2,6 +2,10 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.3.1
+
+- "My group" on the page of the classes listed the buffs of "Any class" while nobody was in the group. It says again that nobody is there, or that the game is not running.
+
 ## 0.3.0
 
 - The list on the Triggers page has two tabs. **My triggers** is what you have, and nothing else. **Learned** is what the app found in your fights: what many bosses do, the buffs of each class, and every boss by zone. Before, both stood in one list and looked alike.
