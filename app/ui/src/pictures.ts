@@ -21,6 +21,8 @@ export const none = `<span class="dim">–</span>`;
 export const shield = (open = false) => `<svg class="shd${open ? " open" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l8.5 3v6.2c0 5.3-3.6 9-8.5 10.8-4.9-1.8-8.5-5.5-8.5-10.8V5z" fill="currentColor" fill-opacity=".3"/>${open ? `<path d="M13.500 4l-3.500 7 4 1.500-3 7" stroke="var(--white)" stroke-width="1.700"/>` : ""}</svg>`;
 /** Something one of us casts has its plain picture, something an enemy does has the skull. */
 export const drawn = async (p: Pic | null) => p ? p.kind === "shield" || p.kind === "open" ? shield(p.kind === "open") : p.boss ? skulled(p) : icon(p, true) : alert();
+/** What the app found by itself. */
+export const SPARK = `<svg class="spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v5M16.5 18.5h5"/></svg>`;
 export const BELL = (on: boolean) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21.5h4" fill="none"/></svg>`;
 
 /** The big text as it stands on the game. `colour`: of a trigger of one's own; an attack is always red. */

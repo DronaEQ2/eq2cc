@@ -364,9 +364,16 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .tree { width: 398px; flex: none; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0 }
 .tree .scroll { flex: 1; overflow: hidden auto; min-height: 0; padding-bottom: 14px }
 .top2 { display: flex; gap: 8px; padding: 11px 14px 4px; flex: none }
-.two1, .kds { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 14px 8px; flex: none }
-.triggers .two1 .chip, .triggers .kds .chip { width: auto; margin: 0; font-size: .86em; padding: 3px 11px 4px; gap: 7px }
+.kds { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 14px 8px; flex: none }
+.triggers .kds .chip { width: auto; margin: 0; font-size: .86em; padding: 3px 11px 4px; gap: 7px }
 .tree .chip small { font-size: 1em; opacity: .75 }
+.tabs2 { display: flex; flex: none; border-bottom: 1px solid var(--line) }
+.tabs2 button { flex: 1; justify-content: center; padding: 11px 6px 10px; color: var(--mut); border-bottom: 3px solid transparent }
+.tabs2 button:hover { color: var(--strong) }
+.tabs2 .yes { color: var(--strong); border-color: var(--accent); background: rgb(var(--lit) / .05) }
+.tabs2 small { color: var(--mut); font-size: .82em }
+.spk { width: 16px; height: 16px; flex: none; color: var(--accent) }
+.tree .scroll .lkk { color: var(--accent) }
 /* A heading of the list. Whatever scrolls below it must not shine through. */
 .tree .scroll .part, .tree .scroll .part:hover { position: sticky; top: 0; z-index: 2; width: 100%; margin: 6px 0 2px; border: 0; border-radius: 0; padding: 7px 17px 8px; font-size: .86em; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--soft); background: linear-gradient(rgb(var(--lit) / .07), rgb(var(--lit) / .07)), rgb(var(--back)) }
 .tree .scroll .part:hover { color: var(--strong) }

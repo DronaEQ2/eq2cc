@@ -50,7 +50,13 @@ export const usual = (i: Item, p: Page): Trigger => i.trigger ?? fresh({ kind: "
 export async function change(i: Item, p: Page, by: Partial<Trigger>) {
   const t = { ...usual(i, p), ...by }; if (!t.words.trim()) t.words = i.suggested;
   if (t.on && !t.show && !t.say) { t.on = false; t.show = t.say = true; }
+  if (by.on === false && await leftover(t, usual({ ...i, trigger: null }, p))) { i.trigger = null; return usual(i, p); }
   i.trigger = t; t.id = await invoke<number>("set_trigger", { trigger: t }); return t;
+}
+/** Switched on and off again without changing anything: that is nothing to keep, or the list of one's own fills up with what was only tried. */
+export async function leftover(t: Trigger, was: Trigger) {
+  if (t.from || t.secs || (Object.keys(was) as (keyof Trigger)[]).some(k => k !== "id" && k !== "on" && JSON.stringify(t[k]) !== JSON.stringify(was[k]))) return false;
+  if (t.id) await invoke("drop_trigger", { id: t.id }); return true;
 }
 
 export function bell(c: Cue | null) {

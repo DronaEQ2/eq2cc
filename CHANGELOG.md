@@ -2,6 +2,12 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.3.0
+
+- The list on the Triggers page has two tabs. **My triggers** is what you have, and nothing else. **Learned** is what the app found in your fights: what many bosses do, the buffs of each class, and every boss by zone. Before, both stood in one list and looked alike.
+- From a trigger, a link leads to everything that is known about the same boss or class.
+- Something switched on under Learned and off again without changes leaves nothing behind in your list. What you switch off in My triggers stays there.
+
 ## 0.2.1
 
 - If eq2cc is started while a copy in another folder is running, a message says so, and where that one is. Before, the running one just came to the front, and it looked as if the new copy had its triggers.

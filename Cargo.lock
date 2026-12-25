@@ -874,7 +874,7 @@ dependencies = [
 
 [[package]]
 name = "eq2-parser"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "regex",
  "serde",
@@ -883,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "eq2-store"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "eq2-parser",
@@ -894,7 +894,7 @@ dependencies = [
 
 [[package]]
 name = "eq2cc"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",

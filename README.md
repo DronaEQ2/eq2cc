@@ -78,7 +78,7 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 
 ![A wipe](docs/pictures/wipe.png)
 
-**Triggers and timers.** It lists what each boss announced in your own fights, and you switch on what you want to see or hear. Nothing is switched on by itself. The list has three parts: **General** for what any boss does, **Class** for what players cast, and **Zones** for each boss, with buttons for Solo, Heroic and the other kinds.
+**Triggers and timers.** The list has two tabs. **My triggers** holds what you have: for every boss, for a class, or for one zone and boss. **Learned** holds what the app found in your own fights: what bosses announce and do, and the buffs of each class. Nothing there does anything until you switch it on, and then it is in My triggers.
 
 ![Triggers](docs/pictures/triggers.png)
 
