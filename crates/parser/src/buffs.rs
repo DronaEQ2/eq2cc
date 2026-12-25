@@ -151,7 +151,8 @@ fn worked(mut v: Vec<i64>, table: i64) -> Option<(i64, bool)> {
     // Seen once or twice it is shown too, if it lasted long enough to be a buff at all.
     let few = v.len() < 3; if if few { longest < *LASTS.start() as i64 } else { half < 3 } { return None; }
     let on_and_on = |x: i64| x * 5 > table * 8; if on_and_on(if few { longest } else { most }) && !(clear && long < table * 3) { return None; }
-    Some(if clear || n >= 5 { (long, true) } else { (v.iter().rev().find(|x| !on_and_on(**x)).map_or(table, |x| table.max(*x)), false) })
+    // After a few times the longest is the best guess. After many without a length of its own it is two casts in one, and the table knows better.
+    Some(if clear || n >= 5 { (long, true) } else if v.len() >= 5 { (table, false) } else { (v.iter().rev().find(|x| !on_and_on(**x)).map_or(table, |x| table.max(*x)), false) })
 }
 /// Whose a spell is that the table gives to no class: of the one class that nearly always casts it, or of two that were both seen to do so often enough. Otherwise everybody can have it.
 fn owners(votes: &BTreeMap<&str, usize>) -> Vec<String> {
@@ -233,7 +234,7 @@ mod tests {
         assert_eq!(h(10, "Your group is protected by Bard's Loudest Hymn!"), Some(How::Start)); assert_eq!(h(300, "Bard's Loudest Hymn heals Hero for 5 hit points."), None);
     }
     #[test] fn how_long_a_buff_works() {
-        assert_eq!(worked(vec![39, 41], 28), Some((41, false)), "seen twice: longer than the table says, but not sure"); assert_eq!(worked(vec![9], 20), Some((20, false))); assert_eq!((worked(vec![0, 4], 20), worked(vec![70], 20)), (None, None), "over at once, or not to be believed"); assert_eq!(worked(vec![0, 0, 0, 1, 9], 30), None, "over at once"); assert_eq!(worked(vec![50, 60, 70, 80], 20), None, "it goes on and on");
+        assert_eq!(worked(vec![39, 41], 28), Some((41, false)), "seen twice: longer than the table says, but not sure"); assert_eq!(worked(vec![9], 20), Some((20, false))); assert_eq!(worked(vec![3, 9, 14, 20, 26, 33, 41], 28), Some((28, false)), "seen often, but never twice the same: two casts in one"); assert_eq!((worked(vec![0, 4], 20), worked(vec![70], 20)), (None, None), "over at once, or not to be believed"); assert_eq!(worked(vec![0, 0, 0, 1, 9], 30), None, "over at once"); assert_eq!(worked(vec![50, 60, 70, 80], 20), None, "it goes on and on");
         assert_eq!(worked(vec![4, 9, 12], 20), Some((20, false))); assert_eq!(worked(vec![5, 9, 24, 27, 27, 27, 27, 27, 38], 16), Some((27, true)), "always longer than the table says"); assert_eq!(worked(vec![3, 8, 8, 8, 8, 8, 12, 15, 29, 30, 30, 30, 31, 31], 19), Some((30, true)), "what comes again and again, and not where a fight ended");
     }
     #[test] fn a_buff_is_known_by_its_best_sign() {
