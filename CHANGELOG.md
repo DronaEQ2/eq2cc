@@ -2,6 +2,11 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.2.1
+
+- If eq2cc is started while a copy in another folder is running, a message says so, and where that one is. Before, the running one just came to the front, and it looked as if the new copy had its triggers.
+- After "Test" on the Triggers page, that window stays where it is. It went behind the window of another program. The same goes for closing one of our windows while another one is open.
+
 ## 0.2.0
 
 - A zip with everything: the program, a read-me, the licence and the folder `starter_triggers` with some warnings and timers to begin with. They do nothing until you add them on the Triggers page, and they never write over your own.

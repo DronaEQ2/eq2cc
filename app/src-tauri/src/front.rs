@@ -26,7 +26,7 @@ mod win {
     use super::Who;
     use std::sync::Mutex;
     use windows::{core::BOOL, Win32::{Foundation::{CloseHandle, HWND, LPARAM}, System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS},
-        UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetForegroundWindow, GetWindowLongW, GetWindowThreadProcessId, SetForegroundWindow, SetWindowPos, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WS_EX_TOPMOST}}};
+        UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetForegroundWindow, GetWindowLongW, GetWindowThreadProcessId, SetForegroundWindow, SetWindowPos, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic, IsWindowVisible, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST}, Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED}}};
 
     /// What Windows itself shows: the taskbars, the desktop, the window switcher, the start menu.
     const SHELL: [&str; 9] = ["Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Progman", "WorkerW", "XamlExplorerHostIslandWindow", "MultitaskingViewFrame", "ForegroundStaging", "Windows.UI.Core.CoreWindow", "TopLevelWindowForOverflowXamlIsland"];
@@ -66,6 +66,14 @@ mod win {
     }
     /// On top of everything, or in front of the ordinary windows. Straight to Windows: the window library first compares with what it did last itself, and it did not do `behind`.
     pub fn lift(w: HWND, top: bool) { let _ = unsafe { SetWindowPos(w, Some(if top { HWND_TOPMOST } else { HWND_NOTOPMOST }), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) }; }
+    /// Without becoming the window that is used, which the window library cannot do a second time.
+    pub fn plain(w: HWND, on: bool) { let _ = unsafe { ShowWindow(w, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) }; }
+    pub fn is_used(w: HWND) -> bool { unsafe { GetForegroundWindow() == w } }
+    /// Can somebody see it? Windows keeps some that count as visible and are not.
+    pub fn there(h: isize) -> bool {
+        let h = HWND(h as *mut _); let mut cloaked = 0u32;
+        unsafe { let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloaked as *mut _ as *mut _, 4); IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() && cloaked == 0 && GetWindowLongW(h, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 == 0 }
+    }
     pub fn activate(w: HWND) { if told().is_none() && unsafe { GetForegroundWindow() } != w { let _ = unsafe { SetForegroundWindow(w) }; } }
 }
 
@@ -99,6 +107,25 @@ pub fn show(w: &WebviewWindow) {
     if w.is_minimized().unwrap_or(false) { let _ = w.unminimize(); }
     let _ = w.show(); raise(w);
 }
+/// Clicks go through these two, so nobody ever uses them.
+fn untouched(w: &WebviewWindow) -> bool { matches!(w.label(), "warning" | "timers") }
+/// The big text or the bars, without taking anything from the window that is used. If that is one of ours, they come in front of it.
+pub fn appear(w: &WebviewWindow) {
+    #[cfg(windows)] { let x = w.clone(); let _ = w.run_on_main_thread(move || { let Ok(h) = x.hwnd() else { return }; if win::there(h.0 as isize) { return; } win::plain(h, true); if !quiet() && LOOSE.load(Relaxed) && win::who() == Who::Ours { win::lift(h, true); win::lift(h, false); } }); }
+    #[cfg(not(windows))] let _ = w.show();
+}
+/// Puts a window away. Windows then goes on to the next one, but it passes over ours, because they do not take the keyboard by themselves: another program came in front of them. So if the next one is ours, we go there ourselves.
+pub fn hide(w: &WebviewWindow) {
+    #[cfg(windows)] { let x = w.clone(); let _ = w.run_on_main_thread(move || {
+        let Ok(h) = x.hwnd() else { return };
+        if (quiet() || LOOSE.load(Relaxed)) && win::is_used(h) {
+            let all = x.app_handle().webview_windows(); let own: Vec<(isize, &WebviewWindow)> = all.values().filter_map(|w| Some((w.hwnd().ok()?.0 as isize, w))).collect(); let mine = |o: isize| own.iter().find(|m| m.0 == o).map(|m| m.1);
+            if let Some(n) = win::order().into_iter().skip_while(|o| *o != h.0 as isize).skip(1).find(|o| win::there(*o) && !mine(*o).is_some_and(untouched)).and_then(mine) { if let Ok(n) = n.hwnd() { win::activate(n); } }
+        }
+        if untouched(&x) { win::plain(h, false); } else { let _ = x.hide(); }
+    }); }
+    #[cfg(not(windows))] let _ = w.hide();
+}
 /// Is it there to be seen? A minimised one counts as visible for Windows.
 pub fn seen(w: &WebviewWindow) -> bool { w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) }
 fn raise(w: &WebviewWindow) {
@@ -127,6 +154,11 @@ mod tests {
         assert_eq!(next(false, true, Who::Game), Do::Top); assert_eq!(next(false, false, Who::Game), Do::Nothing);
     }
     #[test] fn our_own_windows_and_the_taskbar_change_nothing() { for loose in [true, false] { for who in [Who::Ours, Who::Nobody] { assert_eq!(next(false, loose, who), Do::Nothing); } } }
+    #[test] fn windows_are_only_shown_and_hidden_here() {
+        for f in std::fs::read_dir("src").unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("front.rs")) { for (i, l) in std::fs::read_to_string(&f).unwrap().lines().enumerate() {
+            assert!(!l.contains(".hide()"), "{}:{}: front::hide, or another program comes in front of ours", f.display(), i + 1); assert!(!l.contains(".show()") || l.contains("window.set_size(size)"), "{}:{}: front::show or front::appear", f.display(), i + 1);
+        } }
+    }
     #[test] fn always_means_always() { for who in [Who::Game, Who::Ours, Who::Nobody, Who::Other] { assert_eq!(next(true, false, who), Do::Nothing); assert_eq!(next(true, true, who), Do::Top, "and it counts at once"); } }
     #[cfg(windows)] #[test] fn a_program_is_known_by_its_name() { let me = std::env::current_exe().unwrap(); assert_eq!(win::name(std::process::id()), me.file_name().unwrap().to_string_lossy()); assert_eq!(win::name(u32::MAX), ""); }
     #[cfg(windows)] #[test] fn all_windows_are_listed_in_their_order() { let v = win::order(); assert!(v.len() > 5, "{}", v.len()); }

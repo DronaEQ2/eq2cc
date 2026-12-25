@@ -133,7 +133,11 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
 - **0.2.0** (25 Dec): a zip on the release, made by `tools/make_zip.py`: `eq2cc.exe`, `Read me.txt`, `LICENSE.txt` and `starter_triggers/starter_triggers.json` (both texts are in `package/`).
   The author wanted the triggers in a folder of their own, so that unzipping a new version never writes over somebody's `triggers.json`. The script fails if anything in the zip has the name of something the program keeps.
   They are added on the Triggers page like any file from others. Left out of the file, because reading a file drops them: what is switched off, and the one for shields, which every copy has. A test in `share.rs` reads the real file and fails if one gets lost.
-  "Open a file" begins in that folder if it is there. The dialog itself was not tried by a script.
+  "Open a file" begins in that folder if it is there. The dialog itself was not tried by a script. Its tag is on GitHub and its draft was built, but it was never published: 0.2.1 took its place.
+- **0.2.1** (25 Dec): two faults the author found while trying 0.2.0.
+  *A second copy.* They started a copy in a new folder while their own was running. Only one can run, so their own came forward, and the new copy seemed to have triggers without a file. `one.rs` now says which one is running, before anything is written. A message was asked for; two copies at once were left for later.
+  *Windows went behind other programs.* `focusable(false)` makes windows that Windows passes over when it looks for the next one to use. The window library shows a window without using it only the first time (it forgets `focused(false)`), so the big text became the used window, and when it went away another program came forward. `front::appear` and `front::hide` are now the only places that show and hide, and a test reads the sources for others.
+  Measured with a silent copy: 0.2.0 lost the front as soon as the text showed, 0.2.1 never did.
   Settings, theme and size of the old name come along once (`bring_all` in `main.rs`). Tried in test copies: not found, a wrong folder, three found, the game started from a second folder (a stand-in program named EverQuest2.exe).
   Found on the way: any folder with "logs" in it was taken for the game, even `C:\Windows`; and the list of player names that keeps them out of git had 100 of about 360.
   Measured: 390 MB of memory with the meter alone, 520 MB with three more windows open, under 1% of one processor core while nothing happens.

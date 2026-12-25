@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod front;
 mod home;
+mod one;
 mod icon;
 mod art;
 mod find;
@@ -266,7 +267,7 @@ async fn delete_fight(app: AppHandle, key: Key) -> Result<(), String> {
 fn show_folder() { let f = home::fights(); if f.is_dir() { let _ = std::process::Command::new("explorer").arg(f).spawn(); } }
 
 #[tauri::command]
-fn close_details(app: AppHandle, state: State<Shared>) { { let mut a = state.lock().unwrap(); a.details = None; a.picked = None; } if let Some(w) = app.get_webview_window("details") { let _ = w.hide(); } }
+fn close_details(app: AppHandle, state: State<Shared>) { { let mut a = state.lock().unwrap(); a.details = None; a.picked = None; } if let Some(w) = app.get_webview_window("details") { front::hide(&w); } }
 
 /// The window is exactly as tall as what it shows, so it never blocks clicks meant for the game.
 #[tauri::command]
@@ -315,7 +316,7 @@ fn go_to(app: &AppHandle, p: PathBuf, keep: bool) {
 #[tauri::command]
 async fn open_settings(app: AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("settings") {
-        if front::seen(&w) { let _ = w.hide(); } else { beside_meter(&app, &w); front::show(&w); let _ = app.emit("look", ()); }
+        if front::seen(&w) { front::hide(&w); } else { beside_meter(&app, &w); front::show(&w); let _ = app.emit("look", ()); }
         return Ok(());
     }
     let w = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("settings.html".into())).title("Settings, EQ2 Combat Companion").inner_size(620.0, 394.0).resizable(false).maximizable(false)
@@ -338,7 +339,7 @@ fn beside(meter: (i32, i32, i32, i32), own: (i32, i32), screen: Option<(i32, i32
 }
 
 #[tauri::command]
-fn close_settings(app: AppHandle) { if let Some(w) = app.get_webview_window("settings") { let _ = w.hide(); } }
+fn close_settings(app: AppHandle) { if let Some(w) = app.get_webview_window("settings") { front::hide(&w); } }
 
 #[tauri::command]
 fn on_top() -> bool { front::ALWAYS.load(Relaxed) }
@@ -430,13 +431,13 @@ fn moved(w: &Window) {
 
 /// "Close window" on the taskbar, or Alt and F4. A page is only put away, like with its own ✕.
 fn closed(w: &Window) {
-    let app = w.app_handle(); match w.label() { "overlay" => leave(app), "details" => close_details(app.clone(), app.state()), "warning" | "timers" => {} _ => { let _ = w.hide(); } }
+    let app = w.app_handle(); match w.label() { "overlay" => leave(app), "details" => close_details(app.clone(), app.state()), "warning" | "timers" => {} l => if let Some(w) = app.get_webview_window(l) { front::hide(&w); } }
 }
 
 fn main() {
-    problem::listen(); if !home::ready() || !problem::webview_there() { return; }
+    problem::listen(); one::tell(); if !home::ready() || !problem::webview_there() { return; }
     let mut b = tauri::Builder::default();
-    if !testing() { b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| { if let Some(w) = app.get_webview_window("overlay") { front::show(&w); } })); }
+    if one::name().is_some() { b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| { if let Some(w) = app.get_webview_window("overlay") { front::show(&w); } })); }
     b
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file])
@@ -462,7 +463,7 @@ fn main() {
         })
         .on_page_load(|w, _| if let Some(w) = w.app_handle().get_webview_window(w.label()) { icon::window(&w); })
         .on_window_event(|w, e| match e { WindowEvent::Moved(_) | WindowEvent::Resized(_) => moved(w), WindowEvent::CloseRequested { api, .. } => { api.prevent_close(); closed(w); } WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => share::dropped(w.app_handle(), paths), _ => {} })
-        .run(tauri::generate_context!()).expect("could not start");
+        .run({ let mut c = tauri::generate_context!(); if let Some(n) = one::name() { c.config_mut().identifier = n; } c }).expect("could not start");
 }
 
 #[cfg(test)]

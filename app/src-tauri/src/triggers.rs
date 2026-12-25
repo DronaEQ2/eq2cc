@@ -173,7 +173,7 @@ pub fn go_to() -> Option<String> { GO.lock().unwrap().take() }
 pub async fn open_triggers(app: AppHandle, at: Option<String>) -> Result<(), String> {
     let place = app.state::<crate::Shared>().lock().unwrap().settings.triggers;
     if let Some(w) = app.get_webview_window("triggers") {
-        if at.is_none() && crate::front::seen(&w) { let _ = w.hide(); return Ok(()); }
+        if at.is_none() && crate::front::seen(&w) { crate::front::hide(&w); return Ok(()); }
         *GO.lock().unwrap() = at; crate::front::show(&w); let _ = app.emit("look", ()); let _ = app.emit("go", ()); return Ok(());
     }
     *GO.lock().unwrap() = at; let room = app.get_webview_window("overlay").and_then(|m| m.current_monitor().ok().flatten()).map_or(1920.0, |m| f64::from(m.size().width) / m.scale_factor());
@@ -184,4 +184,4 @@ pub async fn open_triggers(app: AppHandle, at: Option<String>) -> Result<(), Str
     crate::front::show(&w); Ok(())
 }
 #[tauri::command]
-pub fn close_triggers(app: AppHandle) { if let Some(w) = app.get_webview_window("triggers") { let _ = w.hide(); } }
+pub fn close_triggers(app: AppHandle) { if let Some(w) = app.get_webview_window("triggers") { crate::front::hide(&w); } }

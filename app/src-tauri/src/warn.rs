@@ -340,7 +340,7 @@ pub fn listen(app: &AppHandle, lines: &[String], fresh: bool, fighting: bool, n:
 fn send(app: &AppHandle) {
     let (t, b, arranging) = { let s = app.state::<Shared>(); let w = s.lock().unwrap(); (w.texts.clone(), w.bars.clone(), w.arranging) };
     let _ = app.emit("texts", &t); let _ = app.emit("bars", &b);
-    for (label, none) in [("warning", t.is_empty()), ("timers", b.is_empty())] { if let Some(w) = app.get_webview_window(label) { let _ = if none && !arranging { w.hide() } else { w.show() }; } }
+    for (label, none) in [("warning", t.is_empty()), ("timers", b.is_empty())] { if let Some(w) = app.get_webview_window(label) { if none && !arranging { crate::front::hide(&w); } else { crate::front::appear(&w); } } }
 }
 /// A fight was saved, so more may be known.
 pub fn learned(app: &AppHandle) { app.state::<Shared>().lock().unwrap().learned = true; }

@@ -193,7 +193,7 @@ pub fn fit_find(app: AppHandle, width: f64, height: f64) {
     let _ = if crate::testing() { w.set_position(PhysicalPosition::new(-9000, 4000)) } else { w.center() }; crate::front::show(&w);
 }
 #[tauri::command]
-pub fn close_find(app: AppHandle) { if let Some(w) = app.get_webview_window("find") { let _ = w.hide(); } }
+pub fn close_find(app: AppHandle) { if let Some(w) = app.get_webview_window("find") { crate::front::hide(&w); } }
 #[tauri::command]
 pub fn places_found(app: State<crate::Shared>, search: State<Shared>) -> Ask { let folder = app.lock().unwrap().folder.clone(); let s = search.lock().unwrap(); Ask { places: s.places.clone(), wrong: s.wrong.clone(), folder } }
 /// One from the list.
