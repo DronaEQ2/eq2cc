@@ -2,6 +2,12 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.4.0
+
+- One person's abilities can be sorted by any column: click its name, and once more to turn it round. The cures too. It stays that way for the next person you click, and starts with the total again after a restart. What has only a dash is always last, and the bars keep showing the total.
+- Fight details and Triggers can be resized from all four sides and corners. Sideways makes the text bigger, up and down shows more or less. A double click on a corner gives the normal size back.
+- The meter can be pulled by its left side as well.
+
 ## 0.3.1
 
 - "My group" on the page of the classes listed the buffs of "Any class" while nobody was in the group. It says again that nobody is there, or that the game is not running.

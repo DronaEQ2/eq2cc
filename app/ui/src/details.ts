@@ -1,7 +1,7 @@
 import "./theme";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { edges } from "./edges";
 import { badge, classIcon, clock, colour, day, esc, late, num, present, skull, spellIcon, time, type Fight, type Player } from "./common";
 import { busy, filter, history, pressed } from "./history";
 import { icon, none, type Pic } from "./pictures";
@@ -10,6 +10,7 @@ import { choose, forget, point as spot, storyPage, summaryPage, type Summary } f
 import { castsCard, noDouble, type Cast } from "./casts";
 import { card, line } from "./misses";
 import { cardAt, cardHtml, count, forgetCard, load, press, warningsPage, wrote } from "./warnings";
+import { clicked, heads, sorted, type Column, type Order } from "./sort";
 import { noTicks, ticksCard, under, type Ticks } from "./ticks";
 
 type Row = { name: string; from: string | null; total: number; pct: number; per_sec: number; hits: number; missed: number[]; zero: number; to_hit: number; avg: number; min: number; max: number; crit: number; doubled: number; uses: number; adc: number | null; unjudged: string | null; casts: Cast[]; lines: number | null; legendary: number; fabled: number; mythical: number; kind: string; pet: boolean; ward: boolean; auto: boolean; stopped: number; icon: [number, number] | null; boss: boolean; ticks: Ticks | null };
@@ -42,15 +43,31 @@ const LFM = "Legendary, Fabled and Mythical crits";
 /** Only what somebody did, not what was done to them. */
 const ticking = (r: Row) => tab === "damage_out" || tab === "heal_out" ? r.ticks : null;
 
+/** What each table is sorted by, as long as the window lives: it stays for the next person, so the same column can be compared. Afterwards it is the total again. */
+const orders: Partial<Record<Tab, Order>> = {}, TOTAL: Order = { key: "total", up: false };
+const order = (): Order | null => orders[tab] ?? (tab === "cures" ? null : TOTAL);
+/** Sorted as it always is, no column is lit. */
+const lit = () => { const o = order(); return !!o && !(tab !== "cures" && o.key === "total" && !o.up); };
+function columns(): Column<Row>[] {
+  const out = tab === "damage_out", into = tab === "damage_in", crits = (r: Row) => r.legendary + r.fabled + r.mythical;
+  return [{ key: "name", head: "Ability", words: true, of: r => r.name }, { key: "total", head: "Total", of: r => r.total }, { key: "pct", head: "%", of: r => r.total }, { key: "rate", head: "Per sec", of: r => r.per_sec }, { key: "hits", head: "Hits", of: r => r.hits },
+    { key: "avg", head: "Average", of: r => r.avg }, { key: "min", head: "Min", of: r => r.min }, { key: "max", head: "Max", of: r => r.max },
+    ...(out || into ? [{ key: "landed", head: out ? "To hit" : "Landed", of: (r: Row) => r.to_hit, more: (r: Row) => r.hits }] : []), ...(into ? [{ key: "stopped", head: "Absorbed", hint: STOPPED, of: (r: Row) => r.stopped || null }] : []),
+    { key: "crit", head: "Crit", of: r => r.ward ? null : r.crit, more: r => r.hits }, ...(out ? [{ key: "adc", head: "ADC", hint: ADC, of: (r: Row) => r.adc, more: (r: Row) => r.uses }] : []),
+    ...(into ? [] : [{ key: "tiers", head: "L / F / M", hint: `${LFM}. Sorted by Mythical, then Fabled, then Legendary`, of: (r: Row) => crits(r) ? [r.mythical, r.fabled, r.legendary] : null }])];
+}
+const CURES: Column<Cure>[] = [{ key: "effect", head: "Effect cured", words: true, of: c => c.effect }, { key: "on", head: "Cured from", words: true, of: c => c.on }, { key: "type", head: "Type", words: true, of: c => c.curse ? "Curse" : "Det" }, { key: "times", head: "Times", of: c => c.times }];
+
 async function table(d: Details) {
   const b = d.breakdown, out = tab === "damage_out", into = tab === "damage_in", healing = tab === "heal_out" || tab === "heal_in";
   const rows = b[tab as Exclude<Tab, "cures" | "deaths">];
   if (!rows.length) return `<div class="msg mut">Nothing here in this fight.</div>`;
   const top = rows[0].total || 1, c = out ? colour(b.player.class) : into ? "rgb(var(--red))" : "var(--heal)";
-  const head = ["Ability", "Total", "%", "Per sec", "Hits", "Average", "Min", "Max", ...(out ? ["To hit"] : into ? ["Landed", `<span title="${STOPPED}">Absorbed</span>`] : []), "Crit", ...(out ? [`<span title="${ADC}">ADC</span>`] : []), ...(into ? [] : [`<span title="${LFM}">L / F / M</span>`])];
+  const cols = columns(), by = order(), l = lit() ? cols.findIndex(c => c.key === by!.key) : -1, mark = (at: number, also = "") => { const c = [at === l ? "lit" : "", also].filter(Boolean).join(" "); return c ? ` class="${c}"` : ""; };
   const t = b.totals, p = b.player;
-  const all = out ? `<tr class="all"><td>All abilities</td><td>${num(p.damage)}</td><td>100%</td><td>${num(p.dps)}</td><td>${t.hits}</td><td></td><td></td><td></td><td>${pct(t.to_hit)}</td><td>${pct(t.crit)}</td><td data-adc="-1">${adc(t)}</td><td>${tiers(t)}</td></tr>` : "";
-  const lines = await Promise.all(rows.map(async (r, i) => {
+  const all = out ? `<tr class="all">${["All abilities", num(p.damage), "100%", num(p.dps), String(t.hits), "", "", "", pct(t.to_hit), pct(t.crit), adc(t), tiers(t)].map((x, at) => `<td${at === 10 ? ` data-adc="-1"` : ""}${mark(at)}>${x}</td>`).join("")}</tr>` : "";
+  // The bars show the total, whatever the table is sorted by.
+  const lines = await Promise.all(sorted(rows, cols, by).map(async ([r, i]) => {
     const who = r.from === null ? "" : r.from === "Unknown" ? "unknown source" : esc(r.from);
     const small = [who, r.ward ? "ward" : healing ? "" : r.kind, ticking(r) ? under(ticking(r)!) : ""].filter(Boolean).join(" · ");
     const name = esc(r.name[0].toUpperCase() + r.name.slice(1));
@@ -60,16 +77,17 @@ async function table(d: Details) {
       `${r.pct.toFixed(1)}%`, num(r.per_sec), String(r.hits), num(r.avg), num(r.min), num(r.max),
       ...(healing ? [] : [pct(r.to_hit)]), ...(into ? [r.stopped ? pct(r.stopped) : none] : []), r.ward ? none : pct(r.crit), ...(out ? [adc(r)] : []), ...(into ? [] : [tiers(r)]),
     ];
-    return `<tr>${cells.map((x, at) => at === 4 ? `<td data-hits="${i}"${ticking(r) ? " class=\"has\"" : ""}>${x}</td>` : at === 8 && !healing ? `<td data-miss="${i}">${x}</td>` : out && at === 10 ? `<td data-adc="${i}">${x}</td>` : `<td>${x}</td>`).join("")}</tr>`;
+    return `<tr>${cells.map((x, at) => at === 4 ? `<td data-hits="${i}"${mark(at, ticking(r) ? "has" : "")}>${x}</td>` : at === 8 && !healing ? `<td data-miss="${i}"${mark(at)}>${x}</td>` : out && at === 10 ? `<td data-adc="${i}"${mark(at)}>${x}</td>` : `<td${mark(at)}>${x}</td>`).join("")}</tr>`;
   }));
-  return `<table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${all}${lines.join("")}</table>`;
+  return `<table><tr>${heads(cols, by, l >= 0)}</tr>${all}${lines.join("")}</table>`;
 }
 
 async function cures(list: Cure[]) {
   if (!list.length) return `<div class="msg mut">No cures in this fight.</div>`;
   const [det, curse] = await Promise.all([spellIcon(747, 316), spellIcon(785, 316)]);
-  const rows = list.map(c => { const u = c.curse ? curse : det; return `<tr><td><div class="an"><span class="ab">${u ? `<img src="${u}">` : ""}</span><span>${esc(c.effect)}</span></div></td><td>${esc(c.on)}</td><td>${c.curse ? "Curse" : "Det"}</td><td><b>${c.times}</b></td></tr>`; });
-  return `<table><tr><th>Effect cured</th><th>Cured from</th><th>Type</th><th>Times</th></tr>${rows.join("")}</table>`;
+  const by = order(), l = CURES.findIndex(c => c.key === by?.key);
+  const rows = sorted(list, CURES, by).map(([c]) => { const u = c.curse ? curse : det; return `<tr>${[`<div class="an"><span class="ab">${u ? `<img src="${u}">` : ""}</span><span>${esc(c.effect)}</span></div>`, esc(c.on), c.curse ? "Curse" : "Det", `<b>${c.times}</b>`].map((x, at) => `<td${at === l ? ` class="lit"` : ""}>${x}</td>`).join("")}</tr>`; });
+  return `<table><tr>${heads(CURES, by, true)}</tr>${rows.join("")}</table>`;
 }
 
 const RED = "rgb(var(--red))", BLUE = "var(--absorbed)", GREEN = "rgb(var(--green))";
@@ -134,7 +152,7 @@ async function draw() {
   const title = shown !== "numbers" ? `${mark}<span>${esc(f.title)}</span><span class="t">${when}${time(secs)}</span>` : `${await classIcon(p.class)}<span>${esc(p.name)}</span><span class="t">${cls}</span><span class="t">·</span>${mark}<span class="t">${esc(f.title)}, ${when}${time(secs)}${d.whole ? " of fighting" : ""}</span>${since}`;
   const bin = d.list && d.key && !f.live ? `<button class="tb${Date.now() < sure ? " red" : ""}" data-delete title="Delete this fight from the Saved fights folder">${Date.now() < sure ? "Sure? Click again" : "Delete"}</button>` : "";
   if (mine !== turn) return;
-  const key = `${tab}|${p.name}|${f.start}|${shown}|${tab === "deaths" ? shownDeath : ""}`, same = box.dataset.key === key, y = box.querySelector(".list")?.scrollTop ?? 0, s = box.querySelector(".story")?.scrollTop ?? 0, z = box.querySelector(".pastlist .scroll")?.scrollTop ?? 0;
+  const key = `${tab}|${p.name}|${f.start}|${shown}|${tab === "deaths" ? shownDeath : ""}|${JSON.stringify(orders[tab] ?? "")}`, same = box.dataset.key === key, y = box.querySelector(".list")?.scrollTop ?? 0, s = box.querySelector(".story")?.scrollTop ?? 0, z = box.querySelector(".pastlist .scroll")?.scrollTop ?? 0;
   const askHtml = shown === "story" ? await cardHtml() : ""; if (mine !== turn) return;
   box.innerHTML = `<div class="hd"><button class="tb${d.list ? " on" : ""}" data-list title="${d.list ? "Hide" : "Show"} your past fights">☰ Fights</button>${title}<div class="grab" data-tauri-drag-region></div>${bin}<button class="x" data-close title="Close">✕</button></div><div class="main">${left}${right}</div>`;
   box.dataset.key = key; now = d;
@@ -179,8 +197,9 @@ const fit = () => { const z = Math.min(1.6, Math.max(.5, innerWidth / (listed ? 
 addEventListener("resize", fit); fit();
 
 box.addEventListener("mousedown", e => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("button, [data-player], [data-fight], [data-fold], [data-item]"); if (!b || e.button) return;
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button, [data-player], [data-fight], [data-fold], [data-item], [data-col]"); if (!b || e.button) return;
   const d = b.dataset;
+  if (d.col) { orders[tab] = tab === "cures" ? clicked(CURES, order(), d.col) : clicked(columns(), order(), d.col); void draw(); return; }
   if (d.close !== undefined) { void invoke("close_details"); return; }
   if (d.list !== undefined) { void invoke("show_list", { on: !listed }).then(draw); return; }
   if (d.bell !== undefined || d.warn || d.item) { void press(b).then(draw); return; }
@@ -250,7 +269,7 @@ box.addEventListener("mousemove", e => { const s = (e.target as HTMLElement).clo
 /** After deleting one: the one below it in the list. */
 async function next(gone: Key) { const k = filter.after(gone); if (k) await invoke("open_fight", { key: k }); await draw(); }
 function failed(why: unknown) { filter.error = String(why); void draw(); }
-document.querySelector(".corner")!.addEventListener("mousedown", () => void getCurrentWindow().startResizeDragging("SouthEast"));
+edges();
 document.addEventListener("contextmenu", e => e.preventDefault());
 // Somebody was clicked on the meter: their numbers, not the report.
 void listen<boolean>("opened", e => { if (e.payload) view = "numbers"; void draw(); });

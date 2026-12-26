@@ -32,23 +32,23 @@ function reread() {
 reread();
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const fitting = () => clamp(width, least * scale, 1000 * scale);
-async function apply(byHand = false) {
+async function apply(byHand = false, left = false) {
   scale = clamp(scale, SMALLEST, BIGGEST); const width = fitting();
   frame.style.setProperty("zoom", String(scale)); frame.style.width = `${width / scale}px`; shorten();
-  await invoke("fit", { width, height: Math.ceil(frame.getBoundingClientRect().height), byHand });
+  await invoke("fit", { width, height: Math.ceil(frame.getBoundingClientRect().height), byHand, left });
 }
 for (const e of document.querySelectorAll<HTMLElement>(".edge")) {
-  const x = !e.classList.contains("bottom"), y = !e.classList.contains("right");
+  const x = !e.classList.contains("bottom"), left = e.classList.contains("left"), y = !left && !e.classList.contains("right");
   let from: { x: number; y: number; w: number; h: number; s: number } | null = null, waiting = false;
   e.addEventListener("pointerdown", p => { if (p.button) return; e.setPointerCapture(p.pointerId); from = { x: p.screenX, y: p.screenY, w: fitting(), h: frame.getBoundingClientRect().height, s: scale }; });
   e.addEventListener("pointermove", p => {
     if (!from) return;
     // Sideways makes it wider. Down makes everything bigger, so the edge stays under the mouse.
     if (y) scale = clamp(from.s * (from.h + p.screenY - from.y) / from.h, SMALLEST, BIGGEST);
-    if (x) width = from.w + p.screenX - from.x;
-    if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; void apply(true); }); }
+    if (x) width = from.w + (p.screenX - from.x) * (left ? -1 : 1);
+    if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; void apply(true, left); }); }
   });
-  const done = () => { if (!from) return; from = null; width = fitting(); void apply(true); localStorage.setItem(kept(), String(width / scale)); localStorage.setItem("scale", String(scale)); void emit("look"); };
+  const done = () => { if (!from) return; from = null; width = fitting(); void apply(true, left); localStorage.setItem(kept(), String(width / scale)); localStorage.setItem("scale", String(scale)); void emit("look"); };
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) e.addEventListener(t, done);
   if (x && y) e.addEventListener("dblclick", () => { localStorage.removeItem(kept()); localStorage.removeItem("scale"); void emit("look"); });
 }

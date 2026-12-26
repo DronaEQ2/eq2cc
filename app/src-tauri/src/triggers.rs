@@ -168,6 +168,8 @@ pub async fn all_on(app: AppHandle, on: bool) { app.state::<warn::Shared>().lock
 static GO: Mutex<Option<String>> = Mutex::new(None);
 #[tauri::command]
 pub fn go_to() -> Option<String> { GO.lock().unwrap().take() }
+/// How big this window is as long as nobody has changed it.
+pub fn usual(app: &AppHandle) -> (f64, f64) { let room = app.get_webview_window("overlay").and_then(|m| m.current_monitor().ok().flatten()).map_or(1920.0, |m| f64::from(m.size().width) / m.scale_factor()); (1400f64.min(room * 0.9), 780.0) }
 /// Opens the window. The bell on the meter closes it again.
 #[tauri::command]
 pub async fn open_triggers(app: AppHandle, at: Option<String>) -> Result<(), String> {
@@ -176,8 +178,8 @@ pub async fn open_triggers(app: AppHandle, at: Option<String>) -> Result<(), Str
         if at.is_none() && crate::front::seen(&w) { crate::front::hide(&w); return Ok(()); }
         *GO.lock().unwrap() = at; crate::front::show(&w); let _ = app.emit("look", ()); let _ = app.emit("go", ()); return Ok(());
     }
-    *GO.lock().unwrap() = at; let room = app.get_webview_window("overlay").and_then(|m| m.current_monitor().ok().flatten()).map_or(1920.0, |m| f64::from(m.size().width) / m.scale_factor());
-    let w = WebviewWindowBuilder::new(&app, "triggers", WebviewUrl::App("triggers.html".into())).title("Triggers and timers, EQ2 Combat Companion").inner_size(1400f64.min(room * 0.9), 780.0).min_inner_size(760.0, 420.0)
+    *GO.lock().unwrap() = at; let (wide, high) = usual(&app);
+    let w = WebviewWindowBuilder::new(&app, "triggers", WebviewUrl::App("triggers.html".into())).title("Triggers and timers, EQ2 Combat Companion").inner_size(wide, high).min_inner_size(760.0, 420.0)
         .data_directory(crate::home::settings()).decorations(false).transparent(true).shadow(false).always_on_top(crate::front::top()).skip_taskbar(crate::front::quiet()).focusable(false).focused(false).visible(false).center().build().map_err(|e| e.to_string())?;
     if let Some((x, y, cx, cy)) = place { if crate::on_screen(&w, x, y) { let _ = w.set_position(PhysicalPosition::new(x, y)); let _ = w.set_size(PhysicalSize::new(cx, cy)); } }
     if crate::testing() { let _ = w.set_position(PhysicalPosition::new(-9000, 3000)); }

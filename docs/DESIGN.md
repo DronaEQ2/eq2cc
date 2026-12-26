@@ -15,7 +15,7 @@ installed or run; that view comes from their docs. The app only reads a text fil
 - Boss name and fight time on top. One row per group member: class icon, name, one number, its % of the group.
 - Tabs at the bottom: **DPS / HPS / Cures**. Cures shows det cures and curse cures as two columns. Group total at bottom right.
 - Bar length = share of the top player. Gold outline = you. The window stays the same size on every tab.
-- Resizable (asked for 22 Dec): sideways makes it wider, down makes everything bigger, the corner does both. Double-click the corner for the normal size.
+- Resizable (asked for 22 Dec): sideways makes it wider, down makes everything bigger, the corner does both. Double-click the corner for the normal size. Since 0.4.0 also by its left side; the right one then stays where it is.
 - Rejected: B (DPS, HPS and cures in one row). Liked at first, but with % added there were too many numbers.
 
 ### 2. Breakdown (chosen 22 Dec: tabs) `mockups/2_breakdown_tabs.png`, `4_other_tabs.png`
@@ -23,6 +23,11 @@ installed or run; that view comes from their docs. The app only reads a text fil
 - Columns: icon and name, total, %, per second, hits, average, min, max, to hit (or landed), crit %, **ADC** (ability double cast, outgoing damage only, asked for
   22 Dec) and L / F / M (Legendary, Fabled, Mythical crits). Outgoing damage starts with a line for all abilities together.
 - Making the window wider makes the text bigger, so every column always fits. Making it taller shows more rows.
+- **Sorting** (chosen 26 Dec: B of `mockups/111_sort_the_breakdown.png`, made by `mockups/part26.py`): a click on a column sorts by it, the next one turns it round. Its name gets an arrow and the whole column is softly lit, except for the total from big to small, which is how
+  it always was. A bare dash is last either way. Two with the same ADC: the one with more casts first. L / F / M goes by Mythical, then Fabled, then Legendary. Kept while the window lives, for the next person too, and never on disk: next time it is the total again. The same for cures.
+  Rejected: A, only the arrow, and C, arrows on every column.
+- **Four sides and four corners** (chosen 26 Dec: A of `mockups/113_resize_from_every_side.png`, and sideways 1 of `114_what_each_side_does.png`), for this window and Triggers: only the pointer changes. Double-click a corner for the normal size. Rejected: a side that lights up, and
+  sideways without bigger text, which only moves the columns apart.
 - Rejected: four panels at once.
 
 **Added in 0.4.0** (chosen 22 Dec: the recommended one of each; `mockups/19_death_recap.png` to `22_copy_button.png`, made by `mockups/part3.py`)

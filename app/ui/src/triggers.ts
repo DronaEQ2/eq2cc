@@ -2,7 +2,7 @@
 import "./theme";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { edges } from "./edges";
 import { CLASSES, colour, esc } from "./common";
 import { BELL, SPARK, barHtml, cry, drawn, shield, type Pic } from "./pictures";
 import { change, type Cue, fresh, leftover, long, named, plain, rows, someone, span, usual, when, type Item, type Page, type Place, type Play, type Row, type Trigger, type When, type Whom } from "./warnings";
@@ -426,7 +426,7 @@ frame.addEventListener("mousedown", e => {
 
 const fit = () => { const z = Math.min(1.6, Math.max(.5, innerWidth / 1530)); frame.style.setProperty("zoom", String(z)); frame.style.height = `${innerHeight / z}px`; };
 addEventListener("resize", () => { fit(); shrink(); }); fit();
-document.querySelector(".corner")!.addEventListener("mousedown", () => void getCurrentWindow().startResizeDragging("SouthEast"));
+edges();
 document.addEventListener("contextmenu", e => e.preventDefault());
 /** "t:7": a trigger. "b:Name|Zone": a boss, and with "|3" its fourth line. */
 async function jump() {

@@ -50,10 +50,23 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .r.go { cursor: pointer }
 .r.go:hover { background: rgb(var(--lit) / .11) }
 .edge { position: absolute; touch-action: none }
+.edge.left { left: 0; top: 44px; bottom: 0; width: 6px; cursor: ew-resize }
 .edge.right { right: 0; top: 44px; bottom: 0; width: 6px; cursor: ew-resize }
 .edge.bottom { left: 0; right: 0; bottom: 0; height: 6px; cursor: ns-resize }
 .edge.corner { right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 58%, var(--grip) 58% 66%, transparent 66% 76%, var(--grip) 76% 84%, transparent 84%) }
 .edge.corner:hover { filter: brightness(1.6) }
+/* The sides and corners of Details and Triggers. They lie outside the part that is drawn bigger and smaller, so they are always as wide. */
+.side { position: fixed; z-index: 20; touch-action: none }
+.side.at-n, .side.at-s { left: 0; right: 0; height: 5px; cursor: ns-resize }
+.side.at-w, .side.at-e { top: 0; bottom: 0; width: 5px; cursor: ew-resize }
+.side.at-n, .side.at-nw, .side.at-ne { top: 0 } .side.at-s, .side.at-sw, .side.at-se { bottom: 0 }
+.side.at-w, .side.at-nw, .side.at-sw { left: 0 } .side.at-e, .side.at-ne, .side.at-se { right: 0 }
+.side.at-nw, .side.at-ne, .side.at-sw { width: 12px; height: 12px }
+.side.at-nw, .side.at-se { cursor: nwse-resize } .side.at-ne, .side.at-sw { cursor: nesw-resize }
+.side.at-se { width: 18px; height: 18px; background: linear-gradient(135deg, transparent 58%, var(--grip) 58% 66%, transparent 66% 76%, var(--grip) 76% 84%, transparent 84%) }
+.side.at-se:hover { filter: brightness(1.6) }
+/* Room for the scroll bar beside the right side. */
+.details .main, .triggers .main { padding-right: 5px }
 /* The locked meter: only the padlock is left at the top, until the mouse is on it. The padlock never moves, or the second click would land on the ✕. */
 .locked .edge { display: none }
 .locked .grab { cursor: default }
@@ -81,6 +94,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 table { border-collapse: collapse; width: 100% }
 th { position: sticky; top: 0; z-index: 1; background: var(--head); color: var(--mut); font-weight: 600; font-size: .8em; text-align: right; padding: 8px 8px; white-space: nowrap }
 td { text-align: right; padding: 5px 8px; border-bottom: 1px solid rgb(var(--lit) / .055); white-space: nowrap; font-size: .94em }
+/* A click on a column sorts by it. The arrow stands beside the name without needing room, so the columns stay where they are. */
+th[data-col] { cursor: pointer }
+th[data-col]:hover, th.on { color: var(--ink) }
+th > span { position: relative }
+/* Above the next name, which would hide half of the arrow. */
+th.on { z-index: 2 }
+th i { position: absolute; left: 100%; margin-left: 2px; font-style: normal }
+.lit { box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--accent) 10%, transparent) }
 th:first-child, td:first-child { text-align: left; padding-left: 16px }
 th:last-child, td:last-child { padding-right: 16px }
 tr.all td { background: rgb(var(--lit) / .05); font-weight: 700; padding: 8px 10px }

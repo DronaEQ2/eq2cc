@@ -60,13 +60,15 @@ The first start reads your old logs and saves the fights in them. That can take 
 
 <img src="docs/pictures/icon-lock.svg" width="36" align="center" alt="Padlock"> &nbsp;**Lock.** Drag the meter where you want it, then press the padlock: it can no longer be moved or resized. The other icons hide until the mouse is on the meter. Press it again to unlock.
 
+**Size.** Pull a window by a side or a corner. A double click on a corner gives the normal size back.
+
 The meter is on top of the game while you play. When you use another program, a browser for example, it goes behind that one, and it comes back with the game. If you want it on top of everything: Settings, Look, Keep on top, Always.
 
 For a fight from a few minutes ago, click the ▾ beside the boss's name. The button at the bottom right copies the numbers, one line for each person, to paste into chat.
 
 ## What it does
 
-**One person's DPS, ability by ability.** Click a name on the meter. For each ability: total, share, DPS, hits, average, smallest and biggest hit, how often it hit, crits, and double casts (ADC). Damage taken, heals and cures are one click away.
+**One person's DPS, ability by ability.** Click a name on the meter. For each ability: total, share, DPS, hits, average, smallest and biggest hit, how often it hit, crits, and double casts (ADC). Damage taken, heals and cures are one click away. Click the name of a column to sort by it, once more to turn it round.
 
 ![The breakdown of one person](docs/pictures/breakdown.png)
 

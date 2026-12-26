@@ -169,11 +169,25 @@ fn look_at(app: State<Shared>, player: String) { if let Some(d) = app.lock().unw
 fn show_details(app: &AppHandle, person: bool) -> Result<(), String> {
     let (place, list) = { let s = app.state::<Shared>(); let a = s.lock().unwrap(); (a.settings.details, a.settings.list) };
     if let Some(w) = app.get_webview_window("details") { front::show(&w); let _ = app.emit("opened", person); return Ok(()); }
-    let w = WebviewWindowBuilder::new(app, "details", WebviewUrl::App("details.html".into())).title("Fight details, EQ2 Combat Companion").inner_size(if list { 1180.0 * LIST } else { 1180.0 }, 740.0).min_inner_size(640.0, 320.0)
+    let w = WebviewWindowBuilder::new(app, "details", WebviewUrl::App("details.html".into())).title("Fight details, EQ2 Combat Companion").inner_size(usual(list).0, usual(list).1).min_inner_size(640.0, 320.0)
         .data_directory(crate::home::settings()).decorations(false).transparent(true).shadow(false).always_on_top(front::top()).skip_taskbar(front::quiet()).focusable(false).focused(false).visible(false).center().build().map_err(|e| e.to_string())?;
     if let Some((x, y, cx, cy)) = place { if on_screen(&w, x, y) { let _ = w.set_position(PhysicalPosition::new(x, y)); let _ = w.set_size(PhysicalSize::new(cx, cy)); } }
     if testing() { let _ = w.set_position(PhysicalPosition::new(-9000, 0)); }
     front::show(&w); Ok(())
+}
+
+/// How big the details window is as long as nobody has changed it.
+fn usual(list: bool) -> (f64, f64) { (if list { 1180.0 * LIST } else { 1180.0 }, 740.0) }
+/// A double click on a corner: the window is as big as it was at first. Near the edge of the screen it moves aside for it.
+#[tauri::command]
+fn normal_size(window: WebviewWindow, app: State<Shared>) {
+    let (w, h) = match window.label() { "details" => usual(app.lock().unwrap().settings.list), "triggers" => triggers::usual(window.app_handle()), _ => return };
+    let (Ok(at), Ok(old), Ok(scale)) = (window.outer_position(), window.outer_size(), window.scale_factor()) else { return }; let new = LogicalSize::new(w, h).to_physical::<u32>(scale);
+    if let (false, Ok(Some(m))) = (testing(), window.current_monitor()) {
+        let (p, z) = (m.position(), m.size()); let place = |at: i32, old: u32, new: u32, low: i32, long: u32| settle(at, old as i32, new as i32, (low, low + long as i32), None).0;
+        let _ = window.set_position(PhysicalPosition::new(place(at.x, old.width, new.width, p.x, z.width), place(at.y, old.height, new.height, p.y, z.height)));
+    }
+    let _ = window.set_size(new);
 }
 
 /// How much wider the details window is with the list of past fights in it. The page uses the same two widths, 1240 and 1570.
@@ -271,9 +285,11 @@ fn close_details(app: AppHandle, state: State<Shared>) { { let mut a = state.loc
 
 /// The window is exactly as tall as what it shows, so it never blocks clicks meant for the game.
 #[tauri::command]
-fn fit(window: WebviewWindow, app: State<Shared>, width: f64, height: f64, by_hand: bool) {
+fn fit(window: WebviewWindow, app: State<Shared>, width: f64, height: f64, by_hand: bool, left: bool) {
     let size = LogicalSize::new(width, height.clamp(30.0, 2400.0));
     if let Some(p) = make_room(&window, &app, size, by_hand) { let _ = window.set_position(p); }
+    // Pulled by its left side, the right one stays where it is.
+    if let (true, Ok(at), Ok(old), Ok(scale)) = (left, window.outer_position(), window.outer_size(), window.scale_factor()) { let _ = window.set_position(PhysicalPosition::new(at.x + old.width as i32 - size.to_physical::<u32>(scale).width as i32, at.y)); }
     let _ = window.set_size(size); let _ = window.show();
 }
 /// The All tab is wider than the others. Near the edge of the screen the meter moves aside for it, and goes back afterwards.
@@ -440,7 +456,7 @@ fn main() {
     if one::name().is_some() { b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| { if let Some(w) = app.get_webview_window("overlay") { front::show(&w); } })); }
     b
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file])
+        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file])
         .setup(|app| {
             let h = app.handle().clone();
             let settings: Settings = fs::read_to_string(home::settings().join("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
