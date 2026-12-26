@@ -2,6 +2,13 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.5.0
+
+- The countdown for Cure Curse starts when the spell is cast, not when it cures, so a cast that cured nothing counts too, and an interrupted one does not.
+- It also learns how long each healer needs. It begins with 60 seconds, 50 for a Templar. Whoever casts it again sooner several times gets their own time.
+- Three new themes: Sepia, Slate and Granite.
+- "Like Windows" in Settings, Look: a light theme while Windows is light, and a dark one while it is dark. You choose both.
+
 ## 0.4.0
 
 - One person's abilities can be sorted by any column: click its name, and once more to turn it round. The cures too. It stays that way for the next person you click, and starts with the total again after a restart. What has only a dash is always last, and the bars keep showing the total.

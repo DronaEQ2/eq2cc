@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { emit, listen } from "@tauri-apps/api/event";
-import { theme, THEMES, type Theme } from "./theme";
+import { chosen, followWindows, THEMES, wear, windowsIsLight, type Theme } from "./theme";
 import { BIGGEST, classIcon, clock, esc, GEAR, look, setLook, SMALLEST } from "./common";
 
 type Game = { folder: string | null; character: string | null; class: string; last_line: number | null };
@@ -16,7 +16,9 @@ const button = (what: string, text: string, cls = "") => `<button class="bt ${cl
 const slider = (what: string, v: number, from: number, to: number) => `<div class="sl" data-slide="${what}" data-from="${from}" data-to="${to}"><i style="width:${(v - from) / (to - from) * 100}%"></i><b style="left:${(v - from) / (to - from) * 100}%"></b></div><span class="vl">${v}%</span>`;
 const toggle = (what: "percent" | "skulls" | "countdown") => `<button class="sw${look()[what] ? "" : " off"}" data-switch="${what}" role="switch" aria-checked="${!!look()[what]}"></button>`;
 /** Each one is drawn in its own colours: a small meter, with yourself in the middle. */
-const themes = () => `<div class="o wear"><span>Theme</span><div>${(Object.keys(THEMES) as Theme[]).map(t => `<button data-wear="${t}" class="${t === theme() ? "on" : ""}" title="${t === "midnight" ? "The usual look" : "Calmer: fewer boxes and lines"}"><span class="mini" data-theme="${t}">${["mage", "own", "fighter"].map((c, i) => `<i style="width:${[100, 74, 48][i]}%;background:var(--${c})"></i>`).join("")}<u></u></span>${THEMES[t]}</button>`).join("")}</div></div>`;
+const themes = () => `<div class="o wear"><span>Theme</span><div>${(Object.keys(THEMES) as Theme[]).map(t => `<button data-wear="${t}" class="${chosen().includes(t) ? "on" : ""}" title="${t === "midnight" ? "The usual look" : "Calmer: fewer boxes and lines"}"><span class="mini" data-theme="${t}">${["mage", "own", "fighter"].map((c, i) => `<i style="width:${[100, 74, 48][i]}%;background:var(--${c})"></i>`).join("")}<u></u></span>${THEMES[t]}</button>`).join("")}</div></div>`;
+/** On: every click above changes the theme for a light Windows, or the one for a dark one. */
+const like = () => { const on = look().windows, [l, d] = chosen(), now = windowsIsLight(); return row("Like Windows", on ? `Light: ${THEMES[l!]}${now ? " (now)" : ""}. Dark: ${THEMES[d!]}${now ? "" : " (now)"}` : "One theme for light, one for dark", `<button class="sw${on ? "" : " off"}" data-like role="switch" aria-checked="${on}"></button>`); };
 const size = () => Number(localStorage.getItem("scale")) || 1;
 
 /** A quiet minute is normal in the game, so silence is reported, not called an error. */
@@ -35,7 +37,7 @@ async function section() {
   }
   if (at === "Look") {
     const always = await invoke<boolean>("on_top");
-    return themes() + row("See-through", "Text always stays sharp", slider("clear", look().clear, 0, 90))
+    return themes() + like() + row("See-through", "Text always stays sharp", slider("clear", look().clear, 0, 90))
     + row("Size", "Or drag the corner", slider("size", Math.round(size() * 100), SMALLEST * 100, BIGGEST * 100))
     + row("Keep on top", "Of the game, or of everything", `<span class="either">${[["game", "With the game"], ["always", "Always"]].map(([k, t]) => `<button class="tb${(k === "always") === always ? " on" : ""}" data-top="${k}">${t}</button>`).join("")}</span>`)
     + row("Position", "If the meter got lost off the screen", button("middle", "Move to the middle"));
@@ -88,7 +90,8 @@ box.addEventListener("mousedown", e => {
   if (d.go) { at = d.go as typeof at; wrongFolder = false; sure = 0; report = ""; }
   else if (d.switch) { const k = d.switch as "percent" | "skulls" | "countdown"; setLook({ [k]: !look()[k] }); void emit("look"); }
   else if (d.top) { void invoke("set_on_top", { always: d.top === "always" }).then(draw); return; }
-  else if (d.wear) { setLook({ theme: d.wear }); void emit("look"); }
+  else if (d.wear) { setLook(wear(d.wear as Theme)); void emit("look"); }
+  else if (d.like !== undefined) { setLook(followWindows(!look().windows)); void emit("look"); }
   else if (d.do === "close") { void invoke("close_settings"); at = "Game"; wrongFolder = false; sure = 0; }
   else if (d.do === "folder") { wrongFolder = false; void invoke("change_folder"); }
   else if (d.do === "fights") void invoke("show_folder");

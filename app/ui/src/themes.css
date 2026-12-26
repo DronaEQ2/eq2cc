@@ -60,8 +60,30 @@
   --good: #93d6b4; --bad: #f7a3a5; --warn: #efcd80; --note: #4a4332; --note-ink: #f0e0b0; --past: #5a5138;
   --fighter: #6d9bd6; --scout: #d6906c; --priest: #69b495; --mage: #a296dc; --own: var(--scout); --heal: #69b495; --fill: .47; --attack: #d08a8c; --tried: #596280;
 }
+[data-theme=sepia] {
+  --back: 243 232 210; --panel: #e9dabc; --card: #fbf4e4; --lit: 70 45 15; --line: #d6c39d; --grip: #957f5a;
+  --strong: #241505; --ink: #3a2916; --soft: #503d27; --mut: #665238; --dim: #85704e;
+  --on: #87572a; --on-ink: #fff8ea; --sel: #e3cd9f; --accent: #935a20; --switch: #935a20; --drop: 0 10px 30px rgb(60 40 10 / .32);
+  --good: #2b6539; --bad: #a02d1b; --warn: #744c00; --note: #f0d9a0; --note-ink: #5a3f00; --past: #ecd08c; --ready-ink: #1b522b; --down-ink: #862515; --wait-ink: #5a3f00;
+  --fighter: #96b2c6; --scout: #dfa27a; --priest: #9dbd90; --mage: #bda6c9; --own: var(--scout); --heal: #9dbd90; --fill: .8; --attack: #b0604f; --tried: #bda780;
+  --p1: #2468b8; --p2: #cc5518; --p3: #00876c; --p4: #a87400; --p5: #cf4a80; --p6: #3c7a14; --p7: #6a4ce2; --p8: #b8322f; --hold: #2b5f8f;
+}
+[data-theme=slate] {
+  --back: 38 47 55; --panel: #303b45; --card: #1d252c; --lit: 255 255 255; --line: #404e5a; --grip: #8493a0;
+  --strong: #fff; --ink: #eef3f6; --soft: #cfd9e1; --mut: #adbbc6; --dim: #8493a0;
+  --on: #43657c; --on-ink: #eef3f6; --sel: #344b5c; --accent: #8fbdd9; --switch: #4f86a8;
+  --good: #8fd0ae; --bad: #f5a3a3; --warn: #e8c877; --note: #403b27; --note-ink: #ecdcab; --past: #4f482b;
+  --fighter: #5d8fb8; --scout: #b57f62; --priest: #569c86; --mage: #8b84bb; --own: var(--scout); --heal: #569c86; --fill: .5; --attack: #c78587; --tried: #566673;
+}
+[data-theme=granite] {
+  --back: 56 54 53; --panel: #454241; --card: #2e2c2b; --lit: 255 250 245; --line: #575351; --grip: #a8a39f;
+  --strong: #fff; --ink: #f8f6f4; --soft: #e0dcd8; --mut: #cbc6c1; --dim: #a8a39f;
+  --on: #7d6257; --on-ink: #fff; --sel: #5f5049; --accent: #e6b9a3; --switch: #a9806d;
+  --good: #a6dfbd; --bad: #ffbcb8; --warn: #f2d48f; --note: #5a5036; --note-ink: #f6e6ba; --past: #665a39; --ready-ink: #b6f5d3; --down-ink: #ffcfcf; --wait-ink: #ffe9b8;
+  --fighter: #6b93bd; --scout: #c18565; --priest: #6aa384; --mage: #a094c8; --own: var(--scout); --heal: #6aa384; --fill: .42; --attack: #dd9a98; --tried: #7b7673;
+}
 /* The usual look has a few shades of its own. In the others these are the same as their neighbours. */
-[data-theme=graphite], [data-theme=daylight], [data-theme=bronze], [data-theme=dusk] {
+[data-theme=graphite], [data-theme=daylight], [data-theme=bronze], [data-theme=dusk], [data-theme=sepia], [data-theme=slate], [data-theme=granite] {
   --head: rgb(var(--back)); --blank: var(--panel); --edge: var(--line); --base: var(--line); --thumb: var(--line); --hole: var(--dim); --off: var(--dim); --dots: var(--dim); --rest: var(--dim); --zero: var(--dim);
   --soft2: var(--soft); --soft3: var(--soft); --soft4: var(--soft); --soft5: var(--soft); --blank-ink: var(--soft); --bad2: var(--bad); --amber: var(--warn); --tip: var(--warn); --warning: var(--warn); --mine: var(--accent); --shadow: none;
 }
@@ -95,8 +117,12 @@
 .calm .pastlist, .calm .who { border-color: rgb(var(--lit) / .08) }
 .calm svg.graph title + rect { fill: rgb(var(--lit) / .035) }
 .calm ::-webkit-scrollbar { width: 6px }
+/* Solid, or a light window has a grey shade beside the parts of it that are. */
+.calm .details, .calm .triggers { background: rgb(var(--back)) !important }
+/* The grain of the stone. Not on glass, there it would hang in the air. */
+[data-theme=granite] #w:not(.glass) { background-image: url(data:image/png;base64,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) !important }
 /* One colour for everybody, and another for yourself. */
 [data-theme=graphite] .r.me .f { background: var(--own) !important; opacity: .9 }
 [data-theme=graphite] .ci.no { color: var(--mut) !important }
 [data-theme=daylight] { --hold: #2b67b5 }
-[data-theme=daylight] .sl b { background: var(--accent) }
+[data-theme=daylight] .sl b, [data-theme=sepia] .sl b { background: var(--accent) }

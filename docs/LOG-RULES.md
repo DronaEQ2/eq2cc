@@ -114,6 +114,10 @@ disagrees on 465, so it can fail. 1,319 of 1,319 curse counts match, and 1,315 d
 - A second is too coarse: more hits can follow in the second of the death. Every line has a number, and only those before the kill count.
 - Dead or alive: own spells and wards go on working after death (91 of 136 deaths). Nobody was hit or avoided a hit within 2 s after dying. So being hit, healed, warded, or swinging a weapon means back up.
 - Cure Curse: the log only shows casts that cured something, and may not name who cured someone far away **(read)**. The shortest gap between two casts of one person was 62 s.
+  **Overturned on 26 Dec 2026, both sentences.** The start of the cast has a line of its own: `Divine energies begin to coalesce about Healer1.`, 1 to 2 s before the cure. It stood before 155 of 161 cures, and only the five people who cure curses ever had it.
+  Of 178 starts 6 were interrupted and 9 cured nothing: those 9 the countdown did not see up to 0.4.0. Shortest gaps now: 27 s once and 53 s once, everything else 61 s or more. The author says that Ready Up does not reset it and that some bosses' abilities do.
+  27 s was inside one fight with Tray'Vix Prime; in the 53 s Medusozoa died and the next boss was pulled. One case each, so what reset it is not known. Built in 0.5.0, `curse.rs`.
+  An interrupted cast begins again within 1 to 5 s and must not count. After two of the 9 that cured nothing the next one came 39 and 54 s later, so whether those use it up is not certain: they start the countdown, but nothing is learned from them. Scripts: `private/curse_*.py`, `examples/curses`.
 - The game sometimes writes your own name instead of `YOU` (`Grak's Slam hits Hero but fails ...`).
 - **Checked:** `tools/check_deaths.py` reads the raw log again on its own: 196 deaths over 13 days, 2,156 seconds, killer, got through, absorbed, healed and hits all the same. It fails if the code is broken on purpose.
 

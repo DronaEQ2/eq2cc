@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { BELL } from "./pictures";
-import { theme } from "./theme";
+import { isLight, theme } from "./theme";
 import { lines, type Sort, type Tab } from "./chat";
 import { badge, BIGGEST, classIcon, clock, colour, esc, GEAR, late, look, NORMAL, num, present, skull, SMALLEST, time, WIDE, type Fight, type Outcome, type Player } from "./common";
 
@@ -27,7 +27,7 @@ function reread() {
   locked = localStorage.getItem("locked") === "1"; frame.classList.toggle("locked", locked);
   frame.classList.toggle("glass", view.clear >= 20);
   // Bright things of the game show through a light window more than through a dark one, so there the same setting lets less through.
-  const clear = view.clear / 100; frame.style.setProperty("--solid", String(1 - (theme() === "daylight" ? clear ** 1.4 : clear)));
+  const clear = view.clear / 100; frame.style.setProperty("--solid", String(1 - (isLight(theme()) ? clear ** 1.4 : clear)));
 }
 reread();
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -62,11 +62,11 @@ const grab = () => `<div class="grab"${locked ? "" : " data-tauri-drag-region"}>
 let copied = 0, waiting = 0;
 
 /** Counts down without redrawing everything: see tick(). */
-function pill(ready: number) {
+function pill(ready: number, secs: number) {
   const left = Math.ceil(ready - Date.now() / 1000);
-  return left > 0 ? `<span class="pill wait" data-ready="${ready}" style="--done:${Math.min(100, (60 - left) / 60 * 100).toFixed(0)}%">${left} s</span>` : `<span class="pill ready">Ready</span>`;
+  return left > 0 ? `<span class="pill wait" data-ready="${ready}" data-secs="${secs}" title="Every ${secs} s, as far as the log shows" style="--done:${Math.min(100, (secs - left) / secs * 100).toFixed(0)}%">${left} s</span>` : `<span class="pill ready">Ready</span>`;
 }
-setInterval(() => { for (const e of box.querySelectorAll<HTMLElement>("[data-ready]")) e.outerHTML = pill(Number(e.dataset.ready)); }, 500);
+setInterval(() => { for (const e of box.querySelectorAll<HTMLElement>("[data-ready]")) e.outerHTML = pill(Number(e.dataset.ready), Number(e.dataset.secs)); }, 500);
 
 const cell = (v: string, w: number, cls = "", style = "") => `<span class="c ${cls}" style="width:${w}px;${style}">${v}</span>`;
 const zero = (v: number) => v ? String(v) : `<span class="dim">0</span>`;
@@ -85,7 +85,7 @@ async function body(f: Fight) {
   const count = (k: "det" | "curse", head: string, width: number): Column => ({ head, width, of: p => big(zero(p[k])), total: String(sum(p => p[k])), sort: k });
   const columns: Column[] = everything ? [rate("dps", "DPS"), ...(view.percent ? [share("dps", 52)] : []), rate("hps", "HPS"), count("det", "Det", 50), count("curse", "Curse", 58)]
     : cures ? [count("det", "Det", wait ? 52 : 60), count("curse", "Curse", wait ? 62 : 66)] : [rate(tab === "DPS" ? "dps" : "hps", tab), ...(view.percent ? [share(tab === "DPS" ? "dps" : "hps", 58)] : [])];
-  if (wait) columns.push({ head: "Cure Curse", width: everything ? 100 : 96, of: p => p.curse_ready === null ? "" : p.down ? `<span class="pill down">Dead</span>` : pill(p.curse_ready) });
+  if (wait) columns.push({ head: "Cure Curse", width: everything ? 100 : 96, of: p => p.curse_ready === null ? "" : p.down ? `<span class="pill down">Dead</span>` : pill(p.curse_ready, p.curse_secs) });
   // The All tab always keeps room for a name: icon and edges, the name, and the columns.
   least = everything ? 70 + 90 + columns.reduce((s, c) => s + c.width, 0) : 310;
 

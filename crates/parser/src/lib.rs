@@ -1,6 +1,7 @@
 //! EverQuest 2 log -> events -> fights -> numbers. No files, no windows, no clock: feed it lines and ask for results.
 pub mod boss;
 pub mod buffs;
+pub mod curse;
 pub mod fight;
 pub mod learn;
 pub mod line;

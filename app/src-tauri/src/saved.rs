@@ -58,6 +58,6 @@ fn import(app: &AppHandle, log: &Path) {
     let end = follow::each_line(log, from.saturating_sub(AGAIN), |l| if let Some((at, s)) = split_time(l) { last = at; found.extend(t.feed(at, s)); if found.len() >= 100 { put(app, &server, std::mem::take(&mut found)); } });
     // A fight that is still going on is left to the meter itself.
     if crate::now() - last > 60 { found.extend(t.tick(last + 99)); }
-    put(app, &server, found);
+    put(app, &server, found); let quick = t.quick_curses(); if !quick.is_empty() { app.state::<crate::Shared>().lock().unwrap().healers.add(&server, quick, crate::now()); }
     let mut a = shelf.lock().unwrap(); let failed = a.error.is_some(); if let (Some(s), Some(end), false) = (a.store.as_mut(), end, failed) { s.set_log_read(&name, end); }
 }

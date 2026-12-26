@@ -1,6 +1,7 @@
 //! Events -> fights -> numbers per player.
 use crate::buffs::{chat, Book, Buff, Channel, How};
 use crate::line::{parse_line, Crit, Event, Source, Swing, INTERCEPT, NOBODY};
+use crate::curse::{self, Curses, Quick};
 use crate::learn::{Lasts, Rule};
 use crate::shield::{self, Felt, Lost, Strokes};
 use crate::spells::Spells;
@@ -288,6 +289,8 @@ pub struct PlayerView { pub name: String, pub class: String, pub me: bool, pub d
     pub joined_dps: f64, pub joined_hps: f64,
     /// When this person can cure a curse again, as a clock time. None if they were never seen doing it. The app fills it in.
     pub curse_ready: Option<i64>,
+    /// How many seconds this person needs between two of them, as far as it is known.
+    pub curse_secs: i64,
     /// Dead right now, as far as the log shows. The app fills it in.
     pub down: bool }
 /// Everything a player did to enemies, as one line.
@@ -590,8 +593,8 @@ pub struct Tracker {
     stray: VecDeque<(i64, String, f64, u64)>,
     /// Lines counted so far.
     line: u64,
-    /// When each person was last seen curing a curse.
-    curse: HashMap<Name, i64>,
+    /// When each person last cast Cure Curse, and the times somebody could again sooner than usual.
+    curse: Curses, quick: Vec<Quick>,
     /// Who died and is not seen back on their feet yet.
     down: HashMap<Name, i64>,
     /// The last death of each name that was counted, and whether the line named a killer.
@@ -624,7 +627,7 @@ fn blow<'a>(e: &Event<'a>) -> Option<(&'a str, &'a str)> {
 impl Tracker {
     pub fn new(me: &str) -> Self {
         let me: Name = me.into();
-        Tracker { side: HashMap::from([(me.clone(), true)]), names: HashSet::from([me.clone()]), me, zone: String::new(), visit: 0, sure: HashSet::new(), team: Team::default(), classes: HashMap::new(), channelers: HashSet::new(), stopped: HashMap::new(), cur: None, before: vec![], stray: VecDeque::new(), line: 0, curse: HashMap::new(), down: HashMap::new(), fell: HashMap::new(), news: false, heard: 0, pause: None, stops: VecDeque::new(), lines: VecDeque::new(), thawed: false, open: None, late: None, spells: Spells::default(), book: Book::default(), buffs: VecDeque::new(), shared: 0 }
+        Tracker { side: HashMap::from([(me.clone(), true)]), names: HashSet::from([me.clone()]), me, zone: String::new(), visit: 0, sure: HashSet::new(), team: Team::default(), classes: HashMap::new(), channelers: HashSet::new(), stopped: HashMap::new(), cur: None, before: vec![], stray: VecDeque::new(), line: 0, curse: Curses::default(), quick: vec![], down: HashMap::new(), fell: HashMap::new(), news: false, heard: 0, pause: None, stops: VecDeque::new(), lines: VecDeque::new(), thawed: false, open: None, late: None, spells: Spells::default(), book: Book::default(), buffs: VecDeque::new(), shared: 0 }
     }
     /// With the spell table it remembers what class somebody played in earlier fights.
     pub fn knowing(mut self, spells: &Spells) -> Self { self.spells = spells.clone(); self.book = Book::new(spells); self }
@@ -654,8 +657,19 @@ impl Tracker {
     }
     pub fn class(&self, who: &str) -> &str { self.classes.get(who).map_or("", |c| c) }
     pub fn current(&self) -> Option<&Fight> { self.cur.as_ref() }
-    /// When this person last cured a curse, as a clock time. The log only shows casts that cured something.
-    pub fn last_curse(&self, who: &str) -> Option<i64> { self.curse.get(who).copied() }
+    /// When this person last cast Cure Curse, as a clock time.
+    pub fn last_curse(&self, who: &str) -> Option<i64> { self.curse.last(who) }
+    /// The times since the last call that somebody cast it again sooner than usual.
+    pub fn quick_curses(&mut self) -> Vec<Quick> { std::mem::take(&mut self.quick) }
+    /// What the enemies did since then, for finding out what resets it.
+    fn quick_curse(&self, t: i64, who: &str, secs: i64, from: i64) -> Quick {
+        let (mut foe, mut after) = (String::new(), vec![]);
+        if let Some(f) = self.snapshot() {
+            let within = |s: i64| (from..=from + secs).contains(&s); let mut did: Vec<(i64, String)> = f.casts.iter().flat_map(|((n, a), v)| v.iter().filter(|s| within(f.start + **s)).map(move |s| (*s, format!("{n}: {a}")))).chain(f.messages.iter().filter(|m| within(f.start + m.0)).map(|m| (m.0, m.2.clone()))).chain(f.said.iter().filter(|s| within(s.0)).map(|s| (s.0 - f.start, format!("{} {}", s.2, s.3)))).collect();
+            did.sort(); let mut seen = HashSet::new(); after = did.into_iter().filter(|d| seen.insert(d.1.clone())).map(|d| format!("{} s {}", f.start + d.0 - from, d.1)).take(40).collect(); foe = f.title().0;
+        }
+        Quick { who: who.into(), at: t, secs, foe, after }
+    }
     pub fn is_down(&self, who: &str) -> bool { self.down.contains_key(who) }
     /// Follows who is dead. Being hit, healed or warded means they are back, and so does swinging a weapon. Their own spells and wards do not:
     /// those go on working after death (91 of 136 deaths in the log this was measured on).
@@ -738,7 +752,7 @@ impl Tracker {
         if busy && (STOPPED..=FROZEN).contains(&(t - self.heard)) { if self.stops.len() == 50 { self.stops.pop_front(); } self.stops.push_back((self.heard, t)); }
         if t - self.heard >= GAP { self.pause = busy.then_some((self.heard, t)); }
         self.heard = t; if self.lines.len() == BUSY { self.lines.pop_front(); } self.lines.push_back(t);
-        let me = self.me.clone();
+        let me = self.me.clone(); self.curse.hear(t, text, &me);
         let event = parse_line(text, &me); let mut book = std::mem::take(&mut self.book); let (new, still) = book.hear(t, text, event.as_ref(), &me, &|n| self.side_of(n) == Some(true)); self.book = book;
         if let Some(b) = new { while self.buffs.front().is_some_and(|x| t - x.at > 3600) { self.buffs.pop_front(); } self.buffs.push_back(b); }
         if let Some(((spell, who), secs)) = still { if let Some(b) = self.buffs.iter_mut().rev().find(|b| b.how == How::Work && b.spell == spell && (who.is_none() || b.by == who)) { b.secs = Some(secs); } }
@@ -754,7 +768,7 @@ impl Tracker {
             return match (done, f) { (Some(d), Some(f)) if d.start != f.start => { self.late = Some(f); Some(d) } (d, f) => f.or(d) };
         }
         self.line += 1; let n = self.line;
-        if let Event::Cure { src, curse: true, .. } = &event { let who = self.name(src.name); self.curse.insert(who, t); }
+        if let Event::Cure { src, curse: true, .. } = &event { if let Some((secs, from)) = self.curse.cured(t, src.name).filter(|x| x.0 < curse::usual("")) { let q = self.quick_curse(t, src.name, secs, from); self.quick.push(q); } }
         self.alive(t, &event);
         let stopped = self.pair(t, &event);
         self.meet(&event); self.team(text, Some(&event));

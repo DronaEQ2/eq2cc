@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod curse;
 mod front;
 mod home;
 mod one;
@@ -26,8 +27,6 @@ use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, Emitter, L
 const KEEP: usize = 300;
 /// The clock closes a fight only after this long, in case the game writes its log late. Until then it is simply shown as over.
 const CLOSE: i64 = 30;
-/// Seconds until Cure Curse can be cast again. Templars get it back sooner.
-fn curse_again(class: &str) -> i64 { if class == "templar" { 50 } else { 60 } }
 
 #[derive(Default, Serialize, Deserialize)]
 struct Settings { folder: Option<PathBuf>, x: Option<i32>, y: Option<i32>,
@@ -50,6 +49,8 @@ struct App { settings: Settings, folder: Option<PathBuf>, folder_changed: bool, 
     /// A fight from the "Saved fights" folder that the details window shows, or a whole zone. None for a whole zone's key.
     picked: Option<(Option<Key>, Fight)>,
     jobs: Sender<saved::Job>,
+    /// How soon each healer can cure the next curse.
+    healers: curse::Healers,
     /// The skull was clicked: the details window should go to the deaths.
     show_deaths: bool,
     /// A fight was picked and not a person: a wipe should open on its report.
@@ -108,7 +109,8 @@ impl App {
         let looking_back = picked.is_some();
         let mut fight = picked.or(run).or_else(last);
         if let (false, Some(f), Some(t)) = (looking_back, fight.as_mut(), self.tracker.as_ref()) {
-            for p in &mut f.players { p.curse_ready = t.last_curse(&p.name).map(|c| c + curse_again(&p.class)); p.down = t.is_down(&p.name); }
+            let server = self.who.as_ref().map_or("", |w| &w.0);
+            for p in &mut f.players { p.curse_secs = self.healers.secs(server, &p.name, &p.class, now()); p.curse_ready = t.last_curse(&p.name).map(|c| c + p.curse_secs); p.down = t.is_down(&p.name); }
         }
         Screen { folder: self.folder.is_some(), places: 0, character: self.who.as_ref().map(|w| w.1.clone()), fight, live, past }
     }
@@ -335,7 +337,7 @@ async fn open_settings(app: AppHandle) -> Result<(), String> {
         if front::seen(&w) { front::hide(&w); } else { beside_meter(&app, &w); front::show(&w); let _ = app.emit("look", ()); }
         return Ok(());
     }
-    let w = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("settings.html".into())).title("Settings, EQ2 Combat Companion").inner_size(620.0, 394.0).resizable(false).maximizable(false)
+    let w = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("settings.html".into())).title("Settings, EQ2 Combat Companion").inner_size(620.0, 528.0).resizable(false).maximizable(false)
         .data_directory(crate::home::settings()).decorations(false).transparent(true).shadow(false).always_on_top(front::top()).skip_taskbar(front::quiet()).focusable(false).focused(false).visible(false).build().map_err(|e| e.to_string())?;
     beside_meter(&app, &w); front::show(&w); Ok(())
 }
@@ -404,6 +406,7 @@ fn follow_log(app: AppHandle) {
             if let Some(t) = a.tracker.as_mut() {
                 for l in &lines { if let Some((at, s)) = split_time(l) { ended.extend(t.feed(at, s)); } }
                 if t.current().is_some_and(|c| now() - c.last > CLOSE) { ended.extend(t.tick(now())); }
+                let quick = t.quick_curses(); if let (false, Some(w)) = (quick.is_empty(), a.who.clone()) { a.healers.add(&w.0, quick, now()); }
             }
             let over = !ended.is_empty();
             for x in ended { if let Some(w) = &a.who { let _ = a.jobs.send(saved::Job::Fight(w.0.clone(), x.clone())); } a.keep(x); }
@@ -468,7 +471,7 @@ fn main() {
             let (jobs, work) = mpsc::channel(); app.manage(saved::Shared::default());
             let warn = warn::Warn::new(Some(home::triggers()), voice::start(), settings.loud.unwrap_or(LOUD), settings.text_size.unwrap_or(1.0), settings.text_at, settings.bars_at); let any = warn.any(); app.manage(Mutex::new(warn)); app.manage(Mutex::new(share::Post::new(Some(home::settings().join("shared.json")))));
             let spells = Arc::new(Spells::load(include_str!("../../../data/spells.tsv")));
-            app.manage(Mutex::new(App { known: (*spells).clone(), picked: None, jobs, settings, folder, folder_changed: false, tracker: None, who: None, done: vec![], details: None, show_deaths: false, show_fight: false, last_line: None, pushed: [None; 2], spells }));
+            app.manage(Mutex::new(App { known: (*spells).clone(), picked: None, jobs, healers: curse::Healers::open(home::settings().join("cure curse.json")), settings, folder, folder_changed: false, tracker: None, who: None, done: vec![], details: None, show_deaths: false, show_fight: false, last_line: None, pushed: [None; 2], spells }));
             let (past, trig, set, reset, bye) = (MenuItem::with_id(app, "past", "Past fights", true, None::<&str>)?, MenuItem::with_id(app, "triggers", "Triggers", true, None::<&str>)?, MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?, MenuItem::with_id(app, "reset", "Move to the middle of the screen", true, None::<&str>)?, MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?);
             TrayIconBuilder::new().icon(icon::tray().unwrap_or_else(|| app.default_window_icon().unwrap().clone())).tooltip("EQ2 Combat Companion").menu(&Menu::with_items(app, &[&past, &trig, &set, &reset, &bye])?)
                 .on_menu_event(|app, e| match e.id.as_ref() { "quit" => leave(app), "past" => { let app = app.clone(); tauri::async_runtime::spawn(open_history(app, None, false)); } "triggers" => { let app = app.clone(); tauri::async_runtime::spawn(triggers::open_triggers(app, Some(String::new()))); } "settings" => { let app = app.clone(); tauri::async_runtime::spawn(open_settings(app)); } _ => middle(app.clone()) }).build(app)?;

@@ -61,6 +61,9 @@ installed or run; that view comes from their docs. The app only reads a text fil
 - All has **its own width** (600 instead of 420). Near the edge of the screen the meter moves aside for it and goes back afterwards (`settle` in `main.rs`); its own place is what gets saved.
 - **The copy button gives one line for each person** (this replaces the single line of 0.4.0). Tried in the game on 22 Dec: EQ2 posts every pasted line as a message of its own.
   A paste is kept to 250 characters. What goes first: on All the smallest numbers, on the other tabs the %, and only in raids whole people ("+3 more"). `tools/check_chat.mjs` checks it.
+- **Since 0.5.0 (26 Dec) it starts with the cast**, not with the cure (`crates/parser/src/curse.rs`): 60 s and 50 s are only what it begins with. Whoever casts it again sooner three times, all within 5 s of each other, against at least two different enemies, and hardly ever sooner
+  still, gets that time (`learn`). One fast cast changes nothing: the author knows bosses of older expansions that reset it, which no line shows, so the app only notes the boss and what it did, in `Settings/cure curse.json`, for finding out later. Ready Up does not reset it (the author).
+  Not built, for want of a log: a "Resets Cure Curse" tick on a trigger, and suggesting it.
 - **Mercenaries and Cure Curse:** a countdown starts when somebody is first seen using that spell. In the logs so far no mercenary ever did, and a plain "Cure" of one never
   removed a curse in a heroic zone. "Ready" is never shown for somebody who was not seen using it: a group could wait for a cure that does not come.
 - Rejected: two lines for each person (healing hard to read), three lists below each other (very tall), a switch in the title bar or in the settings, a table for Discord (crooked in the game).
@@ -106,8 +109,11 @@ installed or run; that view comes from their docs. The app only reads a text fil
 - **Five themes** (the author, 23 Dec: "build them all", today's look stays the default; `mockups/50_themes_all_meters.png` to `54`). Settings > Look > Theme, five small meters in their own colours; a click changes all
   windows at once. **Midnight** is the default and the look below. **Graphite** has grey bars and only your own in blue, so class shows by its picture alone. **Daylight** is light. **Bronze** goes with the game's own
   windows. **Dusk** is a lighter dark. The last four are also calmer: no gold outline (a stripe instead), fewer boxes and lines.
+- **Three more, and "Like Windows"** (26 Dec; a friend asked for sepia or slate and granite; `mockups/115` to `118`, made by `part27.py`): Sepia is light, Slate and Granite are dark, all three calm. Granite has a grain, but not from 20% see-through on, where it would hang in the air.
+  "Like Windows" is a switch below the themes. On, two themes are chosen, one for a light Windows and one for a dark one, and a click on a theme changes the one of its kind. Off by default, for many have a light Windows and want a dark meter. Rejected for now: Windows' own accent colour,
+  and making one's own theme. Windows gives programs nothing more than light or dark and that one colour.
 - Every colour is in `app/ui/src/themes.css` and nowhere else. A new theme is a block there and a name in `theme.ts`. `tools/check_themes.py` fails on a colour anywhere else, on a colour no theme has, and on text that is hard to read.
-- Graph lines, kinds of misses, and red, blue and green of the death chart keep their meaning in every theme. Only the graph lines have a second set, for Daylight.
+- Graph lines, kinds of misses, and red, blue and green of the death chart keep their meaning in every theme. Only the graph lines have a second set, for Daylight, and since 0.5.0 a third for Sepia.
 - From 20% see-through on, every word and picture button gets a rim in the window's colour, in all themes. Before that the tabs and the title could not be read over a bright scene.
 - In Daylight the same see-through setting lets a little less through: dark letters on a dark game are harder to read than light ones on a bright game.
 - Midnight: panel `#0d1420` at 93% opacity, light text, one accent blue. Font: Segoe UI with fixed-width digits.

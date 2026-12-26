@@ -56,7 +56,7 @@ The first start reads your old logs and saves the fights in them. That can take 
 
 <img src="docs/pictures/icon-fights.svg" width="36" align="center" alt="Clock"> &nbsp;**History.** Every fight that was saved, sorted by zone. Show only bosses, everything, or only wipes. Click a fight to see it again with all its numbers.
 
-<img src="docs/pictures/icon-settings.svg" width="36" align="center" alt="Gear"> &nbsp;**Settings.** Where the game is, five themes, size and see-through, whether it stays on top, what the meter shows, how loud the voice is, where fights are saved, and Report a problem.
+<img src="docs/pictures/icon-settings.svg" width="36" align="center" alt="Gear"> &nbsp;**Settings.** Where the game is, eight themes, light or dark like Windows if you want, size and see-through, whether it stays on top, what the meter shows, how loud the voice is, where fights are saved, and Report a problem.
 
 <img src="docs/pictures/icon-lock.svg" width="36" align="center" alt="Padlock"> &nbsp;**Lock.** Drag the meter where you want it, then press the padlock: it can no longer be moved or resized. The other icons hide until the mouse is on the meter. Press it again to unlock.
 

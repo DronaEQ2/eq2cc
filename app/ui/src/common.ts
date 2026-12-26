@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export type Player = { name: string; class: string; me: boolean; damage: number; dps: number; healing: number; hps: number; taken: number; healed: number; det: number; curse: number; deaths: number; joined: number | null; joined_dps: number; joined_hps: number; curse_ready: number | null; down: boolean };
+export type Player = { name: string; class: string; me: boolean; damage: number; dps: number; healing: number; hps: number; taken: number; healed: number; det: number; curse: number; deaths: number; joined: number | null; joined_dps: number; joined_hps: number; curse_ready: number | null; curse_secs: number; down: boolean };
 export type Outcome = "Kill" | "Wipe" | "Ended";
 export type Fight = { title: string; outcome: Outcome; start: number; secs: number; live: boolean; players: Player[]; died: { at: number; who: string }[] };
 
@@ -36,8 +36,9 @@ export const skull = (p: Player) => p.deaths ? `<span class="sk" data-deaths tit
 export const present = (f: Fight) => f.players.filter(p => p.damage + p.healing + p.det + p.curse + p.taken > 0);
 
 /** How the meter looks, as chosen in the settings window. All windows share this storage; the "look" event says that something changed. */
-export type Look = { theme: string; clear: number; percent: boolean; skulls: boolean; countdown: boolean };
-const USUAL: Look = { theme: "midnight", clear: 7, percent: true, skulls: true, countdown: true };
+/** `windows`: light or dark as Windows is, with a theme for each of the two. */
+export type Look = { theme: string; windows: boolean; light: string; dark: string; clear: number; percent: boolean; skulls: boolean; countdown: boolean };
+const USUAL: Look = { theme: "midnight", windows: false, light: "daylight", dark: "midnight", clear: 7, percent: true, skulls: true, countdown: true };
 export function look(): Look { try { return { ...USUAL, ...JSON.parse(localStorage.getItem("look") ?? "{}") }; } catch { return USUAL; } }
 export const setLook = (change: Partial<Look>) => localStorage.setItem("look", JSON.stringify({ ...look(), ...change }));
 /** The meter's normal width, that of the All tab, and how small and big it can be drawn. */
