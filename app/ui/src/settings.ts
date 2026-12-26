@@ -2,10 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { emit, listen } from "@tauri-apps/api/event";
 import { chosen, followWindows, THEMES, wear, windowsIsLight, type Theme } from "./theme";
+import type { View } from "./library";
 import { BIGGEST, classIcon, clock, esc, GEAR, look, setLook, SMALLEST } from "./common";
 
 type Game = { folder: string | null; character: string | null; class: string; last_line: number | null; log: string | null; log_size: number; split: boolean; split_mb: number; split_error: string | null };
-const SECTIONS = ["Game", "Look", "Meter", "Triggers", "Saved fights", "About"] as const;
+const SECTIONS = ["Game", "Look", "Meter", "Triggers", "Library", "Saved fights", "About"] as const;
 const box = document.getElementById("c")!;
 type Setup = { loud: number; size: number; arranging: boolean; late: { seconds: number; usual: number; tenth: number } | null };
 const tenths = (ms: number) => `${(Math.max(0, ms) / 1000).toFixed(1)} s`;
@@ -53,6 +54,13 @@ async function section() {
     return row("What to tell you", "Boss warnings, buffs of the others, your own", button("triggers", "Open")) + row("Place", "Of the big text and the timer bars", button("arrange", w.arranging ? "Done" : "Move it")) + row("Size", "Of the text and the bars", slider("words", Math.round(w.size * 100), 50, 200)) + row("Voice", w.loud ? "How loud" : "Off", slider("loud", w.loud, 0, 100))
       + row("Try it", w.late ? `Delay of the game's log: ${tenths(w.late.usual)}, sometimes ${tenths(w.late.tenth)}` : "Shows and says a sample", button("try", "Test"));
   }
+  if (at === "Library") {
+    const v = await invoke<View>("library", { list: false }), sw = (what: string, on: boolean) => `<button class="sw${on ? "" : " off"}" data-lib="${esc(what)}" role="switch" aria-checked="${on}"></button>`;
+    const libs = v.libs.map((l, i) => { const small = `${l.ours ? "Ours, we look at everything in it" : `<span class="warn wraps">Not checked by us.</span> ${esc(l.at)}`}. ${l.wrong ? `<span class="warn">${esc(l.wrong)}</span>` : `${l.count} trigger${l.count === 1 ? "" : "s"}`}`; return row(esc(l.name), small, `${i ? `<button class="tb" data-lib="up|${esc(l.at)}" title="If two have the same trigger, the upper one counts">▲</button>` : ""}${l.ours ? "" : `<button class="tb" data-lib="drop|${esc(l.at)}">Remove</button>`}${sw(`${l.on ? "off" : "on"}|${l.at}`, l.on)}`); }).join("");
+    return row("Use the library", v.on ? "Triggers from other players, on the Triggers page" : "Off: eq2cc never goes online", sw("use", v.on)) + (!v.on ? "" : libs + row("If its author changes one of yours", v.auto ? "It is changed, unless you wrote your own words" : "It asks first, on the Triggers page", `<span class="either">${[["ask", "Ask"], ["auto", "Just do it"]].map(([k, t]) => `<button class="tb${(k === "auto") === v.auto ? " on" : ""}" data-lib="${k}">${t}</button>`).join("")}</span>`)
+      + `<div class="addlib">${tried?.count !== undefined && !tried.wrong ? `<div><span class="grow"><b>${esc(tried.name)}</b>, ${tried.count} trigger${tried.count === 1 ? "" : "s"}${tried.by ? `, by ${esc(tried.by)}` : ""}</span><button class="tb" data-lib="no">Cancel</button><button class="tb on" data-lib="add|${esc(tried.at)}">Add it</button></div><div class="hint"><span class="warn">We do not check this one.</span> Triggers are only words and numbers and cannot start programs. But the words can be wrong or rude.</div>`
+        : `<div><input class="fld" data-field="address" maxlength="200" spellcheck="false" value="${esc(typed)}" placeholder="github.com/name/project"><button class="tb on" data-lib="try">Add a library</button></div><div class="hint">${tried?.wrong ? `<span class="warn">${esc(tried.wrong)}</span>` : "Your guild or a friend tells you the address."}</div>`}</div>`);
+  }
   if (at === "Saved fights") {
     const h = await invoke<{ folder: string; error: string | null }>("history", { show: "bosses", limit: 1 });
     return row("Folder", h.error ? `<span class="warn">Fights cannot be saved here. ${esc(h.error)}</span>` : esc(h.folder), button("fights", "Open"))
@@ -60,10 +68,22 @@ async function section() {
   }
   return row(`Version ${esc(version)}`, "", Date.now() < sure ? button("reset", "Sure? Click again", "red") : button("reset", "Reset all settings"))
     + row("Report a problem", report || "Saves a file to send. No names and no chat in it", button("report", "Save the file"))
-    + `<div class="legal">A fan-made program, not affiliated with or endorsed by Daybreak Game Company. EverQuest II is their trademark. It changes nothing in the game and sends nothing anywhere.</div>`;
+    + `<div class="legal">A fan-made program, not affiliated with or endorsed by Daybreak Game Company. EverQuest II is their trademark. It changes nothing in the game and sends nothing anywhere. It only goes online for the library of triggers, if you switch that on.</div>`;
 }
+/** Another library, before it is added. */
+type Tried = { at: string; name: string; by: string; count: number; zones: number; wrong: string }; let tried: Tried | null = null, typed = "", writing = false;
+async function library(what: string) {
+  const [k, a] = [what.split("|")[0], what.slice(what.indexOf("|") + 1)], v = await invoke<View>("library", { list: false });
+  if (k === "use") await invoke("library_set", { on: !v.on, auto: null, nick: null }); else if (k === "ask" || k === "auto") await invoke("library_set", { on: null, auto: k === "auto", nick: null });
+  else if (k === "try") tried = typed.trim() ? await invoke<Tried>("library_try", { address: typed }) : null; else if (k === "no") tried = null; else { await invoke("library_change", { at: a, what: k }); if (k === "add") { tried = null; typed = ""; } }
+  await draw();
+}
+box.addEventListener("focusin", e => { if ((e.target as HTMLElement).dataset.field) writing = true; });
+box.addEventListener("focusout", e => { const i = e.target as HTMLInputElement; if (!i.dataset.field) return; writing = false; typed = i.value; void invoke("typing", { on: false }); });
+box.addEventListener("keydown", e => { const i = e.target as HTMLInputElement; if (!i.dataset.field) return; if (e.key === "Enter") { i.blur(); void library("try"); } if (e.key === "Escape") i.blur(); });
 let turn = 0;
 async function draw() {
+  if (writing) return;
   const mine = ++turn, html = await section();
   if (mine !== turn || sliding) return;
   const nav = SECTIONS.map(s => `<button class="${s === at ? "on" : ""}" data-go="${s}">${s}</button>`).join("");
@@ -90,9 +110,10 @@ box.addEventListener("pointermove", e => { if (sliding) slide(e.clientX); });
 for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(t, () => { if (sliding) { sliding = null; const { words, loud, split } = set; delete set.words; delete set.loud; delete set.split; void (split !== undefined ? invoke("set_split", { on: null, mb: split }) : words === undefined && loud === undefined ? Promise.resolve() : invoke("set_warning", { size: words === undefined ? null : words / 100, loud: loud ?? null })).then(draw); } });
 
 box.addEventListener("mousedown", e => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b || e.button) return;
-  const d = b.dataset;
-  if (d.go) { at = d.go as typeof at; wrongFolder = false; sure = 0; report = ""; }
+  const i = (e.target as HTMLElement).closest<HTMLInputElement>("input[data-field]"); if (i) { void invoke("typing", { on: true }).then(() => i.focus()); return; }
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b || e.button) return; if (writing) { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }
+  const d = b.dataset; if (d.lib) { void library(d.lib); return; }
+  if (d.go) { at = d.go as typeof at; tried = null; wrongFolder = false; sure = 0; report = ""; }
   else if (d.switch) { const k = d.switch as "percent" | "skulls" | "countdown"; setLook({ [k]: !look()[k] }); void emit("look"); }
   else if (d.top) { void invoke("set_on_top", { always: d.top === "always" }).then(draw); return; }
   else if (d.wear) { setLook(wear(d.wear as Theme)); void emit("look"); }
@@ -116,6 +137,7 @@ box.addEventListener("mousedown", e => {
 });
 document.addEventListener("contextmenu", e => e.preventDefault());
 void listen("look", () => void draw());
+void listen("library", () => { if (at === "Library") void draw(); });
 void listen("changed", () => { if (at === "Game") void draw(); });
 void listen<boolean>("folder_chosen", e => { wrongFolder = !e.payload; void draw(); });
 setInterval(() => { if (at === "Game") void draw(); }, 5000);

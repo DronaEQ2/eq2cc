@@ -128,7 +128,7 @@ installed or run; that view comes from their docs. The app only reads a text fil
 - Group members come **from the log**, never from Census. Anyone who damages, heals, wards, cures or is hit counts, even with 0 damage.
 - A pet's damage goes to its owner. A pet with its own name is shown as a separate person (the author, 22 Dec; replaces the right-click idea).
 - After a fight ends, the overlay keeps showing it until the next one starts.
-- The meter never waits for the internet. It works fully offline.
+- The meter never waits for the internet. It works fully offline. The only thing that goes online is the library of triggers, off until it is switched on (`library.rs`, `web.rs`; "The library" in PART-2).
 - The class shown is the class **in that fight** (see `LOG-RULES.md`).
 
 ## Not in part 1

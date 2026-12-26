@@ -19,9 +19,11 @@ const TOGETHER: i64 = 120;
 
 /// One trigger from somebody else.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct Got { t: Trigger,
+pub struct Got { pub t: Trigger,
     /// The time it came with. Only used where the meter has not learned a better one.
-    #[serde(default)] secs: Option<(i64, i64)>,
+    #[serde(default)] pub secs: Option<(i64, i64)>,
+    /// It comes again and again in that time. Only the library asks.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub every: bool,
     /// In ACT's words: what it listens for, in which zone, and the name of its timer, which comes separately.
     #[serde(default)] pattern: String, #[serde(default)] zone: String, #[serde(default)] timer: Option<String> }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,7 +35,7 @@ struct Kept { group: bool, raid: bool, guild: bool, everywhere: bool, always: Ve
 impl Default for Kept { fn default() -> Self { Kept { group: true, raid: true, guild: true, everywhere: false, always: vec![], never: vec![], next: 1, items: vec![] } } }
 /// Triggers in our own words, for a file or for Discord.
 #[derive(Serialize, Deserialize)]
-struct Pack { eq2triggers: u8, triggers: Vec<Got> }
+struct Pack { eq2triggers: u8, triggers: Vec<Got>, /** For the library: who made them. */ #[serde(default, skip_serializing_if = "String::is_empty")] by: String }
 
 #[derive(Default)]
 pub struct Post { file: Option<PathBuf>, kept: Kept,
@@ -76,7 +78,7 @@ impl Post {
         self.put(who, how, at, vec![g]); true
     }
 }
-fn got(a: &Act) -> Option<Got> { let Act::Trigger { pattern, said, sound, zone, timer } = a else { return None }; Some(Got { t: share::trigger(pattern, said, *sound, timer.as_deref()).tidy(), secs: None, pattern: pattern.clone(), zone: zone.clone(), timer: timer.clone() }) }
+fn got(a: &Act) -> Option<Got> { let Act::Trigger { pattern, said, sound, zone, timer } = a else { return None }; Some(Got { t: share::trigger(pattern, said, *sound, timer.as_deref()).tidy(), secs: None, every: false, pattern: pattern.clone(), zone: zone.clone(), timer: timer.clone() }) }
 fn join(g: &mut Got, a: &Act) {
     let Act::Timer { secs, early, colour, note, .. } = a else { return }; let (range, note) = share::between(note); g.secs = Some(range.unwrap_or((*secs, *secs))); g.t.colour = *colour; g.t.note = note.into(); g.timer = None;
     if *early > 0 { (g.t.early, g.t.early_secs) = (true, *early); }
@@ -98,13 +100,13 @@ fn read(text: &str) -> Result<Vec<Got>, String> {
     if list.is_empty() { Err(none()) } else { Ok(list) }
 }
 /// Whatever somebody wrote into a file is made to fit. None: it makes no sense at all.
-fn safe(g: Got) -> Option<Got> {
+pub fn safe(g: Got) -> Option<Got> {
     let short = |s: &str| !s.is_empty() && s.chars().count() <= 200; let text = |s: &str| !s.is_empty() && s.len() <= 1000;
     let fine = match &g.t.when { When::Cue { cue: Cue::Message { text: x } } => text(x), When::Cue { cue: Cue::Says { who, text: x } } => short(who) && text(x), When::Cue { cue: Cue::Hit { from, name } } => short(from) && short(name), When::Chat { text: x, .. } | When::Line { text: x, .. } | When::Hand { text: x } => text(x), When::Ability { name, by } => short(name) && by.len() <= 60, When::Save { spell } => spell.len() <= 200, When::Buff { spell } => short(spell), When::Shield { .. } => false }
         && match &g.t.place { Place::General => true, Place::Class { class } => class.len() <= 20, Place::Zone { zone } => short(zone), Place::Boss { boss, zones } => short(boss) && (1..=8).contains(&zones.len()) && zones.iter().all(|z| short(z)) };
     let sound = if ["Ding", "Chimes", "Chord", "Notify", "Alarm"].contains(&g.t.sound.as_str()) { g.t.sound.clone() } else { String::new() };
     let span = |s: Option<(i64, i64)>| s.filter(|(a, b)| 1 <= *a && a <= b && *b <= 3600);
-    fine.then(|| Got { secs: span(g.secs), pattern: String::new(), zone: String::new(), timer: None, t: Trigger { id: 0, on: true, sound, secs: span(g.t.secs), from: String::new(), learned: None, ..g.t }.tidy() })
+    fine.then(|| Got { secs: span(g.secs), every: g.every, pattern: String::new(), zone: String::new(), timer: None, t: Trigger { id: 0, on: true, sound, secs: span(g.t.secs), from: String::new(), learned: None, ..g.t }.tidy() })
 }
 
 /// What a trigger is for others: without names of people, and with the time this meter has learned.
@@ -112,14 +114,14 @@ fn safe(g: Got) -> Option<Got> {
 fn give(t: &Trigger, timing: &Timing, secs: Option<(i64, i64)>) -> Got {
     let mut t = Trigger { id: 0, on: true, from: String::new(), learned: None, ..t.clone() }; let mut secs = secs; if matches!(t.whom, Whom::One(_)) { t.whom = Whom::Anybody; } if let When::Ability { by, .. } = &mut t.when { if by != "me" { by.clear(); } }
     if let (When::Cue { cue }, Timing::Told { by, lo, hi }) = (&mut t.when, timing) { *cue = by.clone(); secs = t.secs.or(Some((*lo, *hi)).filter(|s| s.1 > 1)); }
-    Got { t, secs, pattern: String::new(), zone: String::new(), timer: None }
+    Got { every: matches!(timing, Timing::Every { .. }), t, secs, pattern: String::new(), zone: String::new(), timer: None }
 }
-fn mine(app: &AppHandle, ids: &[u64]) -> Vec<Got> {
+pub fn mine(app: &AppHandle, ids: &[u64]) -> Vec<Got> {
     let spells = triggers::spells(app); let book = Book::new(&spells); let list: Vec<Trigger> = { let s = app.state::<warn::Shared>(); let w = s.lock().unwrap(); w.list().iter().filter(|t| ids.contains(&t.id)).cloned().collect() };
     triggers::store(app, |s| list.iter().map(|t| { let a = Facts::of(s, &triggers::home(t), &[t], &spells).arm(t, &book, &spells); give(t, &a.timing, triggers::span(&a)) }).collect())
 }
-fn pack(list: Vec<Got>) -> String { serde_json::to_string_pretty(&Pack { eq2triggers: 1, triggers: list }).unwrap_or_default() }
-fn squeezed(list: Vec<Got>) -> String { let mut e = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::best()); let _ = e.write_all(serde_json::to_string(&Pack { eq2triggers: 1, triggers: list }).unwrap_or_default().as_bytes()); format!("{MARK}{}", STANDARD.encode(e.finish().unwrap_or_default())) }
+fn pack(list: Vec<Got>) -> String { serde_json::to_string_pretty(&Pack { eq2triggers: 1, triggers: list, by: String::new() }).unwrap_or_default() }
+pub fn squeezed(list: Vec<Got>, by: &str) -> String { let mut e = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::best()); let _ = e.write_all(serde_json::to_string(&Pack { eq2triggers: 1, triggers: list, by: by.into() }).unwrap_or_default().as_bytes()); format!("{MARK}{}", STANDARD.encode(e.finish().unwrap_or_default())) }
 
 /// `chat`: the lines for the game, or why there are none. `text`: for Discord.
 #[derive(Serialize)]
@@ -127,7 +129,7 @@ pub struct Out { chat: Vec<String>, problem: String, text: String }
 #[tauri::command]
 pub async fn share_page(app: AppHandle, ids: Vec<u64>) -> Out {
     let list = mine(&app, &ids); let (chat, problem) = match &list[..] { [one] => share::write(&one.t, one.t.secs.or(one.secs)).map_or_else(|e| (vec![], e.to_string()), |l| (l, String::new())), _ => (vec![], String::new()) };
-    Out { chat, problem, text: squeezed(list) }
+    Out { chat, problem, text: squeezed(list, "") }
 }
 #[tauri::command]
 pub fn share_file(app: AppHandle, ids: Vec<u64>, name: String) {
@@ -272,7 +274,7 @@ mod tests {
     }
     #[test] fn a_text_for_discord_and_a_file_come_back() {
         let t = Trigger { whom: Whom::One("Bob".into()), id: 7, on: false, from: "Bob".into(), ..duck() }; let g = give(&t, &Timing::Unknown, Some((13, 18))); assert!(!serde_json::to_string(&g).unwrap().contains("Bob"));
-        let text = squeezed(vec![g.clone(), g.clone()]); for x in [text.clone(), format!("here: {text}\n"), pack(vec![g.clone(), g.clone()])] { let l = read(&x).unwrap(); assert_eq!(l.len(), 2); assert_eq!((l[0].t.id, l[0].t.on, l[0].secs, l[0].t.words.as_str()), (0, true, Some((13, 18)), "Duck")); }
+        let text = squeezed(vec![g.clone(), g.clone()], ""); for x in [text.clone(), format!("here: {text}\n"), pack(vec![g.clone(), g.clone()])] { let l = read(&x).unwrap(); assert_eq!(l.len(), 2); assert_eq!((l[0].t.id, l[0].t.on, l[0].secs, l[0].t.words.as_str()), (0, true, Some((13, 18)), "Duck")); }
         for bad in ["", "hello", "{}", "{\"eq2triggers\":1,\"triggers\":[]}", "EQ2TRIGGERS1:", "EQ2TRIGGERS1:abcd", &text[..text.len() / 2]] { assert!(read(bad).is_err(), "{bad}"); }
         // What was put into a file by hand cannot name a file or run for days.
         let mut g = g; g.t.sound = "C:\\x.wav".into(); g.secs = Some((5, 99999)); g.t.colour = 200; let l = read(&pack(vec![g])).unwrap(); assert_eq!((l[0].t.sound.as_str(), l[0].secs, l[0].t.colour), ("", None, 4));

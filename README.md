@@ -80,7 +80,7 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 
 ![A wipe](docs/pictures/wipe.png)
 
-**Triggers and timers.** The list has two tabs. **My triggers** holds what you have: for every boss, for a class, or for one zone and boss. **Learned** holds what the app found in your own fights: what bosses announce and do, and the buffs of each class. Nothing there does anything until you switch it on, and then it is in My triggers.
+**Triggers and timers.** The list has three tabs. **My triggers** holds what you have: for every boss, for a class, or for one zone and boss. **Learned** holds what the app found in your own fights: what bosses announce and do, and the buffs of each class. Nothing there does anything until you switch it on, and then it is in My triggers.
 
 ![Triggers](docs/pictures/triggers.png)
 
@@ -90,12 +90,14 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 
 ![Buffs by class](docs/pictures/classes.png)
 
+**The library.** The third tab holds triggers that other players made. Pick a zone or a class, tick what you want and press Add: it is copied to your own, where you can change it. What you have already is marked and never overwritten. With **Send in yours** you give your own to everybody. The library is off until you switch it on. It is a list on GitHub, and somebody looks at everything before it goes in. Your guild can have a library of its own: add its address in Settings, Library. Those are not checked by us.
+
 **Share them.** Send one trigger to friends in the chat, or give them a file with all of yours. Triggers made for ACT can be read too. Making triggers for ACT is not supported.
 
 ## What it does not do
 
 - It changes nothing in the game. In the game's folder it touches only the log, and only if you switch on **Split the log**: a log that has grown too big is then renamed. Nothing is deleted.
-- It sends nothing anywhere.
+- It sends nothing anywhere. It goes online only for the library of triggers, if you switch that on, and then it only downloads a list from GitHub. If you send in a trigger, your own browser opens and you see everything that goes along.
 - It keeps nothing outside its own folder.
 
 To remove it, delete its folder.

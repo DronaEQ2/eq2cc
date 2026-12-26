@@ -3,8 +3,9 @@ import "./theme";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { edges } from "./edges";
+import * as library from "./library";
 import { CLASSES, colour, esc } from "./common";
-import { BELL, SPARK, barHtml, cry, drawn, shield, type Pic } from "./pictures";
+import { BELL, SHELF, SPARK, barHtml, cry, drawn, shield, type Pic } from "./pictures";
 import { change, type Cue, fresh, leftover, long, named, plain, rows, someone, span, usual, when, type Item, type Page, type Place, type Play, type Row, type Trigger, type When, type Whom } from "./warnings";
 
 type Line = Trigger & { lo: number | null; hi: number | null; here: boolean };
@@ -16,7 +17,7 @@ type Spell = { spell: string; class: string; works: number; saves: number; calls
 type Shield = { boss: string; cue: Cue | null; end: Cue | null; times: number; of: number; fights: number; usual: number; lo: number; hi: number; exact: boolean; through: number; key: string };
 type Classes = { playing: boolean; met: Record<string, number>; group: [string, string][]; me: string; spells: Spell[] };
 /** What is at the right. A draft is a trigger that is not kept yet. */
-type At = { k: "trigger"; t: Trigger; draft?: "new" | "learned" } | { k: "boss"; boss: string; zone: string } | { k: "general" } | { k: "class"; cls: string | null } | { k: "share"; t: Trigger | null; boss: string; zone: string; much: Much; back: At } | { k: "inbox" } | { k: "nothing" };
+type At = { k: "trigger"; t: Trigger; draft?: "new" | "learned" } | { k: "boss"; boss: string; zone: string } | { k: "general" } | { k: "class"; cls: string | null } | { k: "share"; t: Trigger | null; boss: string; zone: string; much: Much; back: At } | { k: "inbox" } | { k: "nothing" } | { k: "lib"; of: string } | { k: "send"; of: string };
 /** How much of it goes along. */
 type Much = "one" | "boss" | "zone" | "part";
 type Seen = { t: Trigger; lo: number | null; hi: number | null; problem: string | null; missing: boolean; have: Trigger | null; have_lo: number | null; have_hi: number | null; pic: Pic | null };
@@ -27,12 +28,12 @@ const frame = document.getElementById("w")!, box = document.getElementById("c")!
 let board: Board | null = null, at: At = { k: "nothing" }, page: Page | null = null, spells: Classes | null = null;
 /** What was opened or closed by hand. Without that, the zone you are in is open. The headings are remembered, the zones only until you go to another one. */
 const folds = new Map<string, boolean>(JSON.parse(localStorage.getItem("triggerFolds") ?? "[]") as [string, boolean][]);
-/** "mine": what the player has. "learned": what the app found. They looked alike in one list, and nobody could tell which was which. */
-type Tab = "mine" | "learned"; let tab: Tab = localStorage.getItem("triggerTab") === "learned" ? "learned" : "mine"; const was: Partial<Record<Tab, At>> = {};
-const begin = (): At => tab === "mine" ? { k: "nothing" } : { k: "general" };
+/** "mine": what the player has. "learned": what the app found. They looked alike in one list, and nobody could tell which was which. "library": what others made. */
+const TABS = ["mine", "learned", "library"] as const; type Tab = typeof TABS[number]; let tab: Tab = TABS.find(t => t === localStorage.getItem("triggerTab")) ?? "mine"; const was: Partial<Record<Tab, At>> = {};
+const begin = (): At => tab === "mine" ? { k: "nothing" } : tab === "library" ? { k: "lib", of: library.first(around1()) } : { k: "general" };
 /** Which kinds of zones are wanted: none is all of them. */
 const picked = new Set<string>(JSON.parse(localStorage.getItem("triggerKinds") ?? "[]") as string[]);
-const remember = () => { localStorage.setItem("triggerFolds", JSON.stringify([...folds].filter(f => !/^(on:|(m:)?(z:|f:))/.test(f[0])))); localStorage.setItem("triggerKinds", JSON.stringify([...picked])); localStorage.setItem("triggerTab", tab); };
+const remember = () => { localStorage.setItem("triggerFolds", JSON.stringify([...folds].filter(f => !/^(on:|(m:|l:)?(z:|f:))/.test(f[0])))); localStorage.setItem("triggerKinds", JSON.stringify([...picked])); localStorage.setItem("triggerTab", tab); };
 /** Whether somebody else is in the group. */
 const mates = (x: { playing: boolean; group: [string, string][]; me: string }) => x.playing && x.group.some(g => g[0] !== x.me);
 let copied = "", inside = 0, naming = "", notice = "";
@@ -57,7 +58,7 @@ const isAt = (t: Trigger) => at.k === "trigger" && at.t.id === t.id && t.id > 0;
 const label = (t: Trigger) => t.when.kind === "shield" ? "Shielded" : t.words;
 const leaf = (t: Line, top = false) => `<button class="tg${isAt(t) ? " sel" : ""}${top ? " top" : ""}${t.on && board!.all ? "" : " idle"}" data-trigger="${t.id}">${dot(t.on)}<span>${esc(label(t))}</span><em>${t.whom.who === "tank" ? "on the tank" : t.whom.who === "me" ? "on me" : ""} ${time(t)}</em></button>`;
 /** Each tab has folds of its own. */
-const own = () => tab === "mine" ? "m:" : "";
+const own = () => tab === "mine" ? "m:" : tab === "library" ? "l:" : "";
 const isOpen = (key: string, usual: boolean) => search !== "" || (folds.get(own() + key) ?? usual);
 /** What a click on it needs: which one, and what it is now. */
 const folding = (key: string, open: boolean) => `data-fold="${esc(own() + key)}" data-open="${open ? 1 : ""}"`;
@@ -75,6 +76,12 @@ const bar = (c: string) => `<span class="cl" style="background:${colour(c)}"></s
 /** Leads to what is learned about it. */
 const bossRow = (boss: string, zone: string, sel: boolean, note: string) => `<button class="bo${sel ? " sel" : ""}" data-boss="${esc(boss)}" data-in="${esc(zone)}" title="What ${esc(boss)} did in your fights">${esc(boss)}<em>${note}</em></button>`;
 const classRow = (c: string, sel: boolean, note: string) => `<button class="bo${sel ? " sel" : ""}" data-class="${esc(c)}" title="What is known of this class">${bar(c)}<em>${note}</em></button>`;
+/** The buttons Solo, Heroic and so on above a list of zones, and which of them that leaves. */
+function kindBar(zones: string[]) {
+  const kinds = [...new Set(zones.map(version))].sort((x, y) => place(x) - place(y) || x.localeCompare(y)), pressed = kinds.filter(k => picked.has(k)), wanted = (k: string) => !pressed.length || pressed.includes(k);
+  const buttons = kinds.length > 1 ? `<div class="kds">${[["*", "All", zones.length] as const, ...kinds.map(k => [k, kindName(k), zones.filter(z => version(z) === k).length] as const)].map(([k, n, c]) => `<button class="chip${(k === "*" ? !pressed.length : pressed.includes(k)) ? " yes" : ""}" data-kinds="${esc(k)}"${k ? "" : ` title="Zones without Solo, Heroic or the like behind their name: overland, cities and others"`}>${esc(n)} <small>${c}</small></button>`).join("")}</div>` : "";
+  return { kinds, pressed, wanted, buttons };
+}
 /** The versions of one zone stand together, the zone that was played last comes first. */
 function sorted(zones: Area[]) { const base = (z: Area) => z.zone.replace(/\s*\[.*/, ""), order = [...new Set(zones.map(base))]; return [...zones].sort((x, y) => order.indexOf(base(x)) - order.indexOf(base(y)) || place(version(x.zone)) - place(version(y.zone))); }
 
@@ -112,18 +119,21 @@ function learnedList(b: Board) {
   const row = (c: string) => classRow(c, at.k === "class" && at.cls === c || from?.place.in === "class" && from.place.class === c, `${c === b.class ? "you, " : near.includes(c) ? "in your group, " : ""}${b.classes[c] ?? "nothing"}`), whole = (cls: string, name: string, n: string) => search ? "" : `<button class="zn${at.k === "class" && (at.cls ?? "") === cls ? " sel" : ""}" data-class="${cls}">${name}<em>${n}</em></button>`;
   html += head("class", "Buffs by class", of(Object.values(b.classes).reduce((x, y) => x + y, 0)), !top, (together ? whole("", "In your group now", String(group.length)) : "") + whole("*", "All classes", "") + classes.slice(0, some).map(row).join("") + (classes.length > some ? `<button class="bo lkk" data-fold="moreclasses" data-open="">${classes.length - some} more ${classes.length - some === 1 ? "class" : "classes"}</button>` : ""));
 
-  const zones = sorted(known.filter(z => z !== top)), kinds = [...new Set(zones.map(z => version(z.zone)))].sort((x, y) => place(x) - place(y) || x.localeCompare(y)), pressed = kinds.filter(k => picked.has(k)), wanted = (k: string) => !pressed.length || pressed.includes(k);
-  const buttons = kinds.length > 1 ? `<div class="kds">${[["*", "All", zones.length] as const, ...kinds.map(k => [k, kindName(k), zones.filter(z => version(z.zone) === k).length] as const)].map(([k, n, c]) => `<button class="chip${(k === "*" ? !pressed.length : pressed.includes(k)) ? " yes" : ""}" data-kinds="${esc(k)}"${k ? "" : ` title="Zones without Solo, Heroic or the like behind their name: overland, cities and others"`}>${esc(n)} <small>${c}</small></button>`).join("")}</div>` : "";
+  const zones = sorted(known.filter(z => z !== top)), { kinds, pressed, wanted, buttons } = kindBar(zones.map(z => z.zone));
   const shown = zones.filter(z => wanted(version(z.zone))).map(z => zone(z, pressed.length !== 1)).join("");
   // What a button hides is still told, or a zone that is searched for would seem to be gone.
   const hidden = !search ? "" : kinds.filter(k => !wanted(k)).map(k => { const n = zones.filter(z => version(z.zone) === k && zone(z, false)).length; return n ? `<button class="zn also" data-kinds="${esc(k)}">Also in ${esc(kindName(k))}<em>${n} found</em></button>` : ""; }).join("");
   return html + head("zones", "Bosses by zone", zones.length ? `${zones.length} ${zones.length === 1 ? "zone" : "zones"}` : "", true, shown + hidden ? buttons + shown + hidden : search ? "" : `<div class="msg mut">${b.busy ? "Reading your old logs…" : "Zones and bosses appear here with your fights."}</div>`);
 }
-/** The list of the tab that is open. A search tells when the other one has something too. */
+/** For the library: where the player is, what they play and with whom. */
+const around1 = (): library.Here => { const b = board, here = b?.zones.find(z => z.here && (z.bosses.length || version(z.zone))); return { zone: here?.zone ?? "", class: b?.class ?? "", group: b && mates(b) ? b.group.map(g => g[1]).filter(Boolean) : [], list: b?.list ?? [] }; };
+const tools: library.Tools = { search: () => search, has: (...s) => has(...s), head: (...a) => head(...a), isOpen: (k, u) => isOpen(k, u), bar: c => bar(c), zoneName, short, version, upper, sorted: z => sorted(z.map(zone => ({ zone, here: false, bosses: [] }))).map(x => x.zone).sort((x, y) => short(x).localeCompare(short(y)) || place(version(x)) - place(version(y))), kinds: z => { const k = kindBar(z); return { buttons: k.buttons, wanted: x => k.wanted(version(x)) }; }, does: (t, lo, hi) => does(t, lo, hi), draw: () => draw(), go: (of, send) => go(send ? { k: "send", of } : { k: "lib", of }) };
+const listOf = (t: Tab, b: Board) => t === "mine" ? mine(b) : t === "learned" ? learnedList(b) : library.tree(around1(), at.k === "lib" ? at.of : "", tools);
+/** The list of the tab that is open. A search tells when the others have something too. */
 function tree(b: Board) {
-  const html = tab === "mine" ? mine(b) : learnedList(b); if (!search) return html;
-  const other: Tab = tab === "mine" ? "learned" : "mine"; tab = other; const also = other === "mine" ? mine(b) : learnedList(b); tab = other === "mine" ? "learned" : "mine";
-  return (html || `<div class="msg mut">Nothing with these words${also ? " here" : ""}.</div>`) + (also ? `<button class="zn also" data-tab="${other}">Also in ${other === "mine" ? "My triggers" : "Learned"}<em>›</em></button>` : "");
+  const html = listOf(tab, b); if (!search) return html;
+  const now = tab, also = TABS.filter(t => { if (t === now) return false; tab = t; const l = listOf(t, b); tab = now; return !!l; });
+  return (html || `<div class="msg mut">Nothing with these words${also.length ? " here" : ""}.</div>`) + also.map(t => `<button class="zn also" data-tab="${t}">Also in ${{ mine: "My triggers", learned: "Learned", library: "Library" }[t]}<em>›</em></button>`).join("");
 }
 
 // ---- One trigger ----
@@ -223,8 +233,8 @@ const pickLines = (t: Trigger) => { lately = null; void invoke<string[]>("last_l
 // ---- The lists ----
 const chips = (now: string, l: [string, string][]) => `<span class="chips2">${l.map(([v, t]) => chip("view", v, t, v === now)).join("")}</span>`;
 /** What stands at the right before anything is clicked. */
-const homePage = (b: Board) => `<div class="ttl"><span>My triggers</span></div><div class="saying">${b.list.some(t => t.on) ? "Click one at the left to change it, test it or share it. More of them:" : "Nothing is on yet. Three ways to begin:"}</div>
-  <div class="cards"><button data-tab="learned">Learned<small>What bosses and other players did in your fights. Switch on what you want to know next time.</small></button><button data-do="new">+ New<small>Your own, for anything the app does not find by itself.</small></button><button data-inbox>From others<small>Open a file, or see what somebody sent you.</small></button></div>`;
+const homePage = (b: Board) => `<div class="ttl"><span>My triggers</span></div><div class="saying">${b.list.some(t => t.on) ? "Click one at the left to change it, test it or share it. More of them:" : "Nothing is on yet. Four ways to begin:"}</div>
+  <div class="cards"><button data-tab="learned">Learned<small>What bosses and other players did in your fights. Switch on what you want to know next time.</small></button><button data-do="new">+ New<small>Your own, for anything the app does not find by itself.</small></button><button data-tab="library">Library<small>Made by other players, to pick from.</small></button><button data-inbox>From others<small>Open a file, or see what somebody sent you.</small></button></div>`;
 /** From one trigger to everything that is known about the same boss or class. */
 const around = (t: Trigger) => { const p = t.place; return p.in === "boss" ? `<button class="lk" data-boss="${esc(p.boss)}" data-in="${esc(p.zones[0])}">Everything ${esc(p.boss)} does ›</button>` : p.in === "general" && t.when.kind === "cue" ? `<button class="lk" data-general>Everything many bosses do ›</button>` : p.in === "class" && p.class ? `<button class="lk" data-class="${esc(p.class)}">Every buff of the ${esc(p.class)} ›</button>` : ""; };
 async function bossPage(p: Page) {
@@ -303,7 +313,7 @@ let got: Inbox | null = null;
 let turn = 0;
 async function draw() {
   if (writing) return; const mine = ++turn;
-  const b = await invoke<Board>("board", { open: [...folds].filter(f => f[1] && f[0].startsWith("z:")).map(f => f[0].slice(2)) }); if (mine !== turn) return; const had = board && mates(board); board = b;
+  const b = await invoke<Board>("board", { open: [...folds].filter(f => f[1] && f[0].startsWith("z:")).map(f => f[0].slice(2)) }); if (mine !== turn) return; const had = board && mates(board); board = b; await library.load(); if (mine !== turn) return;
   // It may have been changed in another window, or deleted.
   if (at.k === "trigger" && at.t.id && !writing) { const id = at.t.id, t = b.list.find(x => x.id === id); if (t) { const { lo: _, hi: __, here: ___, ...own } = t; at = { ...at, t: own }; } else at = begin(); }
   // Without a group the page of one's group would be empty. Pressing "My group" still says why.
@@ -314,13 +324,16 @@ async function draw() {
   else if (at.k === "class") { spells = await invoke<Classes>("class_page"); right = await classPage(spells, at.cls); }
   else if (at.k === "trigger") { if (at.t.when.kind === "save" && !spells) spells = await invoke<Classes>("class_page"); right = await form(at.t, at.draft); }
   else if (at.k === "share") right = await sharePage(at);
+  else if (at.k === "lib") { if (at.of === "home" && !search) { const to = library.first(around1()); if (to !== "home" && (box.dataset.at !== where() || library.arrived())) at = { k: "lib", of: to }; } right = await library.page(at.of, around1(), tools); }
+  else if (at.k === "send") right = await library.sendPage(at.of, around1(), tools);
   else if (at.k === "inbox") { got = await invoke<Inbox>("inbox"); if (got.notice) notice = got.notice; right = await inboxPage(got); }
   else right = homePage(b);
   if (!b.on && (at.k === "nothing" || at.k === "class" || at.k === "general")) right = `<div class="way hint">Nothing is on yet. The zip of eq2cc has some triggers to begin with, in the folder <b>starter_triggers</b>. <button class="lk" data-do="starter">Choose the file</button></div>${right}`;
   if (mine !== turn || writing) return;
   const scroll = [box.querySelector(".tree .scroll")?.scrollTop ?? 0, box.querySelector(".pane")?.scrollTop ?? 0], same = box.dataset.at === where();
+  const fresh1 = library.news(around1());
   box.innerHTML = `<div class="hd"><span class="gear bl">${BELL(b.all && b.on > 0)}</span><span>Triggers</span><span class="t">${b.on ? `${b.on} on${b.playing ? `, ${b.here === b.on ? "all" : b.here} of them ${b.here === 1 && b.on !== 1 ? "works" : "work"} here` : ""}` : "nothing is on yet"}</span>${b.waiting && at.k !== "inbox" ? `<button class="lk you" data-inbox>${b.waiting} from others wait${b.waiting === 1 ? "s" : ""} for you</button>` : ""}<div class="grab" data-tauri-drag-region></div><button class="tb" data-do="arrange" title="Move the big text and the timer bars">Place on screen</button><span class="t">All on</span><button class="sw${b.all ? "" : " off"}" data-do="all" role="switch" aria-checked="${b.all}"></button><button class="x" data-do="close" title="Close">✕</button></div>
-    <div class="main"><div class="tree"><div class="tabs2"><button class="${tab === "mine" ? "yes" : ""}" data-tab="mine"><b>My triggers</b><small>${b.on} on</small></button><button class="${tab === "mine" ? "" : "yes"}" data-tab="learned">${SPARK}<b>Learned</b><small>from your fights</small></button></div><div class="top2"><input class="fld wide" data-field="search" maxlength="40" spellcheck="false" value="${esc(search)}" placeholder="Search">${tab === "mine" ? `<button class="tb on" data-do="new">+ New</button>` : ""}</div><div class="scroll">${tree(b)}</div></div><div class="pane">${right}</div></div>`;
+    <div class="main"><div class="tree"><div class="tabs2"><button class="${tab === "mine" ? "yes" : ""}" data-tab="mine"><b>My triggers</b></button><button class="${tab === "learned" ? "yes" : ""}" data-tab="learned" title="What bosses and other players did in your fights">${SPARK}<b>Learned</b></button><button class="${tab === "library" ? "yes" : ""}" data-tab="library" title="Made by other players, to pick from">${SHELF}<b>Library</b>${fresh1 ? `<small>${fresh1} new</small>` : ""}</button></div><div class="top2"><input class="fld wide" data-field="search" maxlength="40" spellcheck="false" value="${esc(search)}" placeholder="Search">${tab === "mine" ? `<button class="tb on" data-do="new">+ New</button>` : ""}</div><div class="scroll">${tree(b)}</div>${tab === "library" ? library.foot() : ""}</div><div class="pane${at.k === "lib" || at.k === "send" ? " lib" : ""}">${right}</div></div>`;
   box.dataset.at = where(); box.querySelector(".tree .scroll")!.scrollTop = box.dataset.tab === tab ? scroll[0] : 0; box.dataset.tab = tab; if (same) box.querySelector(".pane")!.scrollTop = scroll[1]; shrink();
   // A list near the bottom opens upwards.
   const m = box.querySelector(".menu"), p = box.querySelector(".pane")!.getBoundingClientRect(); if (m && m.getBoundingClientRect().bottom > p.bottom) m.classList.add("up");
@@ -336,15 +349,15 @@ async function put(by: Partial<Trigger>) {
   if (at.draft !== "new") { t.id = await invoke<number>("set_trigger", { trigger: t }); at = { k: "trigger", t }; } await draw();
 }
 /** To the other list, and back to what was at the right there. */
-const turnTo = (to: Tab) => { if (to === tab) return; was[tab] = at; tab = to; remember(); };
-const go = (to: At) => { if (to.k === "general" || to.k === "boss" || to.k === "class") turnTo("learned"); if (to.k === "inbox" || to.k === "trigger" && to.draft === "new") turnTo("mine"); if (to.k !== "inbox") notice = ""; at = to; menu = ""; copied = ""; naming = ""; picking = false; sure = 0; if (to.k !== "trigger") { found = null; foundFor = ""; } void draw(); };
+const turnTo = (to: Tab) => { if (to === tab) return; if (to === "library") library.look(false); was[tab] = at; tab = to; remember(); };
+const go = (to: At) => { if (at.k === "lib") { library.left(at.of); library.reset(); } if (to.k === "lib" || to.k === "send") turnTo("library"); if (to.k === "general" || to.k === "boss" || to.k === "class") turnTo("learned"); if (to.k === "inbox" || to.k === "trigger" && (to.draft === "new" || tab === "library" && !to.draft)) turnTo("mine"); if (to.k !== "inbox") notice = ""; at = to; menu = ""; copied = ""; naming = ""; picking = false; sure = 0; if (to.k !== "trigger") { found = null; foundFor = ""; } void draw(); };
 const newOne = () => { found = null; foundFor = ""; more = false; const p: Place = at.k === "boss" ? { in: "boss", boss: at.boss, zones: [at.zone] } : at.k === "class" && at.cls && at.cls !== "*" ? { in: "class", class: at.cls } : { in: "general" }; go({ k: "trigger", draft: "new", t: fresh({ kind: "chat", text: "", regex: false }, p, "", { timer: true, colour: 2 }) }); };
 function kindOf(k: string, t: Trigger): When { const text = words(t); return k === "ability" ? { kind: k, name: text, by: "" } : k === "hand" ? { kind: k, text } : k === "save" ? { kind: k, spell: "" } : { kind: k as "chat" | "line", text, regex: false }; }
 
 /** Somebody wrote in a field and left it. */
 async function wrote(what: string, v: string) {
   if (what.startsWith("name:")) { naming = ""; if (v.trim()) await invoke("person", { list: what.slice(5), name: v, on: true }); return draw(); }
-  if (what === "search") { search = v.trim(); return draw(); } if (at.k !== "trigger") return draw(); const t = at.t, w = t.when; v = v.trim();
+  if (what === "search") { search = v.trim(); return draw(); } if (what === "nick") { await invoke("library_set", { on: null, auto: null, nick: v }); return draw(); } if (at.k !== "trigger") return draw(); const t = at.t, w = t.when; v = v.trim();
   if (what === "words" || what === "voice" || what === "note" || what === "early_words") return put({ [what]: v });
   if (what === "secs") return put({ secs: seconds(v) ?? undefined, timer: seconds(v) ? true : t.timer });
   if (what === "early_secs") return put({ early_secs: Math.min(60, Math.max(1, parseInt(v) || 3)) });
@@ -359,6 +372,7 @@ async function press(b: HTMLElement) {
   if (d.kinds !== undefined) { if (d.kinds === "*") picked.clear(); else if (!picked.delete(d.kinds)) picked.add(d.kinds); remember(); return draw(); }
   if (d.tab) { const to = d.tab as Tab; if (to === tab) return; turnTo(to); return go(was[to] ?? begin()); }
   if (d.inbox !== undefined) return go({ k: "inbox" });
+  if (await library.press(d, at.k === "lib" || at.k === "send" ? at.of : "", tools)) return;
   if (d.much && at.k === "share") { copied = ""; at = { ...at, much: d.much as Much }; return draw(); }
   if (d.copy) { await invoke("copy", { text: ready[d.copy as "chat" | "text"] }); copied = d.copy; setTimeout(() => { copied = ""; void draw(); }, 2500); return draw(); }
   if (d.answer) { await invoke("answer", { id: Number(d.item2), what: d.answer, only: d.only === undefined ? null : Number(d.only) }); return draw(); }
@@ -419,7 +433,7 @@ frame.addEventListener("input", e => {
 });
 frame.addEventListener("mousedown", e => {
   if (e.button) return; const el = e.target as HTMLElement, i = el.closest<HTMLInputElement>("input[data-field]"); if (i) { menu = ""; void invoke("typing", { on: true }).then(() => i.focus()); return; }
-  const b = el.closest<HTMLElement>("[data-fold], button, [data-item], [data-spell]"); if (!b) { if (menu) { menu = ""; void draw(); } return; }
+  const b = el.closest<HTMLElement>("[data-fold], button, [data-item], [data-spell], [data-way], [data-row]"); if (!b) { if (menu) { menu = ""; void draw(); } return; }
   // What is being written is kept first, or the click would throw it away.
   if (writing) { const a = document.activeElement as HTMLInputElement | null; e.preventDefault(); a?.blur(); setTimeout(() => void press(b), 60); } else void press(b);
 });
@@ -435,8 +449,8 @@ async function jump() {
   if (k === "b:") { const [boss, zone, n] = rest.split("|"); folds.set(`z:${zone}`, true); if (n === undefined) return go({ k: "boss", boss, zone }); page = await invoke<Page>("boss_page", { boss, zone }); const x: Item | undefined = page.items[Number(n)]; if (x) { const t = usual(x, page); turnTo("learned"); return go({ k: "trigger", t, draft: t.id ? undefined : "learned" }); } }
   return draw();
 }
-void listen("go", () => void jump()); void listen("look", () => void draw()); void listen("triggers", () => void draw()); void listen("saved", () => void draw());
+void listen("go", () => void jump()); void listen("look", () => void draw()); for (const e of ["triggers", "saved", "library"]) void listen(e, () => { library.spoil(); void draw(); });
 void listen("waiting", () => void draw());
 // Another zone: that one opens by itself, and the others fold.
-void listen("place", () => { for (const k of [...folds.keys()]) if (/^(m:)?z:/.test(k)) folds.delete(k); void draw(); });
-void jump();
+void listen("place", () => { for (const k of [...folds.keys()]) if (/^(m:|l:)?z:/.test(k)) folds.delete(k); void draw(); });
+library.look(false); void jump();

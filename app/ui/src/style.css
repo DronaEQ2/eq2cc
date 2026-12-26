@@ -516,6 +516,57 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 /* On the colour of a chosen tab the yellow, or in the light theme the brown, cannot be read. */
 .tb.on .warn { color: inherit }
 
+/* The Library tab */
+.lfoot { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-top: 1px solid var(--line); flex: none; font-size: .88em; color: var(--mut) }
+.lfoot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pane.lib { padding-bottom: 0 }
+.lrows { margin: 0 -26px }
+.lrow { padding: 8px 26px }
+.lrow.open, .lmore { background: rgb(var(--lit) / .045) }
+.bn { padding: 13px 26px 6px; font-weight: 700; font-size: 1.05em }
+.bn em { font-style: normal; font-weight: 400; color: var(--mut); font-size: .86em; margin-left: 10px }
+.tick { width: 22px; height: 22px; padding: 0; border-radius: 6px; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: transparent; box-shadow: inset 0 0 0 2px var(--dim) }
+.tick.yes { background: var(--switch); color: var(--knob); box-shadow: none }
+.tick.kept { color: var(--good); box-shadow: none; font-size: 17px }
+.tick.no { color: var(--bad); box-shadow: none }
+.lrow .by { width: 210px; flex: none; line-height: 1.35; font-size: .92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lrow .by.wide { width: 330px }
+.lrow .kinds { width: 116px }
+.lrow .st { width: 160px; flex: none; text-align: right; font-size: .88em; color: var(--mut); white-space: nowrap }
+.lmore { padding: 0 26px 14px 87px }
+.lmore .hint { padding: 2px 0 4px }
+.pick { display: flex; align-items: center; gap: 13px; padding: 8px 14px; margin: 6px 0; border: 1px solid var(--edge); border-radius: 8px; line-height: 1.4 }
+.pick[data-way] { cursor: pointer }
+.pick[data-way]:hover { background: rgb(var(--lit) / .06) }
+.pick.on, .pick.on[data-way]:hover { border-color: var(--accent); background: var(--sel) }
+.pick.on .mut { color: var(--soft3) }
+.pick .tx { flex: 1; min-width: 0 }
+.pick .tx small { display: block; color: var(--mut) }
+.pick .rd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--dim); flex: none }
+.pick.on .rd { border: 5px solid var(--accent) }
+.lmeta { display: flex; align-items: center; gap: 24px; color: var(--mut); padding-top: 6px }
+.lmeta b { color: var(--soft) }
+/* What was chosen stays in sight at the bottom, over rows that go on below it. */
+.pfoot { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 10px; margin: auto -26px 0; padding: 12px 26px; border-top: 1px solid var(--line); background: linear-gradient(rgb(var(--lit) / .05), rgb(var(--lit) / .05)), rgb(var(--back)) }
+.pfoot > span { flex: 1; min-width: 0 }
+.named { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 8px; line-height: 1.4 }
+.named > span { flex: 1; min-width: 0 }
+.named .tb { flex: none }
+.stps { display: flex; gap: 12px; margin: 8px 0 16px }
+.stps > div { flex: 1; border: 1px solid var(--edge); border-radius: 9px; padding: 11px 15px; line-height: 1.42; color: var(--mut) }
+.stps b { display: block; color: var(--strong); margin-bottom: 3px }
+.stps i { font-style: normal; color: var(--accent); font-weight: 800; margin-right: 8px }
+.yeses { display: grid; gap: 7px; margin: 2px 0 15px; color: var(--soft) }
+.yeses b { margin-right: 6px }
+/* The same in the settings */
+.addlib .grow { flex: 1; min-width: 0 }
+.addlib { padding: 12px 18px; border-top: 1px solid rgb(var(--lit) / .055) }
+.addlib > div:first-child { display: flex; gap: 8px; align-items: center }
+.addlib .fld { flex: 1; width: auto }
+.addlib .hint { display: block; padding-top: 8px }
+/* The address of somebody else's library is what tells whose it is: never cut. */
+.o small:has(.wraps) { white-space: normal; overflow-wrap: anywhere }
+
 /* The window that asks where EverQuest II is. */
 .finder { width: 760px; --solid: .98 }
 .finder .hd { height: 48px; padding: 0 14px 0 18px }

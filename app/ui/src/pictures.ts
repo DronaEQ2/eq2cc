@@ -22,6 +22,8 @@ export const shield = (open = false) => `<svg class="shd${open ? " open" : ""}" 
 /** Something one of us casts has its plain picture, something an enemy does has the skull. */
 export const drawn = async (p: Pic | null) => p ? p.kind === "shield" || p.kind === "open" ? shield(p.kind === "open") : p.boss ? skulled(p) : icon(p, true) : alert();
 /** What the app found by itself. */
+/** Books on a shelf: what others made. */
+export const SHELF = `<svg class="spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v16H5zM9 6h4v14H9zM14.500 6.500l3.700-1 3.600 13.300-3.700 1z"/></svg>`;
 export const SPARK = `<svg class="spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v5M16.5 18.5h5"/></svg>`;
 export const BELL = (on: boolean) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21.5h4" fill="none"/></svg>`;
 

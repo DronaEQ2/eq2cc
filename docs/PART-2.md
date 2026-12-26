@@ -308,6 +308,23 @@ The author underlined "Any boss" and "All classes": "its bit confusing whats goi
 - `leftover` in `warnings.ts`: a trigger that is switched off on a page of Learned (or on the Warnings tab) and is still as suggested is dropped, not kept switched off. Otherwise My triggers would fill up with what was only tried. Switched off in My triggers, it stays.
 `private/list_test.py` was written anew for this.
 
+## The library (0.5.0, 26 Dec 2026)
+
+The author's words: "GitHub repository where people can contribute triggers ... people then pick and choose what they want and those will be added to their local triggers. Ideally people should point to other repos as well? default is ours. if more than one person uploads the same trigger(s), how will it be resolved?" Of three places and two lists they chose the tab of its own and the list with ticks (pictures 119 to 124).
+
+- **One file.** `library.json` at the top of a project on GitHub, in the form of our trigger files, with `by`, `people` and `at` (last confirmed) for each: `{"eq2triggers":1,"name":"...","triggers":[{"t":{...},"secs":[6,6],"by":"...","people":5,"at":"2026-12-24"}]}`. A file from "Save as file" is a library as it is. One bad trigger in it does not spoil the others. Read from `raw.githubusercontent.com/<owner>/<project>/HEAD/library.json`, so the name of the branch does not matter.
+- **The same trigger** listens for the same in the same place (`Trigger::same`). It is one entry: other words are other wordings, the one most people have comes first. Times that lie near each other become one range, one that is far off is left out. For buffs and death saves the middle one counts, because their length differs with the gear. Solo and Heroic stay two, unless somebody sent one that covers both.
+- **In two libraries** the upper one of the list wins, whole: words, time and author.
+- **Yours stays yours.** What the player has is never overwritten. The time of a boss comes along only as a beginning (`learned`), one's own fights count as soon as they say something.
+- **Written anew**: `Settings/library.json` remembers whose words were taken. If the same author changes them, it asks ("Keep mine", "Use the new one"), or does it, if the player said "Just do it". Never over words of the player's own. Another wording of somebody else is no news.
+- **Send in yours** goes through the player's own browser to a filled in page of GitHub, because the app has no account and must not have one. An address longer than 1900 characters is not safe everywhere, so then the text is on the clipboard and the player pastes it. Names of players: in what is listened for they become "somebody" or `*`, in words to be read or spoken it asks, and `send_in` refuses while one is left. It knows everybody of the group, the casters in the saved fights and the own character. **A name it never met, it cannot know**: the person who looks at it has to.
+- **Off at first**, and while it is off nothing is asked, whatever the page does. On, it looks when the Triggers window opens, at most every six hours, and on "Look again". It sends nothing about the player but "eq2cc" as the name of the program. The last copies are in `Settings/Library`, so it works without a connection.
+- Not in it: "Shielded" and triggers started by hand (each meter finds the first by itself, the second mean nothing to others), sounds from one's own disk, places on the screen.
+
+`private/library_test.py` plays GitHub on this computer (`EQ2_LIBRARY`, only while testing) and counts what is asked, `private/library_more.py` does a send-in that is too long, the themes, and the real connection to GitHub.
+
+**Not there yet**: the project on GitHub, and the small program in it that checks what is sent in and puts it into `library.json`. Until then "Send in" leads to a page that does not exist.
+
 ## Shields as built (0.16.0, 24 Dec 2026)
 
 Pictures 83, 84, 87 and 88. The author's words: "the issue is BIG text lasting too long on screen. Maybe big text and what you had in B?" So: a big text for 3 seconds and a bar until it is over.

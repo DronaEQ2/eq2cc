@@ -2,6 +2,7 @@
 mod curse;
 mod front;
 mod home;
+mod library;
 mod one;
 mod icon;
 mod art;
@@ -14,6 +15,7 @@ mod split;
 mod triggers;
 mod voice;
 mod warn;
+mod web;
 
 use eq2_parser::{fight::{self, Fight, GAP}, line::split_time, story, why, Breakdown, FightView, Outcome, Spells, Tracker};
 use eq2_store::{Key, Show, Visit};
@@ -391,6 +393,7 @@ fn middle(app: AppHandle) {
 #[tauri::command]
 fn reset_settings(app: AppHandle) {
     { let s = app.state::<warn::Shared>(); let mut w = s.lock().unwrap(); (w.at, w.bars_at, w.loud) = (None, None, LOUD); } warn::resize(&app, 1.0);
+    app.state::<library::Shared>().lock().unwrap().reset(); let _ = app.emit("library", ());
     { let state = app.state::<Shared>(); let mut a = state.lock().unwrap(); a.settings = Settings::default(); front::ALWAYS.store(false, Relaxed); save(&a.settings); a.go_to(None); }
     find::look(&app); middle(app.clone()); let _ = app.emit("changed", ());
 }
@@ -481,7 +484,7 @@ fn main() {
     if one::name().is_some() { b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| { if let Some(w) = app.get_webview_window("overlay") { front::show(&w); } })); }
     b
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, set_split, show_log, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file])
+        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, set_split, show_log, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file, library::library, library::library_heard, library::library_look, library::library_set, library::library_take, library::library_news, library::library_wrong, library::library_try, library::library_change, library::send_page, library::send_in])
         .setup(|app| {
             let h = app.handle().clone();
             let settings: Settings = fs::read_to_string(home::settings().join("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
@@ -491,7 +494,7 @@ fn main() {
             if let (Some(x), Some(y)) = (settings.x, settings.y) { if on_screen(&w, x, y) { let _ = w.set_position(PhysicalPosition::new(x, y)); } }
             front::ALWAYS.store(settings.always, Relaxed); if front::quiet() { let _ = w.set_always_on_top(false); } if testing() { let _ = w.set_position(PhysicalPosition::new(-9000, 0)); }
             let (jobs, work) = mpsc::channel(); app.manage(saved::Shared::default());
-            let warn = warn::Warn::new(Some(home::triggers()), voice::start(), settings.loud.unwrap_or(LOUD), settings.text_size.unwrap_or(1.0), settings.text_at, settings.bars_at); let any = warn.any(); app.manage(Mutex::new(warn)); app.manage(Mutex::new(share::Post::new(Some(home::settings().join("shared.json")))));
+            let warn = warn::Warn::new(Some(home::triggers()), voice::start(), settings.loud.unwrap_or(LOUD), settings.text_size.unwrap_or(1.0), settings.text_at, settings.bars_at); let any = warn.any(); app.manage(Mutex::new(warn)); app.manage(Mutex::new(share::Post::new(Some(home::settings().join("shared.json"))))); app.manage(Mutex::new(library::Library::open(Some(home::settings()))));
             let spells = Arc::new(Spells::load(include_str!("../../../data/spells.tsv")));
             app.manage(Mutex::new(App { known: (*spells).clone(), picked: None, jobs, healers: curse::Healers::open(home::settings().join("cure curse.json")), settings, folder, folder_changed: false, tracker: None, who: None, done: vec![], details: None, show_deaths: false, show_fight: false, last_line: None, log: None, split_error: None, pushed: [None; 2], spells }));
             let (past, trig, set, reset, bye) = (MenuItem::with_id(app, "past", "Past fights", true, None::<&str>)?, MenuItem::with_id(app, "triggers", "Triggers", true, None::<&str>)?, MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?, MenuItem::with_id(app, "reset", "Move to the middle of the screen", true, None::<&str>)?, MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?);

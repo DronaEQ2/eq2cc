@@ -115,6 +115,12 @@ pub async fn trigger_form(app: AppHandle, trigger: Trigger) -> Form {
     Form { lo: s.map(|x| x.0), hi: s.map(|x| x.1), pic: a.pic, below, row, zones, problem }
 }
 
+/// Goes through the end of the log of who plays now, or else of the one written last: the time, the line, and whose log it is.
+pub fn read_end(app: &AppHandle, mut f: impl FnMut(i64, &str, &str)) {
+    let (folder, who) = { let s = app.state::<crate::Shared>(); let a = s.lock().unwrap(); (a.folder.clone(), a.who.clone()) }; let logs = folder.map(|f| follow::logs(&f)).unwrap_or_default();
+    let Some(log) = logs.iter().find(|l| who.is_some() && follow::owner(l) == who).or_else(|| logs.iter().max_by_key(|l| l.metadata().and_then(|m| m.modified()).ok())) else { return }; let me = follow::owner(log).map_or(String::new(), |o| o.1);
+    follow::recent(log, LOOK, |l| if let Some((t, s)) = split_time(l) { f(t, s, &me) });
+}
 /// What a trigger would have heard lately.
 #[derive(Default, Serialize)]
 pub struct Found { times: usize,
@@ -122,28 +128,24 @@ pub struct Found { times: usize,
     lines: Vec<String>, secs: Option<i64>, since: Option<i64> }
 #[tauri::command]
 pub async fn look_for(app: AppHandle, trigger: Trigger) -> Found {
-    let (folder, who, spells, people) = { let s = app.state::<crate::Shared>(); let a = s.lock().unwrap(); (a.folder.clone(), a.who.clone(), a.spells.clone(), a.tracker.as_ref().map(|t| t.people()).unwrap_or_default()) };
+    let (spells, people) = { let s = app.state::<crate::Shared>(); let a = s.lock().unwrap(); (a.spells.clone(), a.tracker.as_ref().map(|t| t.people()).unwrap_or_default()) };
     tauri::async_runtime::spawn_blocking(move || {
-        let mut f = Found::default(); let mut ears = Ears::new([(0, &trigger)].into_iter()); if ears.is_empty() { return f; } let Some(folder) = folder else { return f };
-        // The log of who plays now, or else the one written last.
-        let logs = follow::logs(&folder); let Some(log) = logs.iter().find(|l| who.is_some() && follow::owner(l) == who).or_else(|| logs.iter().max_by_key(|l| l.metadata().and_then(|m| m.modified()).ok())) else { return f };
-        let me = follow::owner(log).map_or(String::new(), |o| o.1); let people: HashMap<String, String> = people.into_iter().collect(); let class = |n: &str| people.get(n).cloned().unwrap_or_default();
+        let mut f = Found::default(); let mut ears = Ears::new([(0, &trigger)].into_iter()); if ears.is_empty() { return f; }
+        let people: HashMap<String, String> = people.into_iter().collect(); let class = |n: &str| people.get(n).cloned().unwrap_or_default();
         let buffs = matches!(trigger.when, When::Buff { .. } | When::Save { .. }); let mut book = Book::new(&spells); let ability = matches!(trigger.when, When::Ability { .. });
-        follow::recent(log, LOOK, |l| if let Some((t, s)) = split_time(l) {
-            f.since.get_or_insert(t); let e = if ability || buffs { parse_line(s, &me) } else { None }; let b = if buffs { book.hear(t, s, e.as_ref(), &me, &|n| people.contains_key(n)).0 } else { None };
-            for h in ears.hear(t, s, e.as_ref(), b.as_ref(), &me, &class) { if h.over { continue; } f.times += 1; f.secs = h.secs.or(f.secs); let x: String = eq2_parser::buffs::chat(s, &me).map_or(clean(s), |c| c.2.into()).chars().take(120).collect(); f.lines.retain(|y| *y != x); f.lines.insert(0, x); f.lines.truncate(4); }
+        read_end(&app, |t, s, me| {
+            f.since.get_or_insert(t); let e = if ability || buffs { parse_line(s, me) } else { None }; let b = if buffs { book.hear(t, s, e.as_ref(), me, &|n| people.contains_key(n)).0 } else { None };
+            for h in ears.hear(t, s, e.as_ref(), b.as_ref(), me, &class) { if h.over { continue; } f.times += 1; f.secs = h.secs.or(f.secs); let x: String = eq2_parser::buffs::chat(s, me).map_or(clean(s), |c| c.2.into()).chars().take(120).collect(); f.lines.retain(|y| *y != x); f.lines.insert(0, x); f.lines.truncate(4); }
         }); f
     }).await.unwrap_or_default()
 }
 /// The last lines of the log, for picking one to make a trigger from. `chat`: only what was written in the group and the raid.
 #[tauri::command]
 pub async fn last_lines(app: AppHandle, words: String, chat: bool) -> Vec<String> {
-    let (folder, who) = { let s = app.state::<crate::Shared>(); let a = s.lock().unwrap(); (a.folder.clone(), a.who.clone()) };
     tauri::async_runtime::spawn_blocking(move || {
-        let logs = folder.map(|f| follow::logs(&f)).unwrap_or_default(); let Some(log) = logs.iter().find(|l| who.is_some() && follow::owner(l) == who).or_else(|| logs.iter().max_by_key(|l| l.metadata().and_then(|m| m.modified()).ok())) else { return vec![] };
-        let me = follow::owner(log).map_or(String::new(), |o| o.1); let words = words.to_lowercase(); let mut v: Vec<String> = vec![];
-        follow::recent(log, LOOK, |l| if let Some((_, s)) = split_time(l) {
-            use eq2_parser::buffs::Channel::{Group, Raid}; let x: String = match eq2_parser::buffs::chat(s, &me) { Some((_, Group | Raid, t)) if chat => clean(t).into(), None if !chat && parse_line(s, &me).is_none_or(|e| matches!(e, eq2_parser::line::Event::Message { .. } | eq2_parser::line::Event::Say { .. })) => clean(s).into(), _ => return };
+        let words = words.to_lowercase(); let mut v: Vec<String> = vec![];
+        read_end(&app, |_, s, me| {
+            use eq2_parser::buffs::Channel::{Group, Raid}; let x: String = match eq2_parser::buffs::chat(s, me) { Some((_, Group | Raid, t)) if chat => clean(t).into(), None if !chat && parse_line(s, me).is_none_or(|e| matches!(e, eq2_parser::line::Event::Message { .. } | eq2_parser::line::Event::Say { .. })) => clean(s).into(), _ => return };
             if x.len() > 300 || !words.is_empty() && !x.to_lowercase().contains(&words) { return; } if let Some(i) = v.iter().position(|y| *y == x) { v.remove(i); } v.push(x); if v.len() > 60 { v.remove(0); }
         }); v.reverse(); v
     }).await.unwrap_or_default()
