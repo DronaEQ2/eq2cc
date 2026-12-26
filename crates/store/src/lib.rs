@@ -58,7 +58,9 @@ struct Index {
     /// How far each log has been read.
     #[serde(default)] logs: HashMap<String, u64>,
     /// Fights somebody deleted, here or in the folder. They are still in the log, and must not come back from there. Server, name, start, end.
-    #[serde(default)] gone: Vec<(String, String, i64, i64)> }
+    #[serde(default)] gone: Vec<(String, String, i64, i64)>,
+    /// Logs that ACT had put aside were read once more, see `read_misnamed_again`.
+    #[serde(default)] renamed: bool }
 
 type Learned = BTreeMap<String, Taught>;
 #[derive(Serialize, Deserialize)]
@@ -72,6 +74,8 @@ pub struct Store { root: PathBuf, index: Index, changed: bool, learned: Learned,
     /// Worked out when asked for: what each day shows, and the rules for each day.
     days: HashMap<i64, Arc<Evidence>>, rules: HashMap<i64, Arc<Rules>> }
 
+/// A name in the game is only letters. The letters, if there is more behind them.
+fn right_name(me: &str) -> Option<&str> { let i = me.find(|c: char| !c.is_alphabetic())?; (i > 0).then(|| &me[..i]) }
 fn stamp(p: &Path) -> Option<(u64, u64)> { let m = fs::metadata(p).ok()?; Some((m.len(), m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64)) }
 fn read(p: &Path) -> Vec<In> {
     let Ok(f) = fs::File::open(p) else { return vec![] };
@@ -101,7 +105,7 @@ impl Store {
     /// Opens the folder and brings the list up to date with the files in it. Makes nothing yet: the folder appears with the first fight.
     pub fn open(root: &Path) -> Store {
         let old: Index = fs::read(root.join(INDEX)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let mut s = Store { root: root.into(), index: Index { v: VERSION, files: BTreeMap::new(), logs: if old.v == VERSION { old.logs } else { HashMap::new() }, gone: old.gone }, changed: old.v != VERSION, learned: Learned::new(), days: HashMap::new(), rules: HashMap::new() };
+        let mut s = Store { root: root.into(), index: Index { v: VERSION, files: BTreeMap::new(), logs: if old.v == VERSION { old.logs } else { HashMap::new() }, gone: old.gone, renamed: old.renamed }, changed: old.v != VERSION, learned: Learned::new(), days: HashMap::new(), rules: HashMap::new() };
         let mut taught: Learned = fs::File::open(root.join(LEARNED)).ok().and_then(|f| serde_json::from_reader(BufReader::new(MultiGzDecoder::new(BufReader::new(f)))).ok()).filter(|_| old.v == VERSION).unwrap_or_default();
         let (mut known, mut dirs) = (old.files, vec![root.to_path_buf()]);
         while let Some(d) = dirs.pop() { for p in fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()) {
@@ -235,6 +239,16 @@ impl Store {
 
     pub fn log_read(&self, log: &str) -> u64 { self.index.logs.get(log).copied().unwrap_or(0) }
     pub fn set_log_read(&mut self, log: &str, to: u64) { self.index.logs.insert(log.into(), to); self.changed = true; }
+    /// Up to 0.4.0 a log that ACT had put aside, `eq2log_Hero.2026.12.26.txt`, was taken for a character of that name, and all its fights were saved a second time. Such logs are read once more, now for the right one.
+    pub fn read_misnamed_again(&mut self) {
+        if self.index.renamed { return; } (self.index.renamed, self.changed) = (true, true);
+        let bad: HashSet<String> = self.entries().filter(|(_, e)| right_name(&e.me).is_some()).map(|(_, e)| format!("eq2log_{}.txt", e.me)).collect(); self.index.logs.retain(|p, _| !bad.iter().any(|b| p.ends_with(b.as_str())));
+    }
+    /// Takes out the second one of such a pair. One that is there only once stays, whatever its name.
+    pub fn drop_misnamed(&mut self) -> io::Result<usize> {
+        let bad: Vec<Entry> = self.entries().filter(|(_, e)| right_name(&e.me).is_some()).map(|x| x.1.clone()).collect(); let mut n = 0;
+        for b in bad { let me = right_name(&b.me).unwrap_or_default(); if self.entries().any(|(_, e)| e.same_person(&b.server, me) && e.start <= b.start && e.last >= b.last) { self.remove(&Key { server: b.server, me: b.me, start: b.start })?; n += 1; } } Ok(n)
+    }
     /// Writes the list, if it changed. Losing it only costs time at the next start.
     pub fn flush(&mut self) -> io::Result<()> { if !self.changed || self.is_empty() && !self.root.is_dir() { return Ok(()); } let mut z = GzEncoder::new(vec![], Compression::default()); serde_json::to_writer(&mut z, &self.learned)?; write(&self.root.join(LEARNED), &z.finish()?)?;
         write(&self.root.join(INDEX), &serde_json::to_vec(&self.index)?)?; self.changed = false; Ok(()) }
@@ -280,6 +294,12 @@ mod tests {
         assert_eq!(s.save("S", vec![fight("Grak", DAY + 10, 10, Some((DAY - 5, "Pit")))]).unwrap(), 0, "only the end of one that is there");
         assert_eq!(s.save("S", vec![fight("Grak", DAY - 30, 50, Some((DAY - 35, "Pit")))]).unwrap(), 1, "it turned out to have started earlier"); assert_eq!((s.len(), files(&d).len()), (1, 1));
         assert_eq!(s.save("Other", vec![fight("Grak", DAY, 20, None)]).unwrap(), 1, "someone else at the same time"); assert_eq!(s.len(), 2);
+    }
+    #[test] fn fights_of_a_log_that_act_had_renamed() {
+        let d = folder("misnamed"); let mut s = Store::open(&d); let old = |t: i64| { let mut f = fight("Grak", t, 20, None); f.me = "Hero.2026.12.26".into(); f }; s.save("S", vec![fight("Grak", DAY, 20, None)]).unwrap(); s.save("S", vec![old(DAY), old(DAY + 500)]).unwrap(); assert_eq!(s.len(), 3);
+        for (p, n) in [("x/eq2log_Hero.txt", 5), ("x/eq2log_Hero.2026.12.26.txt", 9)] { s.set_log_read(p, n); } s.read_misnamed_again(); assert_eq!((s.log_read("x/eq2log_Hero.txt"), s.log_read("x/eq2log_Hero.2026.12.26.txt")), (5, 0));
+        s.set_log_read("x/eq2log_Hero.2026.12.26.txt", 9); s.read_misnamed_again(); assert_eq!(s.log_read("x/eq2log_Hero.2026.12.26.txt"), 9, "only once");
+        assert_eq!(s.drop_misnamed().unwrap(), 1); assert_eq!((s.len(), files(&d).len()), (2, 2), "the one that is nowhere else stays"); s.save("S", vec![fight("Grak", DAY + 500, 20, None)]).unwrap(); assert_eq!((s.drop_misnamed().unwrap(), s.len()), (1, 2)); assert!(s.load(&key(DAY)).is_some() && s.load(&key(DAY + 500)).is_some());
     }
     #[test] fn one_that_knows_its_zone_replaces_one_that_does_not() {
         let mut s = Store::open(&folder("zone")); s.save("S", vec![fight("Grak", DAY, 20, None)]).unwrap(); assert_eq!(s.save("S", vec![fight("Grak", DAY, 20, Some((DAY - 5, "Pit")))]).unwrap(), 1);

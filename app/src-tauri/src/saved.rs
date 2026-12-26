@@ -12,7 +12,7 @@ const AGAIN: u64 = 8 << 20;
 /// The list of fights is only written now and then. It can always be made again from the files.
 const LIST: Duration = Duration::from_secs(300);
 
-pub enum Job { Fight(String, Fight), Import(PathBuf) }
+pub enum Job { Fight(String, Fight), Import(PathBuf), /** A log was put aside: from here to there. */ Moved(PathBuf, PathBuf) }
 #[derive(Default)]
 pub struct Shelf { pub store: Option<Store>,
     /// Old logs are being read.
@@ -29,10 +29,14 @@ pub fn run(app: AppHandle, jobs: Receiver<Job>) {
             Ok(Job::Fight(server, f)) => { put(&app, &server, vec![f]); crate::triggers::remember(&app); }
             Ok(Job::Import(game)) => {
                 shelf.lock().unwrap().busy = true; let _ = app.emit("saved", ());
-                for log in follow::logs(&game) { import(&app, &log); }
+                // The old ones first: where the reading stopped is known under the name they had before.
+                if let Some(s) = shelf.lock().unwrap().store.as_mut() { s.read_misnamed_again(); }
+                for log in follow::old_logs(&game).into_iter().chain(follow::logs(&game)) { import(&app, &log); }
+                if let Some(s) = shelf.lock().unwrap().store.as_mut() { let _ = s.drop_misnamed(); }
                 shelf.lock().unwrap().busy = false; list(&app); crate::triggers::remember(&app); let _ = app.emit("saved", ());
                 let _ = app.emit("changed", ());                                          // more is known now, also about the fight on the screen
             }
+            Ok(Job::Moved(from, to)) => { if let Some(s) = shelf.lock().unwrap().store.as_mut() { let (a, b) = (from.to_string_lossy(), to.to_string_lossy()); let n = s.log_read(&a); s.set_log_read(&b, n); s.set_log_read(&a, 0); } import(&app, &to); list(&app); }
             Err(RecvTimeoutError::Timeout) => {} Err(RecvTimeoutError::Disconnected) => return,
         }
         if listed.elapsed() > LIST { listed = Instant::now(); list(&app); }
@@ -52,7 +56,10 @@ fn put(app: &AppHandle, server: &str, f: Vec<Fight>) {
 fn import(app: &AppHandle, log: &Path) {
     let (Some((server, me)), Ok(size)) = (follow::owner(log), std::fs::metadata(log).map(|m| m.len())) else { return };
     let (shelf, name) = (app.state::<Shared>(), log.to_string_lossy().to_string());
-    let read = shelf.lock().unwrap().store.as_ref().map_or(0, |s| s.log_read(&name)); let from = if size < read { 0 } else { read };
+    let far = |n: &str| shelf.lock().unwrap().store.as_ref().map_or(0, |s| s.log_read(n)); let mut read = far(&name);
+    // Never seen under this name. If the log it comes from is shorter than what was read of it, this is what was read.
+    let was = log.with_file_name(format!("eq2log_{me}.txt")); if read == 0 && was != log { let n = far(&was.to_string_lossy()); if n <= size && n > std::fs::metadata(&was).map_or(0, |m| m.len()) { read = n; } }
+    let from = if size < read { 0 } else { read };
     if from == size { return; }
     let spells = app.state::<crate::Shared>().lock().unwrap().spells.clone(); let (mut t, mut found, mut last) = (Tracker::new(&me).knowing(&spells), vec![], 0);
     let end = follow::each_line(log, from.saturating_sub(AGAIN), |l| if let Some((at, s)) = split_time(l) { last = at; found.extend(t.feed(at, s)); if found.len() >= 100 { put(app, &server, std::mem::take(&mut found)); } });

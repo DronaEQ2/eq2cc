@@ -127,9 +127,9 @@ pub async fn look_for(app: AppHandle, trigger: Trigger) -> Found {
         let mut f = Found::default(); let mut ears = Ears::new([(0, &trigger)].into_iter()); if ears.is_empty() { return f; } let Some(folder) = folder else { return f };
         // The log of who plays now, or else the one written last.
         let logs = follow::logs(&folder); let Some(log) = logs.iter().find(|l| who.is_some() && follow::owner(l) == who).or_else(|| logs.iter().max_by_key(|l| l.metadata().and_then(|m| m.modified()).ok())) else { return f };
-        let me = follow::owner(log).map_or(String::new(), |o| o.1); let size = log.metadata().map_or(0, |m| m.len()); let people: HashMap<String, String> = people.into_iter().collect(); let class = |n: &str| people.get(n).cloned().unwrap_or_default();
+        let me = follow::owner(log).map_or(String::new(), |o| o.1); let people: HashMap<String, String> = people.into_iter().collect(); let class = |n: &str| people.get(n).cloned().unwrap_or_default();
         let buffs = matches!(trigger.when, When::Buff { .. } | When::Save { .. }); let mut book = Book::new(&spells); let ability = matches!(trigger.when, When::Ability { .. });
-        follow::each_line(log, size.saturating_sub(LOOK), |l| if let Some((t, s)) = split_time(l) {
+        follow::recent(log, LOOK, |l| if let Some((t, s)) = split_time(l) {
             f.since.get_or_insert(t); let e = if ability || buffs { parse_line(s, &me) } else { None }; let b = if buffs { book.hear(t, s, e.as_ref(), &me, &|n| people.contains_key(n)).0 } else { None };
             for h in ears.hear(t, s, e.as_ref(), b.as_ref(), &me, &class) { if h.over { continue; } f.times += 1; f.secs = h.secs.or(f.secs); let x: String = eq2_parser::buffs::chat(s, &me).map_or(clean(s), |c| c.2.into()).chars().take(120).collect(); f.lines.retain(|y| *y != x); f.lines.insert(0, x); f.lines.truncate(4); }
         }); f
@@ -141,8 +141,8 @@ pub async fn last_lines(app: AppHandle, words: String, chat: bool) -> Vec<String
     let (folder, who) = { let s = app.state::<crate::Shared>(); let a = s.lock().unwrap(); (a.folder.clone(), a.who.clone()) };
     tauri::async_runtime::spawn_blocking(move || {
         let logs = folder.map(|f| follow::logs(&f)).unwrap_or_default(); let Some(log) = logs.iter().find(|l| who.is_some() && follow::owner(l) == who).or_else(|| logs.iter().max_by_key(|l| l.metadata().and_then(|m| m.modified()).ok())) else { return vec![] };
-        let me = follow::owner(log).map_or(String::new(), |o| o.1); let size = log.metadata().map_or(0, |m| m.len()); let words = words.to_lowercase(); let mut v: Vec<String> = vec![];
-        follow::each_line(log, size.saturating_sub(LOOK), |l| if let Some((_, s)) = split_time(l) {
+        let me = follow::owner(log).map_or(String::new(), |o| o.1); let words = words.to_lowercase(); let mut v: Vec<String> = vec![];
+        follow::recent(log, LOOK, |l| if let Some((_, s)) = split_time(l) {
             use eq2_parser::buffs::Channel::{Group, Raid}; let x: String = match eq2_parser::buffs::chat(s, &me) { Some((_, Group | Raid, t)) if chat => clean(t).into(), None if !chat && parse_line(s, &me).is_none_or(|e| matches!(e, eq2_parser::line::Event::Message { .. } | eq2_parser::line::Event::Say { .. })) => clean(s).into(), _ => return };
             if x.len() > 300 || !words.is_empty() && !x.to_lowercase().contains(&words) { return; } if let Some(i) = v.iter().position(|y| *y == x) { v.remove(i); } v.push(x); if v.len() > 60 { v.remove(0); }
         }); v.reverse(); v

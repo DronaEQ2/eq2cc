@@ -48,7 +48,7 @@ fn text(app: &AppHandle) -> String {
     let (folder, last, following, settings) = { let s = app.state::<crate::Shared>(); let a = s.lock().unwrap(); (a.folder.clone(), a.last_line, a.who.is_some(), serde_json::to_value(&a.settings).unwrap_or_default()) };
     let _ = writeln!(o, "\nGame folder {}", folder.as_ref().map_or("not found".into(), |f| hidden(f, &user)));
     if let Some(f) = &folder {
-        let logs = crate::follow::logs(f); let _ = writeln!(o, "The game itself is in it: {}. Logs: {}, following one: {following}", f.join("EverQuest2.exe").is_file(), logs.len());
+        let logs = crate::follow::logs(f); let _ = writeln!(o, "The game itself is in it: {}. Logs: {}, put aside: {}, following one: {following}", f.join("EverQuest2.exe").is_file(), logs.len(), crate::follow::old_logs(f).len());
         let mut size: Vec<(u64, i64)> = logs.iter().filter_map(|p| { let m = fs::metadata(p).ok()?; Some((m.len() >> 10, m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs() as i64)) }).collect(); size.sort_by_key(|x| -x.1);
         for (kb, at) in size.iter().take(12) { let _ = writeln!(o, "  a log of {kb} KB, written {} minutes ago", (crate::now() - at) / 60); }
     }

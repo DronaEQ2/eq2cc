@@ -43,6 +43,9 @@ installed or run; that view comes from their docs. The app only reads a text fil
   there is no Save button. "Settings" is also in the menu of the tray icon.
 - **Sections on the left:** Game (folder, which character, is the log being written), Look (theme, see-through, size, back to the middle), Meter (% column, skulls, Cure Curse
   countdown), About (version, reset, which asks once more). Saved fights (since 0.7.0: where they are). "Boss timers" is shown in grey until it exists.
+- **Split the log** (since 0.5.0, asked for by the author, off by default; `split.rs`, `Follower::split`): the same pattern as ACT, read in its own program (`private/`, never copied): `eq2log_Name.txt` becomes `eq2log_Name.2026.12.26.txt` in the same folder, and a new one with only a line break takes its place.
+  ACT looks when it opens or closes a log. Here it is looked at the start and every 10 s, so that it also happens when the game is closed while the meter stays. Never while somebody has the log open, never the one being played, never over a file that is there: a second one on the same day waits.
+  The size goes from 16 to 1024 MB, 64 is what ACT's wizard sets for EverQuest II. This is the only thing the program ever does in the game's folder.
 - See-through changes the background of the meter only, never the text or the bars. Size is the same number as dragging the corner.
 - **Not settings, on purpose:** when a fight starts and ends, and how DPS is counted. Two people in one group must see the same numbers.
 - **Padlock** (chosen 24 Dec: C of `mockups/93_lock.png`): beside the gear. Locked, the meter cannot be dragged or resized by hand, and only the padlock is left at the top until the mouse is on the meter. The padlock itself never

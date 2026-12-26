@@ -8,6 +8,10 @@ Versions are a.b.c: **a** is a big release, **b** something new or changed, **c*
 - It also learns how long each healer needs. It begins with 60 seconds, 50 for a Templar. Whoever casts it again sooner several times gets their own time.
 - Three new themes: Sepia, Slate and Granite.
 - "Like Windows" in Settings, Look: a light theme while Windows is light, and a dark one while it is dark. You choose both.
+- "Split the log" in Settings, Game. The game never starts a new log, so it only grows. Switched on, a log over 64 MB, or another size you choose, is put aside with the date behind its name once the game is closed, just as ACT does it. It is off at first, and nothing is deleted.
+- Settings, Game shows where the log is and how big.
+- Put right: after ACT had split a log, all its fights were saved a second time, under a name like "Hero.2026.12.26". Such pairs are cleared up at the first start.
+- Put right: when the log was moved away while the meter was running, the meter stood still until a restart.
 
 ## 0.4.0
 

@@ -4,7 +4,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { chosen, followWindows, THEMES, wear, windowsIsLight, type Theme } from "./theme";
 import { BIGGEST, classIcon, clock, esc, GEAR, look, setLook, SMALLEST } from "./common";
 
-type Game = { folder: string | null; character: string | null; class: string; last_line: number | null };
+type Game = { folder: string | null; character: string | null; class: string; last_line: number | null; log: string | null; log_size: number; split: boolean; split_mb: number; split_error: string | null };
 const SECTIONS = ["Game", "Look", "Meter", "Triggers", "Saved fights", "About"] as const;
 const box = document.getElementById("c")!;
 type Setup = { loud: number; size: number; arranging: boolean; late: { seconds: number; usual: number; tenth: number } | null };
@@ -13,7 +13,7 @@ let at: typeof SECTIONS[number] = "Game", wrongFolder = false, sure = 0, version
 
 const row = (title: string, small: string, control: string) => `<div class="o"><span>${title}${small ? `<small title="${small.replace(/<[^>]*>/g, "")}">${small}</small>` : ""}</span>${control}</div>`;
 const button = (what: string, text: string, cls = "") => `<button class="bt ${cls}" data-do="${what}">${text}</button>`;
-const slider = (what: string, v: number, from: number, to: number) => `<div class="sl" data-slide="${what}" data-from="${from}" data-to="${to}"><i style="width:${(v - from) / (to - from) * 100}%"></i><b style="left:${(v - from) / (to - from) * 100}%"></b></div><span class="vl">${v}%</span>`;
+const slider = (what: string, v: number, from: number, to: number, unit = "%") => `<div class="sl" data-slide="${what}" data-from="${from}" data-to="${to}" data-unit="${unit}"><i style="width:${(v - from) / (to - from) * 100}%"></i><b style="left:${(v - from) / (to - from) * 100}%"></b></div><span class="vl${unit === "%" ? "" : " long"}">${v}${unit}</span>`;
 const toggle = (what: "percent" | "skulls" | "countdown") => `<button class="sw${look()[what] ? "" : " off"}" data-switch="${what}" role="switch" aria-checked="${!!look()[what]}"></button>`;
 /** Each one is drawn in its own colours: a small meter, with yourself in the middle. */
 const themes = () => `<div class="o wear"><span>Theme</span><div>${(Object.keys(THEMES) as Theme[]).map(t => `<button data-wear="${t}" class="${chosen().includes(t) ? "on" : ""}" title="${t === "midnight" ? "The usual look" : "Calmer: fewer boxes and lines"}"><span class="mini" data-theme="${t}">${["mage", "own", "fighter"].map((c, i) => `<i style="width:${[100, 74, 48][i]}%;background:var(--${c})"></i>`).join("")}<u></u></span>${THEMES[t]}</button>`).join("")}</div></div>`;
@@ -21,6 +21,8 @@ const themes = () => `<div class="o wear"><span>Theme</span><div>${(Object.keys(
 const like = () => { const on = look().windows, [l, d] = chosen(), now = windowsIsLight(); return row("Like Windows", on ? `Light: ${THEMES[l!]}${now ? " (now)" : ""}. Dark: ${THEMES[d!]}${now ? "" : " (now)"}` : "One theme for light, one for dark", `<button class="sw${on ? "" : " off"}" data-like role="switch" aria-checked="${on}"></button>`); };
 const size = () => Number(localStorage.getItem("scale")) || 1;
 
+/** As the Explorer counts, and the splitting. */
+const mb = (n: number) => n < 1 << 20 ? "under 1 MB" : `${Math.round(n / (1 << 20))} MB`;
 /** A quiet minute is normal in the game, so silence is reported, not called an error. */
 const QUIET = 60;
 function state(g: Game) {
@@ -33,7 +35,10 @@ async function section() {
   if (at === "Game") {
     const g = await invoke<Game>("game");
     return row("EverQuest II folder", wrongFolder ? `<span class="warn">EverQuest II is not in that folder. Nothing was changed.</span>` : g.folder ? esc(g.folder) : `<span class="warn">Not found</span>`, button("folder", g.folder ? "Change" : "Choose"))
-      + (g.folder ? row(g.character ? `Following ${esc(g.character)}` : "No character yet", state(g), g.character ? await classIcon(g.class) : "") : "");
+      + (g.folder ? row(g.character ? `Following ${esc(g.character)}` : "No character yet", state(g), g.character ? await classIcon(g.class) : "") : "")
+      + (g.log ? row("Log file", `<bdi>${esc(g.log)}</bdi>`, `<span class="vl long">${mb(g.log_size)}</span>${button("log", "Show")}`).replace("<small", `<small class="end"`) : "")
+      + (g.folder ? row("Split the log", g.split_error ? `<span class="warn">Not possible. ${esc(g.split_error)}</span>` : g.split ? "When the game is closed. Nothing is deleted" : "The game never starts a new one, so it only grows", `<button class="sw${g.split ? "" : " off"}" data-split="${!g.split}" role="switch" aria-checked="${g.split}"></button>`)
+        + (g.split ? row("Once it is over", "Usual: 64 MB", slider("split", g.split_mb, 16, 1024, " MB")) : "") : "");
   }
   if (at === "Look") {
     const always = await invoke<boolean>("on_top");
@@ -67,12 +72,12 @@ async function draw() {
 
 let sliding: HTMLElement | null = null;
 /** These are the app's and not the page's, so they are only sent when the slider is let go. */
-const set: { words?: number; loud?: number } = {};
+const set: { words?: number; loud?: number; split?: number } = {};
 function slide(x: number) {
-  const e = sliding!, r = e.getBoundingClientRect(), from = Number(e.dataset.from), to = Number(e.dataset.to), step = e.dataset.slide === "size" ? 5 : 1;
+  const e = sliding!, r = e.getBoundingClientRect(), from = Number(e.dataset.from), to = Number(e.dataset.to), step = e.dataset.slide === "size" ? 5 : e.dataset.slide === "split" ? 16 : 1;
   const v = Math.round((from + Math.min(1, Math.max(0, (x - r.left) / r.width)) * (to - from)) / step) * step, part = `${(v - from) / (to - from) * 100}%`;
-  e.querySelector("i")!.style.width = part; e.querySelector("b")!.style.left = part; e.nextElementSibling!.textContent = `${v}%`;
-  if (e.dataset.slide === "words" || e.dataset.slide === "loud") { set[e.dataset.slide] = v; return; }
+  e.querySelector("i")!.style.width = part; e.querySelector("b")!.style.left = part; e.nextElementSibling!.textContent = `${v}${e.dataset.unit}`;
+  if (e.dataset.slide === "words" || e.dataset.slide === "loud" || e.dataset.slide === "split") { set[e.dataset.slide] = v; return; }
   if (e.dataset.slide === "clear") setLook({ clear: v });
   else localStorage.setItem("scale", String(v / 100));
   void emit("look");
@@ -82,7 +87,7 @@ box.addEventListener("pointerdown", e => {
   sliding = s; box.setPointerCapture(e.pointerId); slide(e.clientX);
 });
 box.addEventListener("pointermove", e => { if (sliding) slide(e.clientX); });
-for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(t, () => { if (sliding) { sliding = null; const { words, loud } = set; delete set.words; delete set.loud; void (words === undefined && loud === undefined ? Promise.resolve() : invoke("set_warning", { size: words === undefined ? null : words / 100, loud: loud ?? null })).then(draw); } });
+for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(t, () => { if (sliding) { sliding = null; const { words, loud, split } = set; delete set.words; delete set.loud; delete set.split; void (split !== undefined ? invoke("set_split", { on: null, mb: split }) : words === undefined && loud === undefined ? Promise.resolve() : invoke("set_warning", { size: words === undefined ? null : words / 100, loud: loud ?? null })).then(draw); } });
 
 box.addEventListener("mousedown", e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b || e.button) return;
@@ -92,6 +97,8 @@ box.addEventListener("mousedown", e => {
   else if (d.top) { void invoke("set_on_top", { always: d.top === "always" }).then(draw); return; }
   else if (d.wear) { setLook(wear(d.wear as Theme)); void emit("look"); }
   else if (d.like !== undefined) { setLook(followWindows(!look().windows)); void emit("look"); }
+  else if (d.split) { void invoke("set_split", { on: d.split === "true", mb: null }).then(draw); return; }
+  else if (d.do === "log") { void invoke("show_log"); return; }
   else if (d.do === "close") { void invoke("close_settings"); at = "Game"; wrongFolder = false; sure = 0; }
   else if (d.do === "folder") { wrongFolder = false; void invoke("change_folder"); }
   else if (d.do === "fights") void invoke("show_folder");

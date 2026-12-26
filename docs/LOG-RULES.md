@@ -9,6 +9,9 @@ Everything here was measured on Scout1's 241 MB log unless marked **(read)**, wh
 - Each line: `(epoch seconds)[date] text`. Whole seconds only.
 - Not known yet: how quickly the game writes lines during a fight. Test this first with the live overlay.
 
+**How big it gets (measured 26 Dec 2026):** 362 MB in 17 days for one character, 60 to 70 MB on a busy day. The game goes on in the same file after every login and never starts another. If the file is gone it makes a new one (read on a player's blog, seen with made-up logs only).
+**Old logs:** a name in the game is only letters. Anything more behind it, as in `eq2log_Hero.2026.12.26.txt` from ACT, is an old log of the same character. Up to 0.4.0 it was taken for somebody called "Hero.2026.12.26". **Not known:** whether the game keeps the log open while it runs. The split does not depend on it.
+
 ## Lines
 
 | Kind | Example |

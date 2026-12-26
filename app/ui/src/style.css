@@ -187,6 +187,9 @@ td small { color: var(--mut); font-weight: 400; display: block; font-size: .8em;
 .sl i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent) }
 .sl b { position: absolute; top: -6px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--knob) }
 .vl { width: 48px; text-align: right; font-weight: 700; flex: none }
+.vl.long { width: 74px; white-space: nowrap }
+/* A path that is too long loses its beginning: the name of the file is at the end. */
+.o small.end { direction: rtl; text-align: left }
 ::-webkit-scrollbar { width: 9px }
 ::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 5px }
 

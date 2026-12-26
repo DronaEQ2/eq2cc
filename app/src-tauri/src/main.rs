@@ -10,6 +10,7 @@ mod follow;
 mod problem;
 mod saved;
 mod share;
+mod split;
 mod triggers;
 mod voice;
 mod warn;
@@ -27,6 +28,8 @@ use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, Emitter, L
 const KEEP: usize = 300;
 /// The clock closes a fight only after this long, in case the game writes its log late. Until then it is simply shown as over.
 const CLOSE: i64 = 30;
+/// How often to look whether a log has grown too big.
+const SPLIT: Duration = Duration::from_secs(10);
 
 #[derive(Default, Serialize, Deserialize)]
 struct Settings { folder: Option<PathBuf>, x: Option<i32>, y: Option<i32>,
@@ -39,7 +42,10 @@ struct Settings { folder: Option<PathBuf>, x: Option<i32>, y: Option<i32>,
     /// It shows the list of past fights at the left.
     #[serde(default)] list: bool,
     /// The big text of warnings: the middle of its upper edge, and how big. And how loud the voice is, 0 to 100.
-    #[serde(default)] text_at: Option<(i32, i32)>, #[serde(default)] bars_at: Option<(i32, i32)>, #[serde(default)] text_size: Option<f64>, #[serde(default)] loud: Option<u8> }
+    #[serde(default)] text_at: Option<(i32, i32)>, #[serde(default)] bars_at: Option<(i32, i32)>, #[serde(default)] text_size: Option<f64>, #[serde(default)] loud: Option<u8>,
+    /// Put a log aside once it is over so many MB. Off, unless switched on.
+    #[serde(default)] split: bool, #[serde(default)] split_mb: Option<u32> }
+impl Settings { fn split_mb(&self) -> u32 { self.split_mb.unwrap_or(split::USUAL).clamp(1, split::MOST) } }
 
 struct App { settings: Settings, folder: Option<PathBuf>, folder_changed: bool, tracker: Option<Tracker>, who: Option<(String, String)>, done: Vec<Fight>, spells: Arc<Spells>,
     /// The same, with what the saved fights teach about the time of the fight that is shown.
@@ -55,6 +61,8 @@ struct App { settings: Settings, folder: Option<PathBuf>, folder_changed: bool, 
     show_deaths: bool,
     /// A fight was picked and not a person: a wipe should open on its report.
     show_fight: bool,
+    /// The log that is followed, and why one could not be put aside.
+    log: Option<PathBuf>, split_error: Option<String>,
     /// When the newest line of the log was written.
     last_line: Option<i64>,
     /// Left and top of the meter, if it had to make room: its own place, and where it was put.
@@ -69,7 +77,7 @@ struct Screen { folder: bool,
     places: usize,  character: Option<String>, fight: Option<FightView>, live: Option<i64>, past: Vec<Past> }
 /// For the settings window.
 #[derive(Serialize)]
-struct Game { folder: Option<PathBuf>, character: Option<String>, class: String, last_line: Option<i64> }
+struct Game { folder: Option<PathBuf>, character: Option<String>, class: String, last_line: Option<i64>, log: Option<PathBuf>, log_size: u64, split: bool, split_mb: u32, split_error: Option<String> }
 #[derive(Serialize)]
 struct Details { fight: FightView, breakdown: Breakdown, show_deaths: bool, show_fight: bool, list: bool,
     /// The saved fight this is, for the list. None for a whole zone.
@@ -84,7 +92,7 @@ impl App {
     fn go_to(&mut self, folder: Option<PathBuf>) {
         if self.folder == folder { return; }
         self.folder = folder; self.folder_changed = true;
-        (self.tracker, self.who, self.last_line) = (None, None, None); if self.picked.is_none() { self.details = None; } self.done.clear(); self.read_logs();
+        (self.tracker, self.who, self.last_line, self.log, self.split_error) = (None, None, None, None, None); if self.picked.is_none() { self.details = None; } self.done.clear(); self.read_logs();
     }
     /// Brings in the fights from the logs that are already there.
     fn read_logs(&self) { if let Some(f) = &self.folder { let _ = self.jobs.send(saved::Job::Import(f.clone())); } }
@@ -321,8 +329,16 @@ fn leave(app: &AppHandle) { saved::list(app); app.exit(0) }
 fn game(app: State<Shared>) -> Game {
     let a = app.lock().unwrap(); let s = a.screen(None);
     let class = s.fight.and_then(|f| f.players.into_iter().find(|p| p.me)).map_or(String::new(), |p| p.class);
-    Game { folder: a.folder.clone(), character: s.character, class, last_line: a.last_line }
+    // Asked through an open file: the folder's own list can be out of date while the game writes.
+    let log_size = a.log.as_ref().and_then(|p| fs::File::open(p).ok()?.metadata().ok()).map_or(0, |m| m.len());
+    Game { folder: a.folder.clone(), character: s.character, class, last_line: a.last_line, log: a.log.clone(), log_size, split: a.settings.split, split_mb: a.settings.split_mb(), split_error: a.split_error.clone() }
 }
+/// "Split the log": on or off, and over how many MB.
+#[tauri::command]
+fn set_split(app: State<Shared>, on: Option<bool>, mb: Option<u32>) { let mut a = app.lock().unwrap(); if let Some(x) = on { a.settings.split = x; } if let Some(x) = mb { a.settings.split_mb = Some(x.clamp(1, split::MOST)); } a.split_error = None; save(&a.settings); }
+/// The log in the Explorer.
+#[tauri::command]
+fn show_log(app: State<Shared>) { if let Some(p) = app.lock().unwrap().log.clone().filter(|p| p.is_file()) { if !testing() { let mut x = std::ffi::OsString::from("/select,"); x.push(&p); let _ = std::process::Command::new("explorer").arg(x).spawn(); } } }
 
 /// Follows this game from now on. `keep`: also the next time.
 fn go_to(app: &AppHandle, p: PathBuf, keep: bool) {
@@ -386,12 +402,18 @@ fn follow_log(app: AppHandle) {
     // The meter is redrawn about three times a second. A warning cannot wait that long, so the log is read more often.
     let (mut news, mut drawn) = (false, std::time::Instant::now());
     let mut follower: Option<follow::Follower> = None;
+    let mut looked: Option<std::time::Instant> = None;
     let (mut was_live, mut with) = (false, vec![]);
     loop {
         let state = app.state::<Shared>();
         {
             let mut a = state.lock().unwrap();
-            if std::mem::take(&mut a.folder_changed) || follower.is_none() { follower = a.folder.clone().map(follow::Follower::new); }
+            if std::mem::take(&mut a.folder_changed) || follower.is_none() { follower = a.folder.clone().map(follow::Follower::new); looked = None; }
+        }
+        // At the start, before anything is read, and then now and then: when another character plays, or the game was closed.
+        if let (Some(f), true) = (follower.as_mut(), looked.is_none_or(|t| t.elapsed() >= SPLIT)) {
+            looked = Some(std::time::Instant::now()); let mb = { let a = state.lock().unwrap(); a.settings.split.then(|| a.settings.split_mb()) };
+            if let Some(mb) = mb { let (moved, wrong) = f.split(mb, || !find::running().is_empty()); let mut a = state.lock().unwrap(); a.split_error = wrong; for (from, to) in moved { let _ = a.jobs.send(saved::Job::Moved(from, to)); } }
         }
         if let Some(f) = follower.as_mut() {
             let (switched, lines) = f.poll();
@@ -399,7 +421,7 @@ fn follow_log(app: AppHandle) {
             if a.folder_changed { continue; }                                    // these lines are from the folder that was just left
             if switched {
                 let l = f.log.as_ref().unwrap();
-                a.done.clear(); a.tracker = Some(Tracker::new(&l.name).knowing(&a.spells)); a.who = Some((l.server.clone(), l.name.clone()));
+                a.done.clear(); a.tracker = Some(Tracker::new(&l.name).knowing(&a.spells)); a.who = Some((l.server.clone(), l.name.clone())); a.log = Some(l.path.clone());
             }
             let mut ended = vec![];
             if let Some((at, _)) = lines.iter().rev().find_map(|l| split_time(l)) { a.last_line = Some(at); }
@@ -459,7 +481,7 @@ fn main() {
     if one::name().is_some() { b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| { if let Some(w) = app.get_webview_window("overlay") { front::show(&w); } })); }
     b
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file])
+        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, set_split, show_log, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file])
         .setup(|app| {
             let h = app.handle().clone();
             let settings: Settings = fs::read_to_string(home::settings().join("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
@@ -471,7 +493,7 @@ fn main() {
             let (jobs, work) = mpsc::channel(); app.manage(saved::Shared::default());
             let warn = warn::Warn::new(Some(home::triggers()), voice::start(), settings.loud.unwrap_or(LOUD), settings.text_size.unwrap_or(1.0), settings.text_at, settings.bars_at); let any = warn.any(); app.manage(Mutex::new(warn)); app.manage(Mutex::new(share::Post::new(Some(home::settings().join("shared.json")))));
             let spells = Arc::new(Spells::load(include_str!("../../../data/spells.tsv")));
-            app.manage(Mutex::new(App { known: (*spells).clone(), picked: None, jobs, healers: curse::Healers::open(home::settings().join("cure curse.json")), settings, folder, folder_changed: false, tracker: None, who: None, done: vec![], details: None, show_deaths: false, show_fight: false, last_line: None, pushed: [None; 2], spells }));
+            app.manage(Mutex::new(App { known: (*spells).clone(), picked: None, jobs, healers: curse::Healers::open(home::settings().join("cure curse.json")), settings, folder, folder_changed: false, tracker: None, who: None, done: vec![], details: None, show_deaths: false, show_fight: false, last_line: None, log: None, split_error: None, pushed: [None; 2], spells }));
             let (past, trig, set, reset, bye) = (MenuItem::with_id(app, "past", "Past fights", true, None::<&str>)?, MenuItem::with_id(app, "triggers", "Triggers", true, None::<&str>)?, MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?, MenuItem::with_id(app, "reset", "Move to the middle of the screen", true, None::<&str>)?, MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?);
             TrayIconBuilder::new().icon(icon::tray().unwrap_or_else(|| app.default_window_icon().unwrap().clone())).tooltip("EQ2 Combat Companion").menu(&Menu::with_items(app, &[&past, &trig, &set, &reset, &bye])?)
                 .on_menu_event(|app, e| match e.id.as_ref() { "quit" => leave(app), "past" => { let app = app.clone(); tauri::async_runtime::spawn(open_history(app, None, false)); } "triggers" => { let app = app.clone(); tauri::async_runtime::spawn(triggers::open_triggers(app, Some(String::new()))); } "settings" => { let app = app.clone(); tauri::async_runtime::spawn(open_settings(app)); } _ => middle(app.clone()) }).build(app)?;
