@@ -323,7 +323,7 @@ The author's words: "GitHub repository where people can contribute triggers ... 
 
 `private/library_test.py` plays GitHub on this computer (`EQ2_LIBRARY`, only while testing) and counts what is asked, `private/library_more.py` does a send-in that is too long, the themes, and the real connection to GitHub.
 
-**The project for it** is ready in a folder of its own beside this one, `eq2cc-triggers`, and not on GitHub yet. Until it is, "Send in" leads to a page that does not exist. In it:
+**The project for it** is [DronaEQ2/eq2cc-triggers](https://github.com/DronaEQ2/eq2cc-triggers), public since 26 Dec 2026, with its working copy in a folder of its own beside this one. The real app has loaded it from there. **Not tried yet**: a real issue, the list under it, and `add`. In it:
 - `library.json` with the ten starter triggers.
 - `tools/library.py`, run by GitHub itself. Under a new issue it writes what is in it, in words, and what to look at twice. A comment `add`, or `add 1 3`, from the owner puts it in and closes the issue. Its rules for what a trigger may be are those of `share::safe`, `Trigger::tidy` and `Trigger::same`: **a new kind of trigger, or a new field, has to be added there too**, or it is refused or dropped.
 - What was looked at is what goes in: each list carries a mark of the text it was made from. If the text was changed since, nothing is added and there is a new list.
