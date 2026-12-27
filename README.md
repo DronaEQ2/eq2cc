@@ -90,7 +90,7 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 
 ![Buffs by class](docs/pictures/classes.png)
 
-**[The library](https://github.com/DronaEQ2/eq2cc-triggers).** The third tab holds triggers that other players made. Pick a zone or a class, tick what you want and press Add: it is copied to your own, where you can change it. What you have already is marked and never overwritten. With **Send in yours** you give your own to everybody. The library is off until you switch it on. It is a list on GitHub, and somebody looks at everything before it goes in. Your guild can have a library of its own: add its address in Settings, Library. Those are not checked by us.
+**[The library](https://github.com/DronaEQ2/eq2cc-triggers).** The third tab holds triggers that other players made. Pick a zone or a class, tick what you want and press Add: it is copied to your own, where you can change it. What you have already is marked and never overwritten. With **Send in yours** you give your own to everybody. The library is off until you switch it on. It is a list on GitHub, which you can also [read there](https://github.com/DronaEQ2/eq2cc-triggers/blob/master/TRIGGERS.md), and somebody looks at everything before it goes in. Your guild can have a library of its own: add its address in Settings, Library. Those are not checked by us.
 
 ![The library](docs/pictures/library.png)
 

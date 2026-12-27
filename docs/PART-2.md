@@ -327,6 +327,7 @@ The author's words: "GitHub repository where people can contribute triggers ... 
 - `library.json` with the ten starter triggers.
 - `tools/library.py`, run by GitHub itself. Under a new issue it writes what is in it, in words, and what to look at twice. A comment `add`, or `add 1 3`, from the owner puts it in and closes the issue. Its rules for what a trigger may be are those of `share::safe`, `Trigger::tidy` and `Trigger::same`: **a new kind of trigger, or a new field, has to be added there too**, or it is refused or dropped.
 - What was looked at is what goes in: each list carries a mark of the text it was made from. If the text was changed since, nothing is added and there is a new list.
+- `TRIGGERS.md` is the library as a page to read, for people without eq2cc or an account. The program writes it with every `add`, and after every upload in case `library.json` was changed by hand. What strangers wrote stands there as it is only if nothing in it means something to GitHub, otherwise inside code marks.
 - Nobody counts twice, and only the account that sent words in can change them. A nickname proves nothing, since anybody can type it.
 
 `private/library_way.py` goes the whole way: the real app sends, the real program lists and adds, and a second player's app shows and takes it. Only GitHub is pretended.
