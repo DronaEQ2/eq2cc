@@ -1,8 +1,8 @@
-//! Gets one file from the internet, with what Windows has for that: its proxy, its certificates. Only the library uses it, and only while it is switched on.
+//! Gets one file from the internet, with what Windows has for that: its proxy, its certificates. Only the library and the look for a new version use it, and only while they are switched on.
 //! It says "eq2cc" and which file it wants, nothing else.
 /// Why there is nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Why { /** Nothing at this address. */ Missing, /** No connection, or no good answer. */ Offline, TooBig }
+pub enum Why { /** Nothing at this address. */ Missing, /** No connection, or no good answer. */ Offline, TooBig, /** Whoever asked does not want it any more. */ Stopped }
 
 /// `url`: http or https, a host, maybe a port, a path.
 fn parts(url: &str) -> Option<(bool, &str, u16, String)> {
@@ -10,8 +10,10 @@ fn parts(url: &str) -> Option<(bool, &str, u16, String)> {
     let (host, port) = match host.split_once(':') { Some((h, p)) => (h, p.parse().ok()?), None => (host, if secure { 443 } else { 80 }) }; (!host.is_empty()).then(|| (secure, host, port, format!("/{path}")))
 }
 
+pub fn get(url: &str, most: usize) -> Result<Vec<u8>, Why> { get_slowly(url, most, &mut |_| true) }
+/// `step` hears how many bytes are there, and says whether to go on.
 #[cfg(windows)]
-pub fn get(url: &str, most: usize) -> Result<Vec<u8>, Why> {
+pub fn get_slowly(url: &str, most: usize, step: &mut dyn FnMut(usize) -> bool) -> Result<Vec<u8>, Why> {
     use windows::{core::{w, HSTRING, PCWSTR}, Win32::Networking::WinHttp::*};
     struct H(*mut core::ffi::c_void); impl Drop for H { fn drop(&mut self) { if !self.0.is_null() { let _ = unsafe { WinHttpCloseHandle(self.0) }; } } }
     let h = |p: *mut core::ffi::c_void| if p.is_null() { Err(Why::Offline) } else { Ok(H(p)) }; let no = |_: windows::core::Error| Why::Offline;
@@ -25,11 +27,11 @@ pub fn get(url: &str, most: usize) -> Result<Vec<u8>, Why> {
         let (mut code, mut n) = (0u32, 4u32); WinHttpQueryHeaders(r.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, PCWSTR::null(), Some((&raw mut code).cast()), &mut n, std::ptr::null_mut()).map_err(no)?;
         match code { 200 => {} 400..=499 if code != 429 && code != 407 => return Err(Why::Missing), _ => return Err(Why::Offline) }
         let (mut all, mut part) = (vec![], vec![0u8; 1 << 16]);
-        loop { let mut n = 0u32; WinHttpReadData(r.0, part.as_mut_ptr().cast(), part.len() as u32, &mut n).map_err(no)?; if n == 0 { return Ok(all); } all.extend_from_slice(&part[..n as usize]); if all.len() > most { return Err(Why::TooBig); } }
+        loop { let mut n = 0u32; WinHttpReadData(r.0, part.as_mut_ptr().cast(), part.len() as u32, &mut n).map_err(no)?; if n == 0 { return Ok(all); } all.extend_from_slice(&part[..n as usize]); if all.len() > most { return Err(Why::TooBig); } if !step(all.len()) { return Err(Why::Stopped); } }
     }
 }
 #[cfg(not(windows))]
-pub fn get(url: &str, _: usize) -> Result<Vec<u8>, Why> { parts(url).ok_or(Why::Missing)?; Err(Why::Offline) }
+pub fn get_slowly(url: &str, _: usize, _: &mut dyn FnMut(usize) -> bool) -> Result<Vec<u8>, Why> { parts(url).ok_or(Why::Missing)?; Err(Why::Offline) }
 
 /// Text in an address.
 pub fn escaped(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { char::from(b).to_string() } else { format!("%{b:02X}") }).collect() }
@@ -53,6 +55,7 @@ mod tests {
             let (code, body) = if q.starts_with("GET /here ") { ("200 OK", "hello".to_string()) } else if q.starts_with("GET /big ") { ("200 OK", "x".repeat(200_000)) } else if q.starts_with("GET /asks ") { ("200 OK", q.clone()) } else if q.starts_with("GET /broken ") { ("500 Oh", String::new()) } else { ("404 Not Found", "nothing".into()) };
             let _ = c.write_all(format!("HTTP/1.1 {code}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()); });
         assert_eq!(get(&format!("{at}/here"), 100), Ok(b"hello".to_vec())); assert_eq!(get(&format!("{at}/gone"), 100), Err(Why::Missing)); assert_eq!(get(&format!("{at}/big"), 100_000), Err(Why::TooBig)); assert_eq!(get(&format!("{at}/broken"), 100), Err(Why::Offline)); assert_eq!(get("http://127.0.0.1:9/x", 100), Err(Why::Offline));
+        let mut seen = vec![]; assert_eq!(get_slowly(&format!("{at}/big"), 300_000, &mut |n| { seen.push(n); true }).unwrap().len(), 200_000); assert_eq!(seen.last(), Some(&200_000)); assert_eq!(get_slowly(&format!("{at}/big"), 300_000, &mut |_| false), Err(Why::Stopped));
         // What is sent: the file that is wanted, and that it is us. No name of a player, computer or language.
         let q = String::from_utf8(get(&format!("{at}/asks"), 5000).unwrap()).unwrap(); let mut names: Vec<String> = q.lines().skip(1).filter_map(|l| Some(l.split_once(':')?.0.to_lowercase())).collect(); names.sort(); assert_eq!(names, ["accept-encoding", "connection", "host", "user-agent"], "{q}"); assert!(q.contains("User-Agent: eq2cc\r\n"), "{q}");
     }

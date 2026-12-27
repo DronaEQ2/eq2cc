@@ -3,6 +3,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { emit, listen } from "@tauri-apps/api/event";
 import { chosen, followWindows, THEMES, wear, windowsIsLight, type Theme } from "./theme";
 import type { View } from "./library";
+import { act, fresh, isOlder, update } from "./newer";
 import { BIGGEST, classIcon, clock, esc, GEAR, look, setLook, SMALLEST } from "./common";
 
 type Game = { folder: string | null; character: string | null; class: string; last_line: number | null; log: string | null; log_size: number; split: boolean; split_mb: number; split_error: string | null };
@@ -57,7 +58,7 @@ async function section() {
   if (at === "Library") {
     const v = await invoke<View>("library", { list: false }), sw = (what: string, on: boolean) => `<button class="sw${on ? "" : " off"}" data-lib="${esc(what)}" role="switch" aria-checked="${on}"></button>`;
     const libs = v.libs.map((l, i) => { const small = `${l.ours ? "Ours, we look at everything in it" : `<span class="warn wraps">Not checked by us.</span> ${esc(l.at)}`}. ${l.wrong ? `<span class="warn">${esc(l.wrong)}</span>` : `${l.count} trigger${l.count === 1 ? "" : "s"}`}`; return row(esc(l.name), small, `${i ? `<button class="tb" data-lib="up|${esc(l.at)}" title="If two have the same trigger, the upper one counts">▲</button>` : ""}${l.ours ? "" : `<button class="tb" data-lib="drop|${esc(l.at)}">Remove</button>`}${sw(`${l.on ? "off" : "on"}|${l.at}`, l.on)}`); }).join("");
-    return row("Use the library", v.on ? "Triggers from other players, on the Triggers page" : "Off: eq2cc never goes online", sw("use", v.on)) + (!v.on ? "" : libs + row("If its author changes one of yours", v.auto ? "It is changed, unless you wrote your own words" : "It asks first, on the Triggers page", `<span class="either">${[["ask", "Ask"], ["auto", "Just do it"]].map(([k, t]) => `<button class="tb${(k === "auto") === v.auto ? " on" : ""}" data-lib="${k}">${t}</button>`).join("")}</span>`)
+    return row("Use the library", v.on ? "Triggers from other players, on the Triggers page" : "Off: nothing is downloaded for it", sw("use", v.on)) + (!v.on ? "" : libs + row("If its author changes one of yours", v.auto ? "It is changed, unless you wrote your own words" : "It asks first, on the Triggers page", `<span class="either">${[["ask", "Ask"], ["auto", "Just do it"]].map(([k, t]) => `<button class="tb${(k === "auto") === v.auto ? " on" : ""}" data-lib="${k}">${t}</button>`).join("")}</span>`)
       + `<div class="addlib">${tried?.count !== undefined && !tried.wrong ? `<div><span class="grow"><b>${esc(tried.name)}</b>, ${tried.count} trigger${tried.count === 1 ? "" : "s"}${tried.by ? `, by ${esc(tried.by)}` : ""}</span><button class="tb" data-lib="no">Cancel</button><button class="tb on" data-lib="add|${esc(tried.at)}">Add it</button></div><div class="hint"><span class="warn">We do not check this one.</span> Triggers are only words and numbers and cannot start programs. But the words can be wrong or rude.</div>`
         : `<div><input class="fld" data-field="address" maxlength="200" spellcheck="false" value="${esc(typed)}" placeholder="github.com/name/project"><button class="tb on" data-lib="try">Add a library</button></div><div class="hint">${tried?.wrong ? `<span class="warn">${esc(tried.wrong)}</span>` : "Your guild or a friend tells you the address."}</div>`}</div>`);
   }
@@ -66,9 +67,14 @@ async function section() {
     return row("Folder", h.error ? `<span class="warn">Fights cannot be saved here. ${esc(h.error)}</span>` : esc(h.folder), button("fights", "Open"))
       + row("Past fights", "Kept until you delete them", button("history", "Show"));
   }
-  return row(`Version ${esc(version)}`, "", Date.now() < sure ? button("reset", "Sure? Click again", "red") : button("reset", "Reset all settings"))
+  const u = await update(), busy = u.stage.kind !== "idle" && u.stage.kind !== "failed", at2 = new Date(u.looked * 1000), when = at2.toDateString() === new Date().toDateString() ? `today at ${clock(u.looked)}` : at2.toLocaleDateString([], { day: "numeric", month: "long" });
+  const known = u.stage.kind === "looking" ? "Looking..." : u.wrong ? `<span class="warn">GitHub does not answer</span>` : u.newer ? `<span class="warn">Version ${esc(u.newer.version)} is here</span>${u.skipped ? ". You skipped it" : ""}` : u.looked ? `Looked ${when}. This is the newest` : "";
+  return row(`Version ${esc(version)}`, known, busy ? button("newer", "Show") : fresh(u) ? button("newer", "See what is new") : button("up:look", "Look now"))
+    + row("Look for new versions", "Once at each start, on GitHub", `<button class="sw${u.look ? "" : " off"}" data-do="up:${u.look ? "no" : "yes"}" role="switch" aria-checked="${!!u.look}"></button>`)
+    + (u.back ? row(isOlder(u.back, u.version) ? `Go back to ${esc(u.back)}` : `Go to ${esc(u.back)} again`, "It lies beside this one, as eq2cc_old.exe", busy ? "" : button("back", isOlder(u.back, u.version) ? "Go back" : "Go")) : "")
     + row("Report a problem", report || "Saves a file to send. No names and no chat in it", button("report", "Save the file"))
-    + `<div class="legal">A fan-made program, not affiliated with or endorsed by Daybreak Game Company. EverQuest II is their trademark. It changes nothing in the game and sends nothing anywhere. It only goes online for the library of triggers, if you switch that on.</div>`;
+    + row("Settings", "Your triggers and fights stay", Date.now() < sure ? button("reset", "Sure? Click again", "red") : button("reset", "Reset all settings"))
+    + `<div class="legal">A fan-made program, not affiliated with or endorsed by Daybreak Game Company. EverQuest II is their trademark. It changes nothing in the game and sends nothing anywhere. It only goes online to look for new versions and for the library of triggers, if you switch those on.</div>`;
 }
 /** Another library, before it is added. */
 type Tried = { at: string; name: string; by: string; count: number; zones: number; wrong: string }; let tried: Tried | null = null, typed = "", writing = false;
@@ -128,6 +134,9 @@ box.addEventListener("mousedown", e => {
   else if (d.do === "triggers") void invoke("open_triggers", { at: "" });
   else if (d.do === "try") void invoke("try_out", { list: [] });
   else if (d.do === "report") { void invoke("save_report").then(() => "Saved. The Explorer shows it", e => `Could not be saved. ${esc(String(e))}`).then(t => { report = t; void draw(); }); return; }
+  else if (d.do?.startsWith("up:")) { void act(d.do.slice(3)); return; }
+  else if (d.do === "newer") { void invoke("open_update"); return; }
+  else if (d.do === "back") { void act("back"); void invoke("open_update"); return; }
   else if (d.do === "middle") void invoke("middle");
   else if (d.do === "reset") {
     if (Date.now() < sure) { sure = 0; localStorage.clear(); void invoke("reset_settings").then(() => emit("look")); }
@@ -137,6 +146,7 @@ box.addEventListener("mousedown", e => {
 });
 document.addEventListener("contextmenu", e => e.preventDefault());
 void listen("look", () => void draw());
+void listen("update", () => { if (at === "About") void draw(); });
 void listen("library", () => { if (at === "Library") void draw(); });
 void listen("changed", () => { if (at === "Game") void draw(); });
 void listen<boolean>("folder_chosen", e => { wrongFolder = !e.payload; void draw(); });

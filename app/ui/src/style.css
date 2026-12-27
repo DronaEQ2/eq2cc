@@ -425,6 +425,7 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .ttl { display: flex; align-items: center; gap: 12px; font-size: 1.4em; font-weight: 700; white-space: nowrap }
 .ttl > span:first-child { overflow: hidden; text-overflow: ellipsis }
 .ttl small { color: var(--mut); font-size: .64em; font-weight: 500; overflow: hidden; text-overflow: ellipsis }
+.chips2 { display: flex; gap: 7px; flex-wrap: wrap }
 .ttl .tb, .ttl .sw, .ttl .chips2 { font-size: .7em; flex: none }
 .sp { flex: 1 }
 .saying { color: var(--mut); margin: 5px 0 12px; line-height: 1.45 }
@@ -459,7 +460,6 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .loud.calm { color: var(--ink) }
 .fld.known::placeholder { color: inherit; font-weight: 600; opacity: 1 }
 .fld.st { cursor: default; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.chips2 { display: flex; gap: 7px; flex-wrap: wrap }
 .dd { position: relative; flex: none }
 .dd .fld { display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer }
 .dd .fld span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -535,15 +535,15 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .lrow .st { width: 160px; flex: none; text-align: right; font-size: .88em; color: var(--mut); white-space: nowrap }
 .lmore { padding: 0 26px 14px 87px }
 .lmore .hint { padding: 2px 0 4px }
-.pick { display: flex; align-items: center; gap: 13px; padding: 8px 14px; margin: 6px 0; border: 1px solid var(--edge); border-radius: 8px; line-height: 1.4 }
-.pick[data-way] { cursor: pointer }
-.pick[data-way]:hover { background: rgb(var(--lit) / .06) }
-.pick.on, .pick.on[data-way]:hover { border-color: var(--accent); background: var(--sel) }
-.pick.on .mut { color: var(--soft3) }
-.pick .tx { flex: 1; min-width: 0 }
-.pick .tx small { display: block; color: var(--mut) }
-.pick .rd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--dim); flex: none }
-.pick.on .rd { border: 5px solid var(--accent) }
+.wpick { display: flex; align-items: center; gap: 13px; padding: 8px 14px; margin: 6px 0; border: 1px solid var(--edge); border-radius: 8px; line-height: 1.4 }
+.wpick[data-way] { cursor: pointer }
+.wpick[data-way]:hover { background: rgb(var(--lit) / .06) }
+.wpick.on, .wpick.on[data-way]:hover { border-color: var(--accent); background: var(--sel) }
+.wpick.on .mut { color: var(--soft3) }
+.wpick .tx { flex: 1; min-width: 0 }
+.wpick .tx small { display: block; color: var(--mut) }
+.wpick .rd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--dim); flex: none }
+.wpick.on .rd { border: 5px solid var(--accent) }
 .lmeta { display: flex; align-items: center; gap: 24px; color: var(--mut); padding-top: 6px }
 .lmeta b { color: var(--soft) }
 /* What was chosen stays in sight at the bottom, over rows that go on below it. */
@@ -592,3 +592,35 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .where .choice p { flex: 1; font-size: .92em }
 .where .tb { font-size: 1em; padding: 10px 20px; flex: none }
 .legal { padding: 14px 18px; border-top: 1px solid rgb(var(--lit) / .055); color: var(--mut); font-size: .82em; line-height: 1.5 }
+
+/* A newer version of the app: the arrow and the line on the meter, and the window about it. */
+.x.gear.uparrow { color: var(--accent) }
+.upline { display: flex; align-items: center; gap: 8px; padding: 9px 20px 9px 14px; background: var(--sel); border-top: 1px solid var(--accent); font-weight: 600; color: var(--strong) }
+.upline > span { flex: 1; min-width: 0 }
+.upline .tb { flex: none; box-shadow: inset 0 0 0 1px var(--accent) }
+.upline.done { background: rgb(var(--green) / .22); border-color: rgb(var(--green)); color: var(--ink) }
+.upline.done .tb { box-shadow: none; color: var(--ink) }
+.upask { padding: 12px 18px 15px; border-top: 1px solid var(--line); line-height: 1.45 }
+.upask p { margin: 3px 0 11px; color: var(--mut) }
+.upask .tb { padding: 7px 16px; margin-right: 8px }
+.updater { width: 560px; --solid: .98 }
+.upage { padding: 20px 26px 22px; line-height: 1.5 }
+.upage h2 { margin: 0 0 5px; font-size: 24px; line-height: 1.25; color: var(--strong) }
+.upage p { color: var(--mut) }
+.upage ul { margin: 12px -12px 4px 0; padding: 0 12px 0 0; list-style: none; max-height: 330px; overflow-y: auto }
+.upage li { position: relative; padding: 5px 0 5px 24px; color: var(--soft) }
+.upage li b { color: var(--strong) }
+.upage li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent) }
+.upbts { display: flex; align-items: center; gap: 10px; margin-top: 18px }
+.upbts .grow { flex: 1 }
+.upbts .tb { padding: 10px 20px; font-size: 1em }
+.uplink { padding: 6px 0; color: var(--mut); font-size: .92em; text-decoration: underline; text-underline-offset: 3px }
+.uplink:hover { color: var(--strong) }
+.upsmall { margin-top: 14px; font-size: .9em }
+.upwhy { margin-top: 10px; padding: 9px 13px; border-radius: 7px; background: rgb(var(--lit) / .06); font-size: .9em; overflow-wrap: anywhere }
+.upbar { height: 10px; margin: 18px 0 9px; border-radius: 5px; background: var(--edge); overflow: hidden }
+.upbar i { display: block; height: 100%; border-radius: 5px; background: var(--accent) }
+.upsteps { margin-top: 12px; color: var(--mut) }
+.upsteps div { padding: 3px 0 }
+.upsteps .past1 { color: var(--good) }
+.upsteps .now1 { color: var(--strong); font-weight: 600 }

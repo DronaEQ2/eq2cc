@@ -30,7 +30,7 @@ mod tests {
     use super::*;
     /// WebView2 and Tauri each have a place of their own in the player's Windows folders. They take it whenever a window does not say otherwise.
     #[test] fn nothing_is_kept_outside_our_folder() {
-        let all = [include_str!("main.rs"), include_str!("triggers.rs"), include_str!("warn.rs"), include_str!("find.rs"), include_str!("front.rs"), include_str!("share.rs"), include_str!("saved.rs"), include_str!("problem.rs"), include_str!("voice.rs"), include_str!("library.rs"), include_str!("web.rs")].concat();
+        let all = [include_str!("main.rs"), include_str!("triggers.rs"), include_str!("warn.rs"), include_str!("find.rs"), include_str!("front.rs"), include_str!("share.rs"), include_str!("saved.rs"), include_str!("problem.rs"), include_str!("voice.rs"), include_str!("library.rs"), include_str!("web.rs"), include_str!("update.rs")].concat();
         let n = |what: &str| all.matches(what).count(); let windows = n("WebviewWindowBuilder::new(") + n("WebviewWindowBuilder::from_config("); assert!(windows >= 6, "{windows}"); assert_eq!(n(".data_directory(crate::home::settings())"), windows);
         let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap(); assert!(conf["app"]["windows"].as_array().unwrap().iter().all(|w| w["create"] == false), "or it is made before we can say where");
         for bad in ["app_config_dir", "app_data_dir", "app_local_data_dir", "app_cache_dir", "APPDATA"] { assert_eq!(n(bad), 0, "{bad}"); }

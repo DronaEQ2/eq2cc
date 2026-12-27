@@ -109,7 +109,7 @@ fn address(s: &str) -> Option<String> {
 }
 /// Where the files are. EQ2_LIBRARY: a pretended GitHub, while testing.
 fn fetch(at: &str) -> Result<Vec<u8>, Why> { let site = std::env::var("EQ2_LIBRARY").ok().filter(|_| crate::testing()).unwrap_or_else(|| "https://raw.githubusercontent.com".into()); web::get(&format!("{site}/{at}/HEAD/library.json"), LARGEST) }
-fn why(w: Why) -> &'static str { match w { Why::Missing => "There is no library at this address.", Why::Offline => "GitHub cannot be reached.", Why::TooBig => "That is too big for a library." } }
+fn why(w: Why) -> &'static str { match w { Why::Missing => "There is no library at this address.", Why::Offline | Why::Stopped => "GitHub cannot be reached.", Why::TooBig => "That is too big for a library." } }
 
 /// Gets all libraries anew, beside everything else.
 fn look(app: &AppHandle, force: bool) {

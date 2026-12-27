@@ -128,8 +128,17 @@ installed or run; that view comes from their docs. The app only reads a text fil
 - Group members come **from the log**, never from Census. Anyone who damages, heals, wards, cures or is hit counts, even with 0 damage.
 - A pet's damage goes to its owner. A pet with its own name is shown as a separate person (the author, 22 Dec; replaces the right-click idea).
 - After a fight ends, the overlay keeps showing it until the next one starts.
-- The meter never waits for the internet. It works fully offline. The only thing that goes online is the library of triggers, off until it is switched on (`library.rs`, `web.rs`; "The library" in PART-2).
+- The meter never waits for the internet. It works fully offline. Only two things go online, each after a yes: the library of triggers (`library.rs`, `web.rs`; "The library" in PART-2) and the look for a new version ("Updating itself" below).
 - The class shown is the class **in that fight** (see `LOG-RULES.md`).
+
+## Updating itself (since 0.6.0, `mockups/part30.py`: 1B, 2A, 4A)
+
+- **Asked once**, on the meter: "Look for new versions?" Until then, and after a No, nothing goes online. Yes: once at each start `update.rs` reads `api.github.com/repos/DronaEQ2/eq2cc/releases/latest`. Drafts and test releases do not count.
+- **Told** by a line under the meter until the first fight of this start begins, then only by a blue arrow beside the bell. A last fight from before the start does not count as one, or the line would never be seen in the middle of an evening.
+- **The window** (`update.ts`) shows what is new, from the text of the release, which is our CHANGELOG. After the update the same comes from the program itself.
+- **What happens:** `eq2cc.exe` and its `.sha256` are downloaded, compared, written as `eq2cc_new.exe` and read back. In a fight it waits. Then `eq2cc.exe` becomes `eq2cc_old.exe`, the new one gets its name, `eq2cc_old.exe --helper` is started and this one ends. The helper has no windows: it waits for the end, starts the new one, and waits up to 90 s for `Settings/running.txt`, which the meter page writes once it is drawn. **Every later version has to write that file**, or it would be taken for broken. If the new one ends or hangs, everything is put back and that version is not offered again.
+- **Go back** in Settings, About is the same swap the other way round, so one can also go forward again.
+- The checksum comes from the same place as the program. It finds a broken download, not somebody who has taken over the GitHub account. Against that: a two-step login there, or later a signature with a key that is not on GitHub.
 
 ## Not in part 1
 

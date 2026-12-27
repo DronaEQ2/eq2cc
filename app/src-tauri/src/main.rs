@@ -13,6 +13,7 @@ mod saved;
 mod share;
 mod split;
 mod triggers;
+mod update;
 mod voice;
 mod warn;
 mod web;
@@ -132,6 +133,8 @@ impl App {
         let key = match &self.picked { Some((k, _)) => k.clone(), None => self.who.as_ref().map(|w| Key { server: w.0.clone(), me: w.1.clone(), start: f.start }) };
         Some(Details { show_deaths: false, show_fight: false, list: self.settings.list, whole: self.picked.as_ref().is_some_and(|p| p.0.is_none()), key, breakdown: f.breakdown(&p.name, &self.known), fight: v })
     }
+    /// In a fight right now.
+    fn live(&self) -> bool { self.tracker.as_ref().and_then(Tracker::current).is_some_and(|c| now() - c.last <= GAP) }
     /// Who is in the group now, with their classes. In the first fight with somebody only that fight knows the class.
     fn group(&self) -> Vec<(String, String)> {
         let mut v = self.tracker.as_ref().map(Tracker::group).unwrap_or_default();
@@ -393,7 +396,7 @@ fn middle(app: AppHandle) {
 #[tauri::command]
 fn reset_settings(app: AppHandle) {
     { let s = app.state::<warn::Shared>(); let mut w = s.lock().unwrap(); (w.at, w.bars_at, w.loud) = (None, None, LOUD); } warn::resize(&app, 1.0);
-    app.state::<library::Shared>().lock().unwrap().reset(); let _ = app.emit("library", ());
+    app.state::<library::Shared>().lock().unwrap().reset(); let _ = app.emit("library", ()); update::reset(&app);
     { let state = app.state::<Shared>(); let mut a = state.lock().unwrap(); a.settings = Settings::default(); front::ALWAYS.store(false, Relaxed); save(&a.settings); a.go_to(None); }
     find::look(&app); middle(app.clone()); let _ = app.emit("changed", ());
 }
@@ -437,7 +440,7 @@ fn follow_log(app: AppHandle) {
             for x in ended { if let Some(w) = &a.who { let _ = a.jobs.send(saved::Job::Fight(w.0.clone(), x.clone())); } a.keep(x); }
             // The running fight may have turned out to include the one before it.
             if let Some(s) = a.tracker.as_ref().and_then(Tracker::current).map(|c| c.start) { a.done.retain(|f| f.last < s); }
-            let live = a.tracker.as_ref().and_then(Tracker::current).is_some_and(|c| now() - c.last <= GAP);
+            let live = a.live();
             let n = warn::Now { me: a.who.as_ref().map_or(String::new(), |w| w.1.clone()), zone: a.tracker.as_ref().map_or(String::new(), |t| t.zone().into()), people: a.tracker.as_ref().map(Tracker::people).unwrap_or_default() }; let spells = a.spells.clone();
             // The list of triggers shows who is in the group.
             let team = if lines.is_empty() && !switched && !over { None } else { a.tracker.as_ref().map(Tracker::group).filter(|g| *g != with) };
@@ -464,7 +467,7 @@ fn moved(w: &Window) {
     let text = if matches!(w.label(), "warning" | "timers") { match warn::moved(app, w.label(), p.x, p.y, z.width) { Some(at) => Some(at), None => return } } else { None };
     let state = app.state::<Shared>(); let mut a = state.lock().unwrap();
     if text.is_some() { if w.label() == "timers" { a.settings.bars_at = text; } else { a.settings.text_at = text; } save(&a.settings); return; }
-    if w.label() == "settings" { return; }
+    if matches!(w.label(), "settings" | "update") { return; }
     if w.label() == "triggers" { if !w.is_visible().unwrap_or(false) || p.y == 3000 && testing() { return; } a.settings.triggers = Some((p.x, p.y, z.width, z.height)); save(&a.settings); return; }
     if w.label() == "details" { if !w.is_visible().unwrap_or(false) { return; } a.settings.details = Some((p.x, p.y, z.width, z.height)); } else {
         let own = |v: i32, pushed: Option<(i32, i32)>| Some(match pushed { Some((home, put)) if put == v => home, _ => v });
@@ -479,12 +482,13 @@ fn closed(w: &Window) {
 }
 
 fn main() {
+    if update::helper() { return; }
     problem::listen(); one::tell(); if !home::ready() || !problem::webview_there() { return; }
     let mut b = tauri::Builder::default();
     if one::name().is_some() { b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| { if let Some(w) = app.get_webview_window("overlay") { front::show(&w); } })); }
     b
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, set_split, show_log, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file, library::library, library::library_heard, library::library_look, library::library_set, library::library_take, library::library_news, library::library_wrong, library::library_try, library::library_change, library::send_page, library::send_in])
+        .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, set_split, show_log, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file, library::library, library::library_heard, library::library_look, library::library_set, library::library_take, library::library_news, library::library_wrong, library::library_try, library::library_change, library::send_page, library::send_in, update::drawn, update::update, update::update_do, update::open_update, update::fit_update, update::close_update])
         .setup(|app| {
             let h = app.handle().clone();
             let settings: Settings = fs::read_to_string(home::settings().join("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
@@ -500,6 +504,7 @@ fn main() {
             let (past, trig, set, reset, bye) = (MenuItem::with_id(app, "past", "Past fights", true, None::<&str>)?, MenuItem::with_id(app, "triggers", "Triggers", true, None::<&str>)?, MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?, MenuItem::with_id(app, "reset", "Move to the middle of the screen", true, None::<&str>)?, MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?);
             TrayIconBuilder::new().icon(icon::tray().unwrap_or_else(|| app.default_window_icon().unwrap().clone())).tooltip("EQ2 Combat Companion").menu(&Menu::with_items(app, &[&past, &trig, &set, &reset, &bye])?)
                 .on_menu_event(|app, e| match e.id.as_ref() { "quit" => leave(app), "past" => { let app = app.clone(); tauri::async_runtime::spawn(open_history(app, None, false)); } "triggers" => { let app = app.clone(); tauri::async_runtime::spawn(triggers::open_triggers(app, Some(String::new()))); } "settings" => { let app = app.clone(); tauri::async_runtime::spawn(open_settings(app)); } _ => middle(app.clone()) }).build(app)?;
+            if update::begin(&h) { let h = h.clone(); tauri::async_runtime::spawn(async move { let _ = update::open_update(h).await; }); }
             { let h = h.clone(); thread::spawn(move || saved::run(h, work)); } if !known { find::look(&h); let h = h.clone(); thread::spawn(move || find::watch(h)); } else { app.state::<Shared>().lock().unwrap().read_logs(); }
             if any { let h = h.clone(); thread::spawn(move || { warn::windows(&h); }); }
             { let h = h.clone(); thread::spawn(move || front::watch(h)); } { let h = h.clone(); thread::spawn(move || find::follow_game(h)); } thread::spawn(move || follow_log(h));

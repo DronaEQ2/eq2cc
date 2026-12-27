@@ -31,10 +31,13 @@ The first start reads your old logs and saves the fights in them. That can take 
 | `triggers.json` | Your triggers and timers, with the times learned from your fights |
 | `Saved fights` | Every fight |
 | `Settings` | Everything else |
+| `eq2cc_old.exe` | After an update: the version before, in case you want to go back |
 
 **Starter triggers:** click the bell on the meter, open **From others** and **Waiting for you**, press **Open a file** and choose `starter_triggers.json` in the folder `starter_triggers`. You can also drag the file onto the meter. **Look inside** shows what they are, and **Add** adds them. What you have already stays as it is. One more is built in and switched off: **Shielded**, under General.
 
-**A new version:** close the program and put the new `eq2cc.exe` over the old one. It is also on the [Releases](../../releases/latest) page by itself. Your triggers, fights and settings stay.
+**A new version:** from 0.6.0 on eq2cc can do it itself. At the first start it asks once whether it may look on GitHub at each start. If there is something newer, a line on the meter says so, you see what is new and press **Update now**. It never happens by itself, and never in a fight. If the new version does not start on your PC, the old one comes back. You can also go back in Settings, About.
+
+By hand: close the program and put the new `eq2cc.exe` over the old one. It is on the [Releases](../../releases/latest) page by itself too. Either way your triggers, fights and settings stay.
 
 **A friend's triggers:** if you have none yet, close the program and put their `triggers.json` beside `eq2cc.exe`. If you have your own, drag their file onto the Triggers page and choose which ones to add.
 
@@ -99,7 +102,7 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 ## What it does not do
 
 - It changes nothing in the game. In the game's folder it touches only the log, and only if you switch on **Split the log**: a log that has grown too big is then renamed. Nothing is deleted.
-- It sends nothing anywhere. It goes online only for the library of triggers, if you switch that on, and then it only downloads a list from GitHub. If you send in a trigger, your own browser opens and you see everything that goes along.
+- It sends nothing anywhere. It goes online for two things, each only if you say yes: to look for a new version, and for the library of triggers. Both only download from GitHub, which sees your internet address, as every website does. If you send in a trigger, your own browser opens and you see everything that goes along.
 - It keeps nothing outside its own folder.
 
 To remove it, delete its folder.

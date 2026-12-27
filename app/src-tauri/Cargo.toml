@@ -19,6 +19,8 @@ serde_json = "1"
 png = "0.18"
 base64 = "0.22"
 flate2 = "1"
+# Is a new version the file that was published? Tauri uses the same already.
+sha2 = "0.11"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 arboard = { version = "3.7.0", default-features = false }
 

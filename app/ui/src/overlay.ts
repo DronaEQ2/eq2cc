@@ -3,6 +3,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { BELL } from "./pictures";
 import { isLight, theme } from "./theme";
 import { lines, type Sort, type Tab } from "./chat";
+import { act, ARROW, fresh, line, update, type Update } from "./newer";
 import { badge, BIGGEST, classIcon, clock, colour, esc, GEAR, late, look, NORMAL, num, present, skull, SMALLEST, time, WIDE, type Fight, type Outcome, type Player } from "./common";
 
 type Past = { title: string; outcome: Outcome; start: number; secs: number; dps: number };
@@ -59,7 +60,9 @@ const COPY = `<svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentCol
 /** Locked, the meter can be neither dragged nor resized by hand. */
 const lock = (on: boolean) => `<svg viewBox="0 0 24 24" width="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${on ? "M8 11V7.5a4 4 0 0 1 8 0V11" : "M8 11V7.5a4 4 0 0 1 7.8-1.2"}"/></svg>`;
 const grab = () => `<div class="grab"${locked ? "" : " data-tauri-drag-region"}></div>`;
-let copied = 0, waiting = 0;
+let copied = 0, waiting = 0, newer: Update | null = null;
+/** A fight has begun since the meter was started. A last fight from before is shown too, and that one does not count. */
+let fought = false;
 
 /** Counts down without redrawing everything: see tick(). */
 function pill(ready: number, secs: number) {
@@ -124,7 +127,7 @@ async function draw() {
     if (picked === null) liveThen = s.live;
     shown = s.fight?.start ?? 0;
     const f = s.fight, past = picked !== null; now = f;
-    const x = `<button class="x gear${waiting ? "" : " away"}" data-triggers title="${waiting ? `${waiting} from others wait for you` : "Triggers and timers"}"${waiting ? ` style="color:var(--warn)"` : ""}>${BELL(waiting > 0)}</button><button class="x gear away" data-all title="All past fights">${PAST}</button><button class="x gear away" data-settings title="Settings">${GEAR}</button><button class="x gear lock" data-lock title="${locked ? "Locked. Press to move the meter again" : "Lock the meter in its place"}">${lock(locked)}</button><button class="x quit" data-quit title="Close the meter">✕</button>`;
+    const x = `${newer && fresh(newer) ? `<button class="x gear away uparrow" data-up="open" title="Version ${esc(newer.newer!.version)} is here">${ARROW}</button>` : ""}<button class="x gear${waiting ? "" : " away"}" data-triggers title="${waiting ? `${waiting} from others wait for you` : "Triggers and timers"}"${waiting ? ` style="color:var(--warn)"` : ""}>${BELL(waiting > 0)}</button><button class="x gear away" data-all title="All past fights">${PAST}</button><button class="x gear away" data-settings title="Settings">${GEAR}</button><button class="x gear lock" data-lock title="${locked ? "Locked. Press to move the meter again" : "Lock the meter in its place"}">${lock(locked)}</button><button class="x quit" data-quit title="Close the meter">✕</button>`;
     let html: string;
     if (f) {
       const mark = f.live ? `<span class="dot"></span>` : badge(f.outcome);
@@ -136,6 +139,7 @@ async function draw() {
         : !s.character ? `No combat log yet. In the game, type <b>/log</b> to turn it on.` : `Following <b>${esc(s.character)}</b>. Waiting for a fight.`;
       html = `<div class="hd"><span>Combat Companion</span>${grab()}${x}</div><div class="msg">${msg}</div>`;
     }
+    fought ||= s.live !== null; if (s.folder && newer && !fought && !past && !open) html += line(newer);
     const y = box.querySelector(".rows")?.scrollTop ?? 0;
     box.innerHTML = html;
     const r = box.querySelector(".rows"); if (r) r.scrollTop = y;
@@ -150,6 +154,7 @@ async function draw() {
 box.addEventListener("mousedown", e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button, [data-player]"); if (!b || e.button) return;
   const d = b.dataset, deaths = !!(e.target as HTMLElement).closest("[data-deaths]");
+  if (d.up) { void (d.up === "open" ? invoke("open_update") : act(d.up)); return; }
   if (d.tab) { tab = d.tab as Tab; localStorage.setItem("tab", tab); reread(); }
   else if (d.sort) localStorage.setItem("sort", sort = d.sort as Sort);
   else if (d.player) { void invoke("open_details", { player: d.player, start: shown, deaths }); return; }
@@ -170,4 +175,7 @@ void listen("changed", () => void draw());
 /** So many triggers from others wait. Never told in the middle of a fight. */
 void listen<number>("waiting", e => { waiting = e.payload; void draw(); }); void invoke<number>("waiting").then(n => { waiting = n; void draw(); });
 void listen("look", () => { reread(); void draw(); });
-void draw();
+/** A newer version of the app itself. */
+const look2 = () => update().then(u => { newer = u; return draw(); }); void listen("update", () => void look2());
+// The program that started this one waits for this: the meter is there, so the new version works.
+void look2().then(() => invoke("drawn"));

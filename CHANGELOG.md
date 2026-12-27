@@ -2,6 +2,12 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.6.0
+
+- **eq2cc can update itself.** At each start it looks on GitHub whether there is a new version, if you say yes to that once. Then a line on the meter tells you, you see what is new, and one click does the rest. Your triggers, fights and settings stay. It never happens by itself, and never in a fight.
+- If a new version does not start on your PC, the old one comes back by itself. You can also go back in Settings, About.
+- Put right: since 0.5.0 the boss's name at the top of the meter had a thin frame around it.
+
 ## 0.5.0
 
 - The countdown for Cure Curse starts when the spell is cast, not when it cures, so a cast that cured nothing counts too, and an interrupted one does not.

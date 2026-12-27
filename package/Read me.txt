@@ -20,7 +20,8 @@ Triggers you have already stay as they are.
 One more is built in and switched off: "Shielded", under General. It says HOLD when a boss takes hardly any damage.
 
 A NEW VERSION
-Close the program and put the new eq2cc.exe over the old one. Unzipping everything over the old folder is fine too. Your triggers, fights and settings stay: nothing in the zip has their names.
+The program can look for one at each start, if you say yes when it asks. Then one click updates it. The version before stays as eq2cc_old.exe, and Settings, About goes back to it.
+By hand: close the program and put the new eq2cc.exe over the old one. Unzipping everything over the old folder is fine too. Your triggers, fights and settings stay: nothing in the zip has their names.
 
 Everything is kept in this folder and nowhere else. To remove the program, delete the folder.
 Something wrong? Settings, About, Report a problem saves a file without names or chat. Send me that.
