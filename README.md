@@ -51,6 +51,8 @@ By hand: close the program and put the new `eq2cc.exe` over the old one. It is o
 | It needs WebView2 | A free part of Windows from Microsoft that most PCs have. The app opens the download page for you |
 | The meter is off the screen | Right-click its icon beside the clock, Move to the middle of the screen |
 | "Windows does not let it write in this folder" | Move `eq2cc.exe` out of Program Files, to a folder of its own |
+| "GitHub does not answer" | The meter works as before. Try again later. GitHub answers only so many questions an hour for one internet connection |
+| Your friends do not see the meter when you share your screen | Share the whole screen, not only the window of the game. The meter is a window of its own |
 | Anything else | Settings, About, **Report a problem**. It saves a file without names or chat. Open an [issue](../../issues) and add it |
 
 ## The four icons at the top right
@@ -59,9 +61,11 @@ By hand: close the program and put the new `eq2cc.exe` over the old one. It is o
 
 <img src="docs/pictures/icon-fights.svg" width="36" align="center" alt="Clock"> &nbsp;**History.** Every fight that was saved, sorted by zone. Show only bosses, everything, or only wipes. Click a fight to see it again with all its numbers.
 
-<img src="docs/pictures/icon-settings.svg" width="36" align="center" alt="Gear"> &nbsp;**Settings.** Where the game is, where the log is and whether to split it, eight themes, light or dark like Windows if you want, size and see-through, whether it stays on top, what the meter shows, how loud the voice is, where fights are saved, and Report a problem.
+<img src="docs/pictures/icon-settings.svg" width="36" align="center" alt="Gear"> &nbsp;**Settings.** Where the game is, where the log is and whether to split it, eight themes, light or dark like Windows if you want, size and see-through, whether it stays on top, what the meter shows, how loud the voice is, and where fights are saved. Under About: look for new versions, go back to the one before, and Report a problem.
 
 <img src="docs/pictures/icon-lock.svg" width="36" align="center" alt="Padlock"> &nbsp;**Lock.** Drag the meter where you want it, then press the padlock: it can no longer be moved or resized. The other icons hide until the mouse is on the meter. Press it again to unlock.
+
+A small blue arrow to the left of the bell means that there is a new version. Click it to see what is new.
 
 **Size.** Pull a window by a side or a corner. A double click on a corner gives the normal size back.
 
