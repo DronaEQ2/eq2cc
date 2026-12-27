@@ -48,6 +48,9 @@ mod tests {
         assert_eq!(parts("https://a.b/c/d"), Some((true, "a.b", 443, "/c/d".into()))); assert_eq!(parts("http://127.0.0.1:81"), Some((false, "127.0.0.1", 81, "/".into()))); for bad in ["", "ftp://x/y", "https:///x", "http://a:b/"] { assert_eq!(parts(bad), None, "{bad}"); }
         assert_eq!(escaped("a b&c=ä\n"), "a%20b%26c%3D%C3%A4%0A");
     }
+    /// GitHub sends every download on to another host. `cargo test -p eq2cc really -- --ignored`
+    #[cfg(windows)]
+    #[test] #[ignore = "asks the real GitHub"] fn really_from_github() { let b = String::from_utf8(get("https://github.com/DronaEQ2/eq2cc/releases/download/v0.5.0/eq2cc.exe.sha256", 4096).unwrap()).unwrap(); assert!(b.starts_with("544e9e88087a") && b.trim_end().ends_with("eq2cc.exe"), "{b}"); }
     #[cfg(windows)]
     #[test] fn a_file_that_is_there_one_that_is_not_and_one_that_never_ends() {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap(); let at = format!("http://{}", l.local_addr().unwrap());
