@@ -87,15 +87,15 @@ For a fight from a few minutes ago, click the ▾ beside the boss's name. The bu
 
 ![A wipe](docs/pictures/wipe.png)
 
-**Triggers and timers.** The list has three tabs. **My triggers** holds what you have: for every boss, for a class, or for one zone and boss. **Learned** holds what the app found in your own fights: what bosses announce and do, and the buffs of each class. Nothing there does anything until you switch it on, and then it is in My triggers.
+**Triggers and timers.** The list has three tabs. **My triggers** holds what you have: for every boss, for a class, or for one zone and boss. **Learned** holds what the app found in your own fights: what bosses announce and do, and the buffs and debuffs of each class. Nothing there does anything until you switch it on, and then it is in My triggers.
 
 ![Triggers](docs/pictures/triggers.png)
 
 **HOLD and HIT IT.** On bosses where the app has seen a shield a few times, it tells you when your hits stop doing damage and when they count again.
 
-**Buffs of the others.** What each class casts on the group, on one person or on themselves, and how long it lasts, learned from your own fights. Switch one on and it gets a bar that counts down. Many buffs leave nothing in the log, so not every class has some.
+**Buffs and debuffs.** What each class puts on the enemy, and casts on the group, on one person or on themselves, and how long it lasts, learned from your own fights. Switch one on and it gets a bar that counts down. What weakens a boss keeps its bar when it has run out: it turns red and says "missing" until somebody casts it again. Many buffs leave nothing in the log, so not every class has some.
 
-![Buffs by class](docs/pictures/classes.png)
+![Buffs and debuffs by class](docs/pictures/classes.png)
 
 **[The library](https://github.com/DronaEQ2/eq2cc-triggers).** The third tab holds triggers that other players made. Pick a zone or a class, tick what you want and press Add: it is copied to your own, where you can change it. What you have already is marked and never overwritten. With **Send in yours** you give your own to everybody. The library is off until you switch it on. It is a list on GitHub, which you can also [read there](https://github.com/DronaEQ2/eq2cc-triggers/blob/master/TRIGGERS.md), and somebody looks at everything before it goes in. Your guild can have a library of its own: add its address in Settings, Library. Those are not checked by us.
 

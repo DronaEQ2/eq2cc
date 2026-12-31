@@ -28,7 +28,7 @@
   --t0: #c93a40; --t1: #b06f12; --t2: #27805a; --t3: #2f6db5; --t4: #7a49c9; --o1: #ffb84d; --o2: #5cd896; --o3: #7fb8ff; --o4: #c3a2ff;
   /* A boss that takes hardly any damage. */
   --hold: #74b6ff;
-  --bar-ground: rgb(13 19 31 / .92); --scene: linear-gradient(165deg, #46566b 0%, #2c3b36 45%, #1d231c 100%);
+  --bar-ground: rgb(13 19 31 / .92); --bar-missing: rgb(96 24 28 / .92); --bar-missing-edge: rgb(214 84 84); --bar-missing-ink: #ffb4ac; --scene: linear-gradient(165deg, #46566b 0%, #2c3b36 45%, #1d231c 100%);
   --order: #ff6b6b; --alert-back: #2b2410; --alert-lit: #ffd166; --ground: #000; --shade: 5 8 14;
 }
 [data-theme=graphite] {

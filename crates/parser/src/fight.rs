@@ -710,7 +710,7 @@ impl Tracker {
         for p in f.players() { if let Some(c) = self.spells.class_of(f.uses(p)) { self.classes.insert(p.into(), c); } }
         // A buff that shows only by what it does counts if somebody is there who can cast it. In a group each may be named with it, not only who cast it.
         let can = |n: &str, b: &Buff| self.spells.get(&b.spell).is_some_and(|s| self.classes.get(n).is_some_and(|c| s.classes.is_empty() || s.classes.contains(c)));
-        let friends = &f.friends; f.buffs.retain_mut(|b| { if b.how != How::Work || b.by.as_ref().is_some_and(|n| can(n, b)) { return true; } if self.spells.get(&b.spell).is_none_or(|s| s.helps == Some('s') || s.classes.is_empty()) { return false; } b.by = friends.iter().find(|n| can(n, b)).cloned(); b.by.is_some() });
+        let friends = &f.friends; f.buffs.retain_mut(|b| { if b.how != How::Work || b.by.as_ref().is_some_and(|n| can(n, b)) { return true; } if self.spells.get(&b.spell).is_none_or(|s| matches!(s.helps, None | Some('s')) || s.classes.is_empty()) { return false; } b.by = friends.iter().find(|n| can(n, b)).cloned(); b.by.is_some() });
         // Something a friend hit is needed, or it was only a scuffle between strangers.
         if !f.damage.iter().any(|((s, _, d), x)| x.sum > 0.0 && f.friend(s) && !f.friend(d)) { return None; }
         if f.title().1 { self.open = (f.outcome() != Outcome::Kill).then(|| f.clone()); }

@@ -149,6 +149,7 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
   Settings, theme and size of the old name come along once (`bring_all` in `main.rs`). Tried in test copies: not found, a wrong folder, three found, the game started from a second folder (a stand-in program named EverQuest2.exe).
   Found on the way: any folder with "logs" in it was taken for the game, even `C:\Windows`; and the list of player names that keeps them out of git had 100 of about 360.
   Measured: 390 MB of memory with the meter alone, 520 MB with three more windows open, under 1% of one processor core while nothing happens.
+- **0.7.0** (31 Dec, not published yet): what weakens the enemy, one page for each class, and a bar that says "missing". See PART-2 and LOG-RULES, "What weakens the enemy".
 
 ### Build and test
 

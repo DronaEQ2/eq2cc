@@ -141,7 +141,7 @@ struct Shown { key: String, place: Place, ways: Vec<Way>, lo: Option<i64>, hi: O
     /// How often it was in the player's own fights. None: nobody has looked, see `library_heard`.
     times: Option<usize>, pic: Option<Pic>, problem: Option<String>,
     /// The player's own trigger for the same thing, and which way is new since it was picked.
-    have: Option<u64>, news: Option<usize> }
+    have: Option<u64>, news: Option<usize>, /** It weakens an enemy. */ debuff: bool }
 #[derive(Serialize)]
 struct Place1 { at: String, name: String, on: bool, ours: bool, count: usize, wrong: Option<String> }
 #[derive(Serialize)]
@@ -161,8 +161,8 @@ fn show(s: &eq2_store::Store, all: &[Entry], own: &[Trigger], taken: &[Taken], s
             (When::Cue { cue }, Place::Boss { boss, zones }) => Some(zones.iter().map(|z| met.entry((boss.clone(), z.clone())).or_insert_with(|| s.boss(boss, z)).iter().filter(|r| r.cue == *cue || r.cue.is_one_of(cue)).map(|r| r.times).sum::<usize>()).sum()),
             (When::Cue { cue }, _) => Some(general.iter().filter(|r| r.cue == *cue).map(|r| r.times).sum()), (When::Buff { spell } | When::Save { spell }, _) if !spell.is_empty() => Some(buffs.iter().filter(|b| b.spell == *spell).map(|b| b.works.max(b.on_me + b.on_group + b.on_others) + b.saves).sum()), _ => None };
         let problem = match &t.when { When::Line { text, regex } | When::Chat { text, regex } => compile(text, *regex).err(), When::Hand { text } => compile(text, false).err(), _ => None }.map(String::from);
-        let news = have.and_then(|h| taken.iter().find(|x| x.id == h.id)).and_then(|x| { let w = anew(e, x)?; e.ways.iter().position(|y| std::ptr::eq(y, w)) }); let pic = Facts::default().arm(t, &book, spells).pic;
-        Shown { key: key(t), place: t.place.clone(), lo: e.secs.map(|x| x.0), hi: e.secs.map(|x| x.1), with: e.with.clone(), people: e.people, at: e.at.clone(), lib: names.get(&e.lib).cloned().unwrap_or_default(), ours: e.lib == OURS, times, pic, problem, have: have.map(|h| h.id), news, ways: e.ways.clone() }
+        let news = have.and_then(|h| taken.iter().find(|x| x.id == h.id)).and_then(|x| { let w = anew(e, x)?; e.ways.iter().position(|y| std::ptr::eq(y, w)) }); let armed = Facts::default().arm(t, &book, spells); let (pic, debuff) = (armed.pic, armed.debuff);
+        Shown { key: key(t), place: t.place.clone(), lo: e.secs.map(|x| x.0), hi: e.secs.map(|x| x.1), with: e.with.clone(), people: e.people, at: e.at.clone(), lib: names.get(&e.lib).cloned().unwrap_or_default(), ours: e.lib == OURS, times, pic, problem, have: have.map(|h| h.id), news, debuff, ways: e.ways.clone() }
     }).collect()
 }
 /// How often each of these was in the end of the log. For what the saved fights do not know: lines, chat, abilities.

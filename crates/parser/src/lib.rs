@@ -2,6 +2,7 @@
 pub mod boss;
 pub mod buffs;
 pub mod curse;
+pub mod debuffs;
 pub mod fight;
 pub mod learn;
 pub mod line;

@@ -2,7 +2,7 @@
 //! What a boss does is learned from the saved fights (`eq2_parser::boss`), everything else is heard by `eq2_parser::trigger`. Nothing is switched on by itself.
 //! The page where they are chosen is `triggers.rs`.
 use crate::{saved, voice};
-use eq2_parser::{boss::{self, Call, Cue, Row, Timing, Want, Watch, SOMEBODY}, buffs::{chat, Book, BuffRow}, line::split_time, parse_line, shield::{Guard, News, Shield}, trigger::{clean, timing, Ears, Heard, Place, Trigger, When}, Spells};
+use eq2_parser::{boss::{self, Call, Cue, Row, Timing, Want, Watch, SOMEBODY}, buffs::{chat, Book, Buff, BuffRow}, debuffs::Weak, fight::has_a_name, line::{split_time, Event}, parse_line, shield::{Guard, News, Shield}, trigger::{clean, timing, Ears, Heard, Place, Trigger, When}, Spells};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc::Sender, Mutex};
@@ -45,13 +45,21 @@ pub struct Bar { id: u64, name: String, pic: Option<Pic>, colour: u8, start: i64
     /// From here on it is red.
     early: Option<i64>,
     /// How long a shield lasts. `up`: nobody knows, so it counts how long it has been.
-    hold: bool, up: bool, #[serde(skip)] words: String, #[serde(skip)] of: usize, #[serde(skip)] key: String }
+    hold: bool, up: bool,
+    /// Something that weakens an enemy. Of a boss it stays when it is over, and is `missing` until it is cast again.
+    debuff: bool, missing: bool, #[serde(skip)] held: Option<Held>, #[serde(skip)] words: String, #[serde(skip)] of: usize, #[serde(skip)] key: String }
+
+/// Who has weakened whom. `last`: its last tick, and after `quiet` without one it is gone, whatever the time says. Both in milliseconds.
+#[derive(Debug, Clone, PartialEq)]
+struct Held { by: String, on: String, boss: bool, last: i64, quiet: Option<i64> }
 
 /// A trigger with what is known about it: what it leads to, and how long that takes.
 #[derive(Clone)]
 pub struct Armed { pub t: Trigger, pub name: String, pub pic: Option<Pic>, target: Option<Cue>, pub timing: Timing,
     /// Of a buff: how long it lasts. Of a save: until it can be cast again.
-    pub secs: Option<i64>, general: bool }
+    pub secs: Option<i64>, general: bool,
+    /// It weakens an enemy.
+    pub debuff: bool }
 /// What the saved fights teach about everything that is switched on here.
 #[derive(Default, Clone)]
 pub struct Facts { pub rows: HashMap<String, Vec<Row>>, pub general: Vec<Row>, pub buffs: Vec<BuffRow>, pub shields: Vec<Shield> }
@@ -65,7 +73,7 @@ impl Facts {
     }
     fn known(&self, t: &Trigger) -> &[Row] { match &t.place { Place::Boss { boss, .. } => self.rows.get(boss).map_or(&[], |v| v), _ => &self.general } }
     /// How long this spell lasts, and until it can be cast again.
-    fn times(&self, spell: &str, spells: &Spells) -> (i64, i64) { self.buffs.iter().find(|b| b.spell == spell).map(|b| (b.secs, b.again)).or_else(|| spells.get(spell).map(|s| (s.duration.round() as i64, s.recast.round() as i64))).unwrap_or((0, 0)) }
+    fn times(&self, spell: &str, spells: &Spells) -> (i64, i64) { self.buffs.iter().find(|b| b.spell == spell).map(|b| (b.secs, b.again)).or_else(|| spells.get(spell).map(|s| s.weakens.as_ref().map_or((s.duration, s.recast), |w| (w.secs, w.again))).map(|(a, b)| (a.round() as i64, b.round() as i64))).unwrap_or((0, 0)) }
     /// The time of a spell that came along in the file. None if we know it ourselves.
     fn brought(&self, t: &Trigger) -> Option<i64> { if self.taught(t).is_some() { return None; } match t.learned { Some(Timing::After { hi, .. }) => Some(hi), _ => None } }
     /// What our own fights say about its time.
@@ -74,7 +82,7 @@ impl Facts {
         match &t.when { When::Cue { cue } => self.known(t).iter().find(|r| r.cue == *cue).map(|r| r.about(&t.words, t.learned.as_ref())).filter(|x| *x != Timing::Unknown), When::Buff { spell } => self.buffs.iter().find(|b| b.spell == *spell).and_then(|b| every(b.secs)), When::Save { spell } => self.buffs.iter().find(|b| b.spell == *spell).and_then(|b| every(b.again)), _ => None }
     }
     pub fn arm(&self, t: &Trigger, book: &Book, spells: &Spells) -> Armed {
-        let mut a = Armed { t: t.clone(), name: String::new(), pic: None, target: None, timing: Timing::Unknown, secs: None, general: false };
+        let mut a = Armed { t: t.clone(), name: String::new(), pic: None, target: None, timing: Timing::Unknown, secs: None, general: false, debuff: matches!(&t.when, When::Buff { spell } if spells.weakening(spell).is_some()) };
         match &t.when {
             When::Cue { cue } => {
                 let known = self.known(t); let kind = |c: &Cue| known.iter().find(|r| r.cue == *c).map_or("", |r| &r.kind);
@@ -101,7 +109,7 @@ pub struct Warn { file: Option<PathBuf>, kept: Kept, say: Sender<voice::Say>, pu
     /// Who plays, with their class, where, and with whom. The list below is for this place.
     pub me: String, pub class: String, pub place: String, people: HashMap<String, String>, set: Vec<Armed>, watch: Watch,
     /// Which of the list each one in `watch` is.
-    wants: Vec<usize>, ears: Ears, guard: Guard,
+    wants: Vec<usize>, ears: Ears, guard: Guard, weak: Weak,
     /// The player was told of the shield that is up now.
     held: bool, book: Book, spells: Spells, facts: Facts,
     /// Something was chosen, or a fight was learned from, since that list was made.
@@ -139,7 +147,7 @@ fn shielded(k: &mut Kept) { if !k.triggers.iter().any(Trigger::is_shield) { let 
 impl Warn {
     pub fn new(file: Option<PathBuf>, say: Sender<voice::Say>, loud: u8, size: f64, at: Option<(i32, i32)>, bars_at: Option<(i32, i32)>) -> Warn {
         let mut kept = file.as_deref().and_then(read::<Kept>).unwrap_or_default(); shielded(&mut kept);
-        Warn { file, kept, say, loud, size, at, bars_at, arranging: false, me: String::new(), class: String::new(), place: String::new(), people: HashMap::new(), set: vec![], watch: Watch::default(), wants: vec![], ears: Ears::default(), guard: Guard::default(), held: false, book: Book::default(), spells: Spells::default(), facts: Facts::default(),
+        Warn { file, kept, say, loud, size, at, bars_at, arranging: false, me: String::new(), class: String::new(), place: String::new(), people: HashMap::new(), set: vec![], watch: Watch::default(), wants: vec![], ears: Ears::default(), guard: Guard::default(), weak: Weak::default(), held: false, book: Book::default(), spells: Spells::default(), facts: Facts::default(),
             chosen: true, learned: false, fighting: false, texts: vec![], bars: vec![], next: 1, late: vec![], second: 0 }
     }
     pub fn list(&self) -> &[Trigger] { &self.kept.triggers }
@@ -197,8 +205,28 @@ impl Warn {
         if to <= now { return; }
         if let Some(b) = self.bars.iter().position(|b| b.of == of && b.key == key) { if a.t.finish && self.bars[b].from > now { return; } self.bars.remove(b); }
         let id = self.next; self.next += 1; let early = a.t.early.then(|| from - a.t.early_secs * 1000).filter(|e| *e > now);
-        self.bars.push(Bar { id, name, pic, colour: a.t.colour, start, from, to, until: to + 700, early, hold: false, up: false, words: if a.t.early_words.is_empty() { a.t.spoken().into() } else { a.t.early_words.clone() }, of, key: key.into() });
-        self.bars.sort_by_key(|b| (b.from, b.id)); self.bars.truncate(BARS);
+        self.bars.push(Bar { id, name, pic, colour: a.t.colour, start, from, to, until: to + 700, early, hold: false, up: false, debuff: false, missing: false, held: None, words: if a.t.early_words.is_empty() { a.t.spoken().into() } else { a.t.early_words.clone() }, of, key: key.into() });
+        self.sort();
+    }
+    /// The next one to end is on top. What is missing waits at the bottom, and is the first to go if there are too many.
+    fn sort(&mut self) { self.bars.sort_by_key(|b| (b.missing, b.from, b.id)); self.bars.truncate(BARS); }
+
+    /// Something that weakens an enemy hit it. `new`: it was cast again, and is not only ticking.
+    fn weaken(&mut self, of: usize, b: &Buff, new: bool, now: i64) {
+        let (by, on, at) = (b.by.as_deref().unwrap_or(""), b.on.as_deref().unwrap_or(""), b.at * 1000); let old = self.bars.iter().position(|x| x.of == of && x.held.is_some());
+        if !new {
+            // Still there, although it had been given up: the game had stopped, or nobody was near enough to see it.
+            let Some(x) = old.map(|i| &mut self.bars[i]) else { return }; let Some(h) = x.held.as_mut().filter(|h| h.by == by && h.on == on) else { return }; h.last = at;
+            if x.missing && x.to > now { x.missing = false; x.from = x.to; x.until = x.to + 700; self.sort(); } return;
+        }
+        // Next to a boss the others do not count.
+        let boss = has_a_name(on); let was = old.map(|i| (self.bars[i].start, self.bars[i].held.as_ref().is_some_and(|h| h.boss))); if was.is_some_and(|w| w.1) && !boss { return; }
+        let a = self.set[of].clone(); let quiet = self.spells.weakening(&b.spell).and_then(|x| x.1.quiet()).map(|q| q * 1000 + 1000);
+        // On five enemies at once it is still one cast.
+        if was.is_none_or(|w| at - w.0 > 3000) { self.texts.retain(|t| t.of != of); self.play(&a, None); self.show(&a, of, format!("{} on {on}", b.spell), a.pic.clone(), None, now, false); }
+        let Some(secs) = a.t.secs.map(|s| s.1).or(a.secs).filter(|_| a.t.timer) else { return }; if at + secs * 1000 <= now { return; }
+        self.bars.retain(|x| x.of != of); self.bar(&a, of, "", a.t.words.clone(), a.pic.clone(), at, (at + secs * 1000, at + secs * 1000), now);
+        if let Some(x) = self.bars.iter_mut().find(|x| x.of == of) { x.debuff = true; x.held = Some(Held { by: by.into(), on: on.into(), boss, last: at, quiet }); red(x, now); }
     }
 
     /// A boss did something.
@@ -263,8 +291,8 @@ impl Warn {
             self.big(of, words, name, shield_pic(false), a.t.colour, now + HOLD);
         }
         if !a.t.timer { return; } let (id, end) = (self.next, until.unwrap_or(now + NEVER)); self.next += 1; self.bars.retain(|b| b.of != of || b.key != key);
-        self.bars.push(Bar { id, name: if immune { "Immune".into() } else { format!("Shielded, {through}% gets through") }, pic: Some(shield_pic(false)), colour: a.t.colour, start: since, from: end, to: end, until: end, early: None, hold: true, up: until.is_none(), words: String::new(), of, key: key.into() });
-        self.bars.sort_by_key(|b| (b.from, b.id)); self.bars.truncate(BARS);
+        self.bars.push(Bar { id, name: if immune { "Immune".into() } else { format!("Shielded, {through}% gets through") }, pic: Some(shield_pic(false)), colour: a.t.colour, start: since, from: end, to: end, until: end, early: None, hold: true, up: until.is_none(), debuff: false, missing: false, held: None, words: String::new(), of, key: key.into() });
+        self.sort();
     }
     fn big(&mut self, of: usize, words: String, name: String, pic: Pic, colour: u8, until: i64) { let id = self.next; self.next += 1; self.texts.push(Text { id, words, name, pic: Some(pic), colour: Some(colour), from: None, to: None, until, of, ahead: false }); }
 
@@ -280,6 +308,7 @@ impl Warn {
         let mut t = t; let spell = match &t.when { When::Buff { spell } | When::Save { spell } => Some(spell.clone()), _ => None }; let secs = t.secs.map(|s| s.0).or(a.secs).unwrap_or(TRIED); if t.timer { t.secs = Some((cut(secs), cut(secs))); }
         let line = match &t.when { When::Chat { text, .. } | When::Line { text, .. } | When::Hand { text } => text.clone(), _ => String::new() }; let a = Armed { t, ..a }; let k = a.t.id.to_string();
         self.fire(&a, of, &k, Heard { i: of, who: None, spell, secs: None, over: false }, &line, now, now);
+        if let (true, Some(b)) = (a.debuff, self.bars.iter_mut().find(|b| b.of == of && b.key == k)) { b.debuff = true; b.held = Some(Held { by: String::new(), on: String::new(), boss: true, last: now, quiet: None }); red(b, now); }
     }
 
     /// New lines of the log. `fresh`: written since the last time, and not what was there when the log was opened.
@@ -299,6 +328,11 @@ impl Warn {
                 if calls.iter().any(|c| !self.set[self.wants[c.want]].general) { calls.retain(|c| !self.set[self.wants[c.want]].general); }
                 for c in calls { self.call(c, now, false); }
             }
+            if self.set.iter().any(|a| a.debuff) {
+                let hit = { let people = &self.people; self.weak.hear(t, e.as_ref(), &self.spells, &|n| n == me || people.contains_key(n)) };
+                if let Some((b, new)) = hit { let by = b.by.as_deref().unwrap_or(""); let class = self.people.get(by).cloned().unwrap_or_default(); let v: Vec<usize> = (0..self.set.len()).filter(|i| { let a = &self.set[*i]; a.debuff && a.t.whom.is(by, &me, &class) && matches!(&a.t.when, When::Buff { spell } if *spell == *b.spell) }).collect(); for i in v { self.weaken(i, &b, new, now); } }
+                if let Some(Event::Kill { who, .. }) = &e { self.bars.retain(|b| b.held.as_ref().is_none_or(|h| h.on != *who)); }
+            }
             // Last, so that it is known whether the player's own warning for the same moment is up.
             let mut news = vec![]; if let (Some(e), Some(_)) = (&e, self.shield()) { let people = &self.people; let ours = |n: &str| n == me || people.contains_key(n); if fighting { news = self.guard.hear(t, e, &ours); } else { self.guard.learn(e, &ours); } }
             let heard = if self.ears.is_empty() { vec![] } else { let people = &self.people; let buff = self.book.hear(t, s, e.as_ref(), &self.me, &|n| people.contains_key(n)).0; let class = |n: &str| people.get(n).cloned().unwrap_or_default(); self.ears.hear(t, s, e.as_ref(), buff.as_ref(), &self.me, &class) };
@@ -306,7 +340,7 @@ impl Warn {
             for n in news { self.guarded(n, now); }
         }
         if self.fighting && !fighting {
-            self.watch.over(); self.guard.over(); self.held = false; if let Some(i) = self.shield() { self.texts.retain(|t| t.of != i); self.bars.retain(|b| b.of != i); } let set = &self.set; let cue = |of: usize| set.get(of).is_some_and(|a| matches!(a.t.when, When::Cue { .. })); self.texts.retain(|t| t.from.is_none() || !cue(t.of)); self.bars.retain(|b| !cue(b.of));
+            self.watch.over(); self.guard.over(); self.weak.over(); self.bars.retain(|b| b.held.is_none() || b.of == usize::MAX); self.held = false; if let Some(i) = self.shield() { self.texts.retain(|t| t.of != i); self.bars.retain(|b| b.of != i); } let set = &self.set; let cue = |of: usize| set.get(of).is_some_and(|a| matches!(a.t.when, When::Cue { .. })); self.texts.retain(|t| t.from.is_none() || !cue(t.of)); self.bars.retain(|b| !cue(b.of));
             // Kept so that it can be looked up after playing.
             if let (Some(p), Some(l)) = (&self.file, self.late()) { let _ = fs::write(p.with_file_name("Settings").join("log-delay.json"), serde_json::to_vec(&l).unwrap_or_default()); }
         }
@@ -316,10 +350,18 @@ impl Warn {
     fn tick(&mut self, now: i64) {
         let mut say = vec![]; for b in self.bars.iter_mut() { if b.early.is_some_and(|e| now >= e) && !b.words.is_empty() { say.push(std::mem::take(&mut b.words)); } }
         for words in say { let _ = self.say.send(voice::Say { words, loud: self.loud, asked: false }); }
-        self.texts.retain(|t| t.until > now); self.bars.retain(|b| b.until > now);
+        let mut gone = false; for b in self.bars.iter_mut().filter(|b| !b.missing) {
+            let Some(h) = &b.held else { continue }; if now < b.from && h.quiet.is_none_or(|q| now - h.last <= q) { continue; }
+            // `to` still says how long it should have lasted.
+            let tried = b.of == usize::MAX; gone = true; b.from = b.from.min(now); (b.early, b.missing, b.until) = if h.boss && (self.fighting || tried) { (None, true, now + if tried { STAY } else { NEVER }) } else { (None, false, now) };
+        }
+        if gone { self.sort(); } self.texts.retain(|t| t.until > now); self.bars.retain(|b| b.until > now);
     }
     fn late(&self) -> Option<Late> { let mut v = self.late.clone(); if v.len() < 20 { return None; } v.sort_unstable(); Some(Late { seconds: v.len(), usual: v[v.len() / 2], tenth: v[v.len() * 9 / 10] }) }
 }
+
+/// It is red for its last three seconds, also if nothing is to be said then.
+fn red(b: &mut Bar, now: i64) { if b.early.is_none() { b.words.clear(); b.early = Some(b.from - 3000).filter(|e| *e > now); } }
 
 /// Who plays, where, and who belongs to the group.
 pub struct Now { pub me: String, pub zone: String, pub people: Vec<(String, String)> }
@@ -332,7 +374,7 @@ pub fn listen(app: &AppHandle, lines: &[String], fresh: bool, fighting: bool, n:
     if w.chosen || w.learned && !fighting {
         if let Ok(s) = app.state::<saved::Shared>().try_lock() { if let Some(s) = &s.store { let f = { let on: Vec<&Trigger> = w.kept.triggers.iter().filter(|t| w.here(t)).collect(); Facts::of(s, &w.place, &on, spells) }; w.arm(f, spells); } }
     }
-    let ids = |w: &Warn| (w.texts.iter().map(|t| (t.id, t.from)).collect::<Vec<_>>(), w.bars.iter().map(|b| (b.id, b.from)).collect::<Vec<_>>());
+    let ids = |w: &Warn| (w.texts.iter().map(|t| (t.id, t.from)).collect::<Vec<_>>(), w.bars.iter().map(|b| (b.id, b.from, b.missing)).collect::<Vec<_>>());
     let before = ids(&w); w.hear(lines, fresh, fighting, now); w.tick(now); let after = ids(&w);
     let news = before != after; if news { drop(w); send(app); } else { drop(w); } if moved { let _ = app.emit("place", ()); }
 }
@@ -467,6 +509,45 @@ mod tests {
     #[test] fn a_buff_and_its_end() {
         let (mut w, _heard) = empty("Pit"); w.keep(Trigger { timer: true, ..Trigger::new(When::Buff { spell: "Loudest Hymn".into() }, Place::Class { class: "dirge".into() }, "Hymn") }); arm(&mut w, "", vec![], vec![]);
         w.hear(&[line(T, "Your group is protected by Mage1's Loudest Hymn!")], true, false, T * 1000); assert_eq!(w.bars[0].from, (T + 30) * 1000); w.hear(&[line(T + 20, "Tank1's group is no longer protected by a Loudest Hymn.")], true, false, (T + 20) * 1000); assert_eq!(w.bars[0].from, (T + 20) * 1000); w.tick((T + 21) * 1000); assert!(w.bars.is_empty());
+    }
+    /// Deep Wound ticks every 4.5 seconds, Low Blow does not.
+    fn weak(whom: Whom) -> (Warn, mpsc::Receiver<voice::Say>) {
+        let (mut w, heard) = empty("Pit"); let s = Spells::load("Deep Wound\t1\t2\t322\t53\tassassin\t\ttakes more damage\t36\t53\t4.5\nLow Blow\t1\t2\t0\t0\tassassin\ts\teasier to hit\t20\t30\t0\n");
+        for n in ["Deep Wound", "Low Blow"] { w.keep(Trigger { timer: true, show: false, say: false, whom: whom.clone(), ..Trigger::new(When::Buff { spell: n.into() }, Place::Class { class: "assassin".into() }, n) }); } w.arm(Facts::default(), &s); (w, heard)
+    }
+    fn hits(t: i64, who: &str, what: &str, on: &str) -> String { line(t, &format!("{who} {what} hits {on} for 5 disease damage.")) }
+    fn bars(w: &Warn) -> Vec<(&str, i64, bool)> { w.bars.iter().map(|b| (b.name.as_str(), b.from / 1000 - T, b.missing)).collect() }
+    #[test] fn what_weakens_a_boss_stays_as_missing_until_it_is_cast_again() {
+        let (mut w, _heard) = weak(Whom::Anybody); w.hear(&[hits(T, "YOUR", "Low Blow", "Grak"), hits(T, "YOUR", "Deep Wound II", "Grak")], true, true, T * 1000); assert_eq!(bars(&w), [("Low Blow", 20, false), ("Deep Wound", 36, false)]); assert_eq!(w.bars[0].early, Some((T + 17) * 1000), "red at the end");
+        for t in [5, 9, 14, 18] { w.hear(&[hits(T + t, "YOUR", "Deep Wound II", "Grak")], true, true, (T + t) * 1000); w.tick((T + t) * 1000); } assert_eq!(bars(&w), [("Low Blow", 20, false), ("Deep Wound", 36, false)], "ticks are no new cast");
+        w.tick((T + 21) * 1000); assert_eq!(bars(&w), [("Deep Wound", 36, false), ("Low Blow", 20, true)]); w.tick((T + 25) * 1000); w.hear(&[hits(T + 40, "Tank1's", "Low Blow", "Grak")], true, true, (T + 40) * 1000); assert_eq!(bars(&w).into_iter().find(|b| b.0 == "Low Blow"), Some(("Low Blow", 60, false)), "somebody cast it again");
+    }
+    #[test] fn without_its_ticks_it_is_gone_and_with_them_it_is_back() {
+        let (mut w, _heard) = weak(Whom::Anybody); for t in [0, 5, 9] { w.hear(&[hits(T + t, "YOUR", "Deep Wound", "Grak")], true, true, (T + t) * 1000); } w.tick((T + 16) * 1000); assert_eq!(bars(&w), [("Deep Wound", 36, false)]);
+        w.tick((T + 18) * 1000); assert!(w.bars[0].missing); w.hear(&[hits(T + 18, "YOUR", "Deep Wound", "Grak")], true, true, (T + 19) * 1000); assert_eq!(bars(&w), [("Deep Wound", 36, false)], "it was only a pause");
+    }
+    #[test] fn next_to_a_boss_the_others_do_not_count() {
+        let (mut w, _heard) = weak(Whom::Anybody); w.hear(&[hits(T, "YOUR", "Low Blow", "a rat")], true, true, T * 1000); assert_eq!(w.bars.len(), 1); w.tick((T + 21) * 1000); assert!(w.bars.is_empty(), "of a rat it is not missing");
+        w.hear(&[hits(T + 30, "YOUR", "Low Blow", "a rat"), hits(T + 30, "YOUR", "Low Blow", "Grak")], true, true, (T + 30) * 1000); w.hear(&[hits(T + 45, "YOUR", "Low Blow", "a rat")], true, true, (T + 45) * 1000); assert_eq!(bars(&w), [("Low Blow", 50, false)]); w.tick((T + 51) * 1000); assert!(w.bars[0].missing);
+        w.hear(&[line(T + 55, "You have killed Grak.")], true, true, (T + 55) * 1000); assert!(w.bars.is_empty(), "dead");
+    }
+    #[test] fn the_end_of_the_fight_and_whose_it_is() {
+        let (mut w, _heard) = weak(Whom::Me); w.hear(&[hits(T, "Tank1's", "Low Blow", "Grak")], true, true, T * 1000); assert!(w.bars.is_empty(), "of somebody else"); w.hear(&[hits(T + 1, "YOUR", "Low Blow", "Grak")], true, true, (T + 1) * 1000); w.tick((T + 30) * 1000); assert!(w.bars[0].missing);
+        w.hear(&[], true, false, (T + 40) * 1000); assert!(w.bars.is_empty()); let (mut w, _heard) = weak(Whom::Anybody); w.hear(&[hits(T, "YOUR", "Low Blow", "Grak")], true, false, T * 1000); w.tick((T + 21) * 1000); assert!(w.bars.is_empty(), "nothing is missing when nobody fights");
+    }
+    /// Plays a real log through the bars: EQ2_LOG=<log> EQ2_SPELLS="Tracing Wound,Crippling Strike" EQ2_ME=<name> cargo test real_log -- --ignored --nocapture
+    #[test] #[ignore = "needs a log of the game"] fn how_the_bars_do_in_a_real_log() {
+        let raw = fs::read(std::env::var("EQ2_LOG").unwrap()).unwrap(); let text = String::from_utf8_lossy(&raw); let me = std::env::var("EQ2_ME").unwrap(); let (mut w, _heard) = empty("Pit"); w.me = me.clone(); let s = Spells::built_in().clone();
+        for n in std::env::var("EQ2_SPELLS").unwrap().split(',') { w.keep(Trigger { timer: true, show: false, say: false, whom: Whom::Me, ..Trigger::new(When::Buff { spell: n.into() }, Place::Class { class: String::new() }, n) }); } w.arm(Facts::default(), &s);
+        let (mut last, mut now, mut spans, mut gone) = (0, 0, HashMap::<String, (i64, i64, i64, i64)>::new(), HashMap::<String, i64>::new());
+        for l in text.lines() { let Some((t, x)) = split_time(l) else { continue }; while now < t { now += 1; if now - last > 8 { now = t; } w.hear(&[], true, now - last <= 8, now * 1000); w.tick(now * 1000);
+                for b in &w.bars { let v = spans.entry(b.name.clone()).or_default(); if b.missing { v.1 += 1; gone.entry(b.name.clone()).or_insert(now); } else { v.0 += 1; if let Some(g) = gone.remove(&b.name) { v.2 += 1; if b.start < g * 1000 { v.3 += 1; } } } } if w.bars.is_empty() { gone.clear(); } }
+            if matches!(parse_line(x, &me), Some(Event::Damage { .. })) { last = t; } w.hear(&[l.to_string()], true, t - last <= 8, t * 1000); }
+        for (n, v) in &spans { println!("{n}: up {} s, missing {} s, came back {} times, of these {} without a new cast", v.0, v.1, v.2, v.3); } assert!(spans.values().any(|v| v.0 > 0) && spans.values().any(|v| v.1 > 0), "a replay in which nothing is ever missing shows nothing");
+    }
+    #[test] fn what_is_missing_leaves_room_for_the_rest() {
+        let (mut w, _heard) = weak(Whom::Anybody); w.hear(&[hits(T, "YOUR", "Low Blow", "Grak")], true, true, T * 1000); w.tick((T + 21) * 1000); assert!(w.bars[0].missing); let a = w.set[0].clone();
+        for i in 0..BARS as i64 { w.bar(&a, 99, &i.to_string(), "Other".into(), None, (T + 21) * 1000, ((T + 90) * 1000, (T + 90) * 1000), (T + 21) * 1000); } assert_eq!(w.bars.len(), BARS); assert!(w.bars.iter().all(|b| !b.missing));
     }
     #[test] fn the_same_buff_of_two_people_is_two_bars_with_their_names() {
         let (mut w, _heard) = empty("Pit"); w.keep(Trigger { timer: true, show: false, ..Trigger::new(When::Buff { spell: "Red Rage".into() }, Place::Class { class: "berserker".into() }, "Rage") }); arm(&mut w, "", vec![], vec![]); let rage = |t, n: &str| line(t, &format!("{n}'s Red Rage heals {n} for 5 hit points."));

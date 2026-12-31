@@ -1,7 +1,7 @@
 //! The "Saved fights" folder: a folder per day, a zipped file per boss fight, one file per zone visit for everything else.
 //! The files are what counts. `index.json` only saves reading them all at every start; it follows whatever is moved, copied or deleted by hand.
 use chrono::{Local, TimeZone};
-use eq2_parser::{shield::{self, Shield}, boss::{self, Lesson}, buffs::{self, BuffRow, Cast}, fight::{same_place, Fight}, learn::{self, Evidence, Rules}, Outcome, Spells};
+use eq2_parser::{shield::{self, Shield}, boss::{self, Lesson}, buffs::{self, BuffRow, Cast}, debuffs::{self, Weakened}, fight::{same_place, Fight}, learn::{self, Evidence, Rules}, Outcome, Spells};
 use flate2::{read::MultiGzDecoder, write::GzEncoder, Compression};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -14,8 +14,10 @@ use std::fs;
 /// Raise this when the parser learns something. A fight read again from its log then replaces the older version of itself.
 /// 2: which uses count for ADC. 7: a fight keeps what was seen second by second, and what double cast is worked out from that.
 /// 8: deaths without a killer. 9: a boss's chest, a stop of the game. 10: what everybody did second by second.
-/// 11: buffs. 15: also those that only show by what they do. 16: also those people cast on themselves, and those the table gives to no class.
-pub const VERSION: u32 = 16;
+/// 11: buffs. 15: also those that only show by what they do. 16: also those people cast on themselves, and those the table gives to no class. 17: also companions that are called for a while.
+pub const VERSION: u32 = 17;
+/// Raise this when more is learned from the saved files, or when the spell table says something new about what weakens enemies. Then only the files are looked through again, not the logs.
+const TAUGHT: u32 = 1;
 const INDEX: &str = "index.json";
 /// What each file teaches about abilities and about bosses. Like the index, it only saves reading all files again.
 const LEARNED: &str = "learned.gz";
@@ -53,7 +55,7 @@ struct Known { size: u64, changed: u64, fights: Vec<Entry> }
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
     /// The version of the meter that read the logs. After a change they are read again from the start, so that old fights get better too.
-    #[serde(default)] v: u32,
+    #[serde(default)] v: u32, #[serde(default)] taught: u32,
     files: BTreeMap<String, Known>,
     /// How far each log has been read.
     #[serde(default)] logs: HashMap<String, u64>,
@@ -64,7 +66,7 @@ struct Index {
 
 type Learned = BTreeMap<String, Taught>;
 #[derive(Serialize, Deserialize)]
-struct Taught { day: i64, abilities: Evidence, bosses: Vec<Lesson>, #[serde(default)] buffs: Vec<Cast>, /** In how many fights each class was there, not counting the player's own. */ #[serde(default)] company: BTreeMap<String, usize> }
+struct Taught { day: i64, abilities: Evidence, bosses: Vec<Lesson>, #[serde(default)] buffs: Vec<Cast>, /** What weakened enemies. */ #[serde(default)] weak: Vec<Weakened>, /** In how many fights each class was there, not counting the player's own. */ #[serde(default)] company: BTreeMap<String, usize> }
 /// A zone, as far as it was fought in. Solo and heroic are two.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Zone { pub zone: String, pub last: i64, pub bosses: Vec<Foe> }
@@ -105,8 +107,8 @@ impl Store {
     /// Opens the folder and brings the list up to date with the files in it. Makes nothing yet: the folder appears with the first fight.
     pub fn open(root: &Path) -> Store {
         let old: Index = fs::read(root.join(INDEX)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let mut s = Store { root: root.into(), index: Index { v: VERSION, files: BTreeMap::new(), logs: if old.v == VERSION { old.logs } else { HashMap::new() }, gone: old.gone, renamed: old.renamed }, changed: old.v != VERSION, learned: Learned::new(), days: HashMap::new(), rules: HashMap::new() };
-        let mut taught: Learned = fs::File::open(root.join(LEARNED)).ok().and_then(|f| serde_json::from_reader(BufReader::new(MultiGzDecoder::new(BufReader::new(f)))).ok()).filter(|_| old.v == VERSION).unwrap_or_default();
+        let mut s = Store { root: root.into(), index: Index { v: VERSION, taught: TAUGHT, files: BTreeMap::new(), logs: if old.v == VERSION { old.logs } else { HashMap::new() }, gone: old.gone, renamed: old.renamed }, changed: old.v != VERSION || old.taught != TAUGHT, learned: Learned::new(), days: HashMap::new(), rules: HashMap::new() };
+        let mut taught: Learned = fs::File::open(root.join(LEARNED)).ok().and_then(|f| serde_json::from_reader(BufReader::new(MultiGzDecoder::new(BufReader::new(f)))).ok()).filter(|_| old.v == VERSION && old.taught == TAUGHT).unwrap_or_default();
         let (mut known, mut dirs) = (old.files, vec![root.to_path_buf()]);
         while let Some(d) = dirs.pop() { for p in fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()) {
             if p.is_dir() { dirs.push(p); continue; }
@@ -124,7 +126,7 @@ impl Store {
     fn learn(&mut self, p: &Path) {
         let (Some(name), Some((size, changed))) = (self.name(p), stamp(p)) else { return };
         let all = read(p); let mut e = Evidence::default(); for x in &all { e.add(&x.fight); }
-        self.teach(&name, all.first().map(|x| Taught { day: learn::day(x.fight.start), abilities: e, bosses: all.iter().filter_map(|x| Lesson::of(&x.fight)).collect(), buffs: all.iter().flat_map(|x| cast(&x.fight)).collect(), company: all.iter().flat_map(|x| company(&x.fight)).fold(BTreeMap::new(), |mut m, c| { *m.entry(c).or_default() += 1; m }) }));
+        self.teach(&name, all.first().map(|x| Taught { day: learn::day(x.fight.start), abilities: e, bosses: all.iter().filter_map(|x| Lesson::of(&x.fight)).collect(), buffs: all.iter().flat_map(|x| cast(&x.fight)).collect(), weak: debuffs::weakened(all.iter().map(|x| &x.fight), Spells::built_in()), company: all.iter().flat_map(|x| company(&x.fight)).fold(BTreeMap::new(), |mut m, c| { *m.entry(c).or_default() += 1; m }) }));
         let fights = all.iter().map(|x| Entry::of(x.v, &x.server, &x.fight)).collect(); self.index.files.insert(name, Known { size, changed, fights }); self.changed = true;
     }
     /// Another opinion about one file, or none any more. What was worked out with the old one is forgotten.
@@ -145,8 +147,10 @@ impl Store {
     pub fn general(&self) -> Vec<boss::Row> { boss::general(&self.learned.values().flat_map(|t| &t.bosses).collect::<Vec<_>>()) }
     /// What announces that a boss takes hardly any damage, and which bosses are like that from the pull on.
     pub fn shields(&self) -> Vec<Shield> { shield::learn(&self.learned.values().flat_map(|t| &t.bosses).collect::<Vec<_>>()) }
-    /// What people cast on each other, by spell.
-    pub fn buffs(&self, spells: &Spells) -> Vec<BuffRow> { buffs::rows(self.learned.values().flat_map(|t| &t.buffs), spells) }
+    /// What people cast on each other and on enemies, by class and spell. What weakens an enemy comes first.
+    pub fn buffs(&self, spells: &Spells) -> Vec<BuffRow> {
+        let mut v = buffs::debuff_rows(self.learned.values().flat_map(|t| &t.weak), spells); v.extend(buffs::rows(self.learned.values().flat_map(|t| &t.buffs), spells)); v.sort_by(|a, b| a.class.cmp(&b.class)); v
+    }
     /// The classes of everybody the player fought beside, with the number of fights.
     pub fn company(&self) -> BTreeMap<String, usize> { let mut m = BTreeMap::new(); for (c, n) in self.learned.values().flat_map(|t| &t.company) { *m.entry(c.clone()).or_default() += n; } m }
     /// Every zone with a boss in it, the last one visited first, and the same for its bosses.

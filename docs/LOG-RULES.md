@@ -301,6 +301,20 @@ Nothing here is a list written by hand. The names, whom a spell is cast on, how 
   - Not solved: things worn that work like a buff (Savage Blaze, Ralissk's Insight) stand with the class that wore them.
 - Many buffs leave nothing at all. The page says so and does not list them.
 
+## What weakens the enemy (31 Dec 2026, `crates/parser/src/debuffs.rs`)
+
+The log never says that a debuff begins or ends. It has the hits of the spell, and those that tick have their ticks.
+
+- **Which spells**: those for an enemy, 5 s to 10 min long, whose Census text says that they weaken it (230 of 627). A few points more damage without a percent sign do not count: nobody would notice, and it made a debuff of Shadow.
+- **A cast or a tick**: ticks come at even steps, the ones of the table or faster, never slower. A hit out of beat, after a silence longer than the beat and 1.5 s, or past its length is a new cast, if 45% of the recast time has passed or it had run out. Without ticks every such hit is a cast.
+- **Gone early**: a ticking one that is silent for its beat and 2 s is gone. That also corrects the length, which depends on the quality of the spell (Tracing Wound: 24 to 36 s).
+- **One without ticks** cannot be seen to end. Its bar goes by the length in the table.
+- A cast on five enemies is one cast.
+- **Companions**: `YOUR shadow hits a rat` is the spell Shadow, called in small letters after its name. Learned like buffs by what they do. In one log: Shadow 187 casts, 28 s; Netherlord 35 casts, 36 s.
+- Measured in the author's logs: 85 debuffs of about 20 classes. All saved fights are looked through once for this, 2,646 in 4.7 s.
+- Replayed one real log through the bars (`how_the_bars_do_in_a_real_log` in `warn.rs`): Tracing Wound up 3,263 s, missing 968 s, 13 times back from missing, each time by a real cast. The first try showed 0 s missing, because the replay forgot the clock; it now fails if nothing is ever missing.
+- Saved fights are version 17 (companions), so the logs are read again once.
+
 ## Barrage, bulwark and Ready Up (2026-12-23, measured on one assassin's log, 14 days)
 
 - **Barrage**: `X prepares to unleash a barrage of attacks!` and, 5 to 6 s later, `X releases a barrage of attacks!`; damage 6 to 10 s after the warning, as `Barrage: Subtunarian Salvo`. From one warning to the next 40 to 49 s (17 times, 6 bosses).

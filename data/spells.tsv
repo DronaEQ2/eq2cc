@@ -2,14 +2,14 @@
 &quot;Protect Me!&quot;	843	317	0	240		
 Aanya's Enforced Worship	160	316	0	25	coercer	o
 Abandoned Fury	288	317	600	0	berserker	s
-Abhorrent Seal	236	315	720	0	defiler	
+Abhorrent Seal	236	315	720	0	defiler		weaker, hits softer	72	0	0
 Abhorrent Verse	817	314	300	180		o
 Ability Aptitude	566	-1	6000	0		s
 Abolishment	747	314	0	20	fury	g
 Abominate Undead	1168	317	323	89	necromancer	s
-Abomination	204	315	720	20	defiler	
+Abomination	204	315	720	20	defiler		weaker	72	20	0
 Abominus	239	314	9000	2	defiler	g
-Absolute Corruption	238	312	180	18	defiler	
+Absolute Corruption	238	312	180	18	defiler		less protected against noxious	18	18	3
 Absolute Territory	926	313	0	2		s
 Absolute Wrath	471	313	25	30	paladin	
 Absolute Zero	253	317	0	2		s
@@ -142,12 +142,12 @@ Animalist's Agility	60	-1	0	0		s
 Animalist's Fortitude	800	317	0	2		s
 Animalist's Fury	921	-1	0	2		s
 Animalist's Spirit	328	317	0	2		s
-Animalistic Intent	1153	315	220	42	beastlord	
+Animalistic Intent	1153	315	220	42	beastlord		takes up to 13.4% more damage	31.7	42	0
 Animated Cinders of Ro	510	317	432000	0		s
 Animated Dagger	658	315	0	30		
 Animist's Evasion	650	315	0	180		
 Animist's Wisdom	585	-1	0	0		s
-Ankle Bite	373	315	100	15		
+Ankle Bite	373	315	100	15			walks slower	10	15	0
 Anneal	426	-1	41	3.5	artisan	s
 Annihilate	351	315	60	220	berserker	
 Another Round!	131	-1	0	0		s
@@ -248,18 +248,18 @@ Assault	343	313	0	30	guardian
 Assisting Wind	191	315	0	2		s
 Astral Ravaging	232	312	0	0.5	beastlord	
 Astral Soulsiphon	260	312	0	60	beastlord	
-Asylum	476	315	240	6	coercer	
+Asylum	476	315	240	6	coercer		less protected	24	6	6
 Atomic Reaction	85	-1	0	0		s
 Atonement	155	316	0	0		s
 Atonement of Sins	293	314	0	0		s
 Atoning Kick	512	315	0	0		s
-Atrophy	193	315	360	10	defiler	
+Atrophy	193	315	360	10	defiler		less protected, hits softer, attacks slower	36	10	0
 Attention to Details	167	-1	0	0		s
 Attentive	185	-1	0	0		s
 Attribute Prowess	43	-1	6000	0		s
 Augment	424	-1	41	4	artisan	s
 Aura Sense	167	317	72000	2		s
-Aura of Crippling	14	316	360	0	channeler	
+Aura of Crippling	14	316	360	0	channeler		less protected	36	0	0
 Aura of Defense	887	316	0	2		s
 Aura of Haste	547	-1	0	0		s
 Aura of Health	885	316	6000	2		o
@@ -361,7 +361,7 @@ Befuddle	260	317	432000	0	brigand	s
 Beg for Mercy	468	316	150	150	brigand	o
 Beguiler's Resolve	473	314	432000	5	illusionist	r
 Believe in Lady Luck	925	314	0	2		s
-Belly Smash	581	315	100	30		
+Belly Smash	581	315	100	30			less protected	10	30	0
 Beloved Baby Bovoch	492	317	432000	0		s
 Belted Baby Bovoch	492	317	432000	0		s
 Beneficence	184	314	300	900	templar	g
@@ -410,7 +410,7 @@ Bladesinger's Strength	576	-1	0	0		s
 Bladespinner	271	317	0	2		s
 Bladeturn	619	-1	0	0		s
 Bladeweaver	304	317	9000	2	swashbuckler	s
-Blasphemy	295	312	200	20	shadowknight	
+Blasphemy	295	312	200	20	shadowknight		less protected	20	20	0
 Blast of Devastation	29	313	0	60		
 Blaze	481	315	80	6	warlock,wizard	
 Blaze Kick	331	315	240	30	bruiser	
@@ -484,7 +484,7 @@ Bloody Assault	371	317	0	2		s
 Bloody Reminder	345	315	240	30	ranger	
 Bloody Ritual	170	317	200	20	necromancer	
 Bloom	158	316	60	5	fury,warden	o
-Bludgeon	374	315	100	10	brigand,swashbuckler	
+Bludgeon	374	315	100	10	brigand,swashbuckler		attacks slower	10	10	0
 Bludgeoning Earth	199	315	240	8	conjuror,necromancer	
 Blue-Striped Sentient Present	229	317	432000	0		s
 Blushbeak Stork	944	317	432000	0		s
@@ -509,7 +509,7 @@ Bond Of Ro	222	317	300	210	wizard	s
 Bonds of Blood	1108	317	256	390		s
 Bone Cage	166	315	20	2		
 Bonebreaker	275	315	0	20		
-Bonechiller Venom	799	315	300	30		
+Bonechiller Venom	799	315	300	30			hits softer	30	30	0
 Bones	275	315	0	2		
 Boneshattering Combination	963	315	150	5		
 Book Bash	159	315	19	60		
@@ -526,7 +526,7 @@ Brainburst	168	315	240	8	illusionist
 Brainshock	168	315	240	8	coercer	
 Brainstorm	583	-1	0	2		s
 Brainy	474	-1	0	0		s
-Brambles	157	313	60	300	fury	
+Brambles	157	313	60	300	fury		less protected, walks slower	6	300	0
 Bravefoot Tenacity	922	314	0	0		s
 Brawler's Tenacity	925	317	450	300		s
 Brawny	89	-1	0	0		s
@@ -554,7 +554,7 @@ Bringer of Justice	881	317	0	2		s
 Bristlebane's Blessing	845	-1	0	0		s
 Bristlebane's Hymn	707	317	6000	3600		s
 Bristlebane's Work	567	-1	0	0		s
-Brittle Armor	1050	315	240	320		
+Brittle Armor	1050	315	240	320			less protected	24	320	4
 Broken Limbs	689	317	0	2		s
 Brood Cure	747	314	0	20	channeler	g
 Bruising	482	317	432000	0	bruiser	s
@@ -613,7 +613,7 @@ Cacophony of Blades	225	314	120	60	dirge	g
 Cadence of Destruction	817	317	300	150		s
 Calcification	5	315	55	30	coercer	
 Calibrate	404	-1	41	4	artisan	s
-Caliginous Whip	239	315	160	140	defiler	
+Caliginous Whip	239	315	160	140	defiler		attacks slower	16	140	4
 Call Afrosta the Frigid	473	317	432000	0		s
 Call Andrina the Adorable	473	317	432000	0		s
 Call Bah Humslug	473	317	432000	0		s
@@ -675,7 +675,7 @@ Call of Storms	1	313	0	30	fury
 Call of The Hero	243	316	0	120	conjuror	o
 Call of the Fae	224	317	72000	0	fury,warden	s
 Call of the Hunt	156	314	0	120	fury	
-Call of the Plaguebringer	784	315	300	3600		
+Call of the Plaguebringer	784	315	300	3600			less protected against physical	30	3600	0
 Call of the Wild	868	-1	0	2		s
 Call to Arms	184	314	10	2	berserker,bruiser,guardian,monk,paladin,shadowknight	g
 Call to Home	230	317	0	1200		s
@@ -685,9 +685,9 @@ Calm	679	312	120	45
 Calm Connection	857	317	0	2		s
 Calm Tranquility	328	314	10	2	monk	r
 Calming Demeanor	184	314	0	0		s
-Caltrops	308	315	240	20	assassin	
+Caltrops	308	315	240	20	assassin		less protected, walks slower	24	20	0
 Cannibalize	201	317	50	20		s
-Cannibalize Thoughts	217	315	240	45	coercer	
+Cannibalize Thoughts	217	315	240	45	coercer		weaker	24	45	0
 Cantankerous Kick	331	315	0	20		
 Capo Ferro	820	-1	0	0		s
 Captain's Charge	929	315	0	2		s
@@ -724,7 +724,7 @@ Cerebral Lash	202	315	240	8	coercer,illusionist
 Cerebral Spasm	202	315	240	8	coercer,illusionist	
 Ceremonial Blade	366	315	0	20	troubador	
 Chained Claws	335	317	6000	0		s
-Chains of Torment	166	315	100	6	necromancer	
+Chains of Torment	166	315	100	6	necromancer		walks slower	10	6	0
 Challenge	289	312	0	20	monk	
 Champion's Glare	172	314	0	2		s
 Champion's Interception	858	314	120	36		s
@@ -732,7 +732,7 @@ Champion's Resolve	381	297	432000	5	guardian	r
 Champion's Shout	834	314	0	2		s
 Champion's Stand	624	314	10	2		r
 Champion's Watch	858	314	10	2		g
-Change of Engagement	928	315	450	30		
+Change of Engagement	928	315	450	30			takes up to 4% more damage, weaker	45	30	0
 Channel	22	314	0	900	coercer	g
 Channel Essence	914	315	0	2	channeler	
 Channel Soul	145	314	0	5	channeler	g
@@ -746,7 +746,7 @@ Channeled Transference	497	314	0	0	channeler	g
 Channeler Maximize Dissonance Generating Spell Of Long Name n'Stuff	59	317	10	2	channeler	s
 Channeler's Sight	577	317	100	30	channeler	
 Chaos	295	314	300	90	berserker	g
-Chaos Anthem	160	312	600	4	troubador	
+Chaos Anthem	160	312	600	4	troubador		weaker	60	4	6
 Chaos Barrier	843	315	0	2		s
 Chaos Cloud	237	-1	0	2		s
 Chaos Knight	851	317	0	2		s
@@ -792,13 +792,13 @@ Chronology	621	-1	0	0		s
 Chronomagic	53	-1	6000	0		s
 Chronomancer's Agility	564	-1	0	0		s
 Chronomotion	557	-1	0	0		s
-Chronosiphoning	654	-1	300	30		
+Chronosiphoning	654	-1	300	30			attacks slower	30	30	0
 Circle of Blades	343	313	0	0		s
 Circle of Growth	736	316	600	60	fury,warden	s
 Circle of the Ancients	261	313	0	20		
 Circular Bite	375	315	0	15		
 Circular Strike	343	313	0	30	brigand,swashbuckler	
-Clara's Chaotic Cacophony	217	312	600	2	dirge	
+Clara's Chaotic Cacophony	217	312	600	2	dirge		less protected	60	2	0
 Clarion	289	315	60	8	paladin	
 Clarity During Battle	476	317	0	0		s
 Clash of Antlers	361	315	13	45		
@@ -810,7 +810,7 @@ Claws of the War Boar	798	317	0	2		s
 Cleansing of the Soul	785	316	0	0	inquisitor	s
 Clearwater Current	881	316	0	30		o
 Clearwater's Growth	188	316	0	2		s
-Cleave Flesh	268	315	200	20	shadowknight	
+Cleave Flesh	268	315	200	20	shadowknight		weaker	20	20	0
 Clever	42	-1	0	0		s
 Clinch	1127	315	80	228		
 Cloak of Darkness	341	-1	0	0		s
@@ -854,7 +854,7 @@ Comet of Devastation	11	-1	0	0		s
 Commandeer	557	-1	0	0		s
 Commanding Presence	16	317	0	20		s
 Communion	471	317	80	120	conjuror	
-Compliance	225	312	360	30	inquisitor	
+Compliance	225	312	360	30	inquisitor		hits softer, misses more	36	30	0
 Compounding Force	1119	315	0	310		
 Compress	426	-1	41	3.5	artisan	s
 Concealment	231	317	70	60	assassin	s
@@ -863,10 +863,10 @@ Concenter	584	-1	0	0		s
 Concentrate	414	-1	41	3.5	artisan	s
 Concentrated Restoration	866	317	6000	0		s
 Concentration	185	-1	0	0		s
-Concussion	349	315	200	20	berserker,guardian	
+Concussion	349	315	200	20	berserker,guardian		misses more	20	20	0
 Concussive	270	312	0	30	warlock,wizard	
 Concussive Blast	561	313	15	150		
-Condemn	186	315	720	9	inquisitor	
+Condemn	186	315	720	9	inquisitor		less protected	72	9	0
 Conditioning	646	-1	0	0		s
 Conduit Dissipation	11	316	0	2		s
 Conduit's Resolve	907	314	432000	5	channeler	r
@@ -923,16 +923,16 @@ Conversion of the Soul	156	316	0	120	inquisitor
 Convert Power	914	317	50	60		s
 Coordination	366	315	0	0		s
 Coral Guardian of Marr	514	317	432000	0		s
-Cornered	926	313	120	60		
+Cornered	926	313	120	60			less protected	12	60	0
 Corporeal Binding 	425	-1	41	3.5	artisan	s
 Corporeal Weave 	425	-1	41	3.5	artisan	s
-Corpsecrush	348	315	241	60	berserker,bruiser,guardian,monk,paladin,shadowknight	
+Corpsecrush	348	315	241	60	berserker,bruiser,guardian,monk,paladin,shadowknight		weaker	24.1	60	0
 Corrosion	168	315	0	0		s
 Corrosive Blood	261	315	432000	2		s
 Corrosive Mist	279	315	360	60		
 Corrosive Spray	153	312	300	20		
 Corrupter's Resolve	259	314	432000	5	defiler	r
-Coule	690	-1	200	60		
+Coule	690	-1	200	60			hits softer	20	60	0
 Countenance	74	-1	0	0		s
 Countenance of Defiled Spirits	237	314	10	0		g
 Counterblade	606	-1	120	12		
@@ -956,11 +956,11 @@ Create Construct	907	317	6000	60	channeler	s
 Cremate	168	315	140	8	wizard	
 Crescent Strike	343	313	0	30	monk	
 Crimson Swath	343	317	80	200	brigand	s
-Crippling Arrow	360	315	720	60	ranger	
+Crippling Arrow	360	315	720	60	ranger		easier to hit	72	60	0
 Crippling Blow	788	-1	6000	3600		s
 Crippling Claw	345	315	360	45		
 Crippling Strength	373	315	6000	0		s
-Crippling Strike	373	315	0	0	assassin	s
+Crippling Strike	373	315	0	0	assassin	s	easier to hit	72	60	0
 Critical Aim	275	317	0	2		s
 Critical Channeling	42	-1	0	2		s
 Critical Combinations	863	317	0	0		s
@@ -1018,7 +1018,7 @@ Dagger Storm	965	313	0	30
 Damage Mastery	263	-1	0	2		s
 Dance of Devotion	720	316	80	3600		o
 Dance of Metal	929	317	200	120		s
-Dancing Blade	377	315	100	10	troubador	
+Dancing Blade	377	315	100	10	troubador		less protected	10	10	0
 Dancing Precession	1161	314	330	142	dirge	g
 Danse Macabre	1127	313	0	135		
 Daring	146	314	432000	10	inquisitor,templar	g
@@ -1046,12 +1046,12 @@ Dark Whispers	731	317	6000	3600		s
 Darkened Agility	370	317	0	0		s
 Darksong Blade	366	315	240	20	dirge	
 Darksong Spin	366	313	240	20		
-Daro's Dull Blade	377	315	100	10	dirge	
-Daro's Sorrowful Dirge	204	312	600	2	dirge	
+Daro's Dull Blade	377	315	100	10	dirge		hits softer	10	10	0
+Daro's Sorrowful Dirge	204	312	600	2	dirge		attacks slower, hits softer, walks slower	60	2	0
 Dartain's Cloaking Debris	269	317	600	10	necromancer	s
 Dartain's Dead Sight	269	317	72000	0	necromancer	s
 Dashing Dance	337	317	0	2		s
-Dashing Flourish	929	313	100	30		
+Dashing Flourish	929	313	100	30			hits softer	10	30	0
 Dashing Swathe	380	313	0	60	swashbuckler	
 Dastardly Plan	1172	315	100	95	swashbuckler	
 Data Management	405	-1	41	3.5	artisan	s
@@ -1081,11 +1081,11 @@ Death Blow	205	315	0	45	assassin
 Death Cloud	279	313	240	30	shadowknight	
 Death Coil	250	315	200	20	shadowknight	
 Death Cries	259	316	300	60		o
-Death Grip	867	315	100	15		
+Death Grip	867	315	100	15			misses more	10	15	0
 Death Magic	822	315	0	2		s
 Death March	206	314	600	180	shadowknight	g
 Death Mark	366	315	720	30	assassin	
-Death Swarm	369	315	120	4	fury	
+Death Swarm	369	315	120	4	fury		less protected	12	4	3
 Death and Destruction	279	313	0	2		s
 Death's Devotion	485	317	10	2	shadowknight	s
 Death's Door	205	317	9000	2	dirge	s
@@ -1095,15 +1095,15 @@ Deathlord	156	316	0	2		s
 Deathly Howl	204	315	0	0		s
 Deathly Pallor	206	317	432000	300	necromancer	s
 Deathward	259	316	300	60	defiler	o
-Debilitate	186	315	720	60	brigand	
+Debilitate	186	315	720	60	brigand		less protected against physical	72	60	0
 Debilitating Damage	288	317	0	2		s
 Debilitating Gouge	346	315	0	0		s
 Debilitating Nightmares	476	315	6000	0		s
-Debilitating Slime	248	315	360	35		
+Debilitating Slime	248	315	360	35			attacks slower	36	35	9
 Debilitating Strikes	186	315	6000	0		s
 Debilitating Venom	207	312	200	30		
 Deceit	370	317	600	300	brigand	s
-Decimate	35	315	100	60	guardian	
+Decimate	35	315	100	60	guardian		easier to hit	10	60	0
 Decimation	258	312	120	100	warlock	
 Deck of the King's Court	707	317	0	3600		s
 Decree	212	312	0	15	paladin	
@@ -1141,16 +1141,16 @@ Demolisher's Wisdom	585	-1	0	0		s
 Demonic Focus	480	-1	0	0		s
 Demonstration of Faith	469	316	240	60	paladin,shadowknight	o
 Demoralizing Chorus	160	312	0	0		s
-Demoralizing Processional	206	312	600	2	troubador	
+Demoralizing Processional	206	312	600	2	troubador		hits softer	60	2	0
 Demoralizing Swipe	857	-1	360	60		
 Den Mother's Intervention	667	317	432000	300		
-Deny	193	315	360	10	inquisitor	
+Deny	193	315	360	10	inquisitor		weaker, hits softer	36	10	0
 Depart	255	314	0	900	wizard	g
 Depressed Thoughts	476	315	0	0		s
-Depressing Chant	308	315	240	20	troubador	
-Desiccation	1107	312	216	510		
+Depressing Chant	308	315	240	20	troubador		less protected, walks slower	24	20	0
+Desiccation	1107	312	216	510			less protected	34.2	510	3.4
 Desperate Stamp	379	315	360	60		g
-Desperate Thrust	372	315	300	30	brigand	
+Desperate Thrust	372	315	300	30	brigand		less protected, easier to hit	30	30	0
 Despotic Healing	468	316	0	0		s
 Destitute	257	312	0	0		s
 Destroying	35	-1	0	0		s
@@ -1160,7 +1160,7 @@ Destructive Rampage	893	314	0	0		o
 Detect Evil	170	316	0	30	templar	o
 Detect Good	170	316	0	30	inquisitor	o
 Detect Weakness	577	315	0	5		
-Deteriorate	281	315	360	10	mystic	
+Deteriorate	281	315	360	10	mystic		weaker, hits softer	36	10	0
 Deterioration	281	315	0	0		s
 Devastation Fist	356	315	0	300	bruiser,monk	
 Devastation of War	1015	-1	100	3		
@@ -1176,7 +1176,7 @@ Devotion to the Arts	476	317	0	0		s
 Devour	922	315	0	2	fury	o
 Devour Soul	161	315	40	3	necromancer	
 Devour Vitae	249	315	0	20	shadowknight	
-Devouring Mist	248	312	720	120	shadowknight	
+Devouring Mist	248	312	720	120	shadowknight		less protected	72	120	0
 Devout	148	-1	0	0		s
 Devout Aura	614	-1	0	0		s
 Devout Barrier	144	-1	0	0		s
@@ -1195,18 +1195,18 @@ Dial It Back	127	317	0	1		s
 Diamond Flesh	708	317	300	300		s
 Didn't Even Feel It!	294	317	0	0		s
 Diffusion	783	317	0	3600		s
-Digestive Ooze	196	315	360	45		
+Digestive Ooze	196	315	360	45			weaker	36	45	9
 Dimensional Storage	907	317	6000	10		s
 Diplomacy	752	315	200	120		
 Dire Balm	158	316	0	6	defiler	o
 Dire Drain	244	315	0	10		
 Dire Feet	1005	317	432000	0	assassin,beastlord,berserker,brigand,bruiser,channeler,coercer,conjuror,defiler,dirge,fury,guardian,illusionist,inquisitor,monk,mystic,necromancer,paladin,ranger,shadowknight,swashbuckler,templar,troubador,warden,warlock,wizard	s
 Dirges Refrain	10	316	300	3	dirge	r
-Dirty Tricks	310	315	360	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	
+Dirty Tricks	310	315	360	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador		easier to hit	36	20	0
 Disappearing Act	706	315	300	3600		g
 Disappointing Offense	265	315	0	0		s
 Disarming Arrows	881	315	0	2		s
-Disarming Grin	289	315	75	60	swashbuckler	
+Disarming Grin	289	315	75	60	swashbuckler		takes up to 12% more physical and arcane damage	7.5	60	0
 Disarming Quake	265	312	50	30		
 Disciple of Bertoxxulous	897	-1	0	0		s
 Disciplined Transmutations	844	317	0	0		s
@@ -1220,16 +1220,16 @@ Disguise: Half Elf	231	317	72000	0	swashbuckler	s
 Disguise: High Elf	267	317	72000	0	assassin,troubador	s
 Disguise: Ogre	231	317	72000	0	brigand	s
 Disguise: Wood Elf	231	317	72000	0	brigand	s
-Disheartening Descant	175	312	600	2	dirge,troubador	
+Disheartening Descant	175	312	600	2	dirge,troubador		hits softer	60	2	0
 Disintegrating Fire	172	317	0	2		s
-Dismay	265	315	720	10	illusionist	
-Dismember	327	315	240	190	berserker	
+Dismay	265	315	720	10	illusionist		hits softer, misses more	72	10	0
+Dismember	327	315	240	190	berserker		attacks slower	24	190	4
 Disorientation	157	313	25	300	inquisitor	
-Dispatch	472	315	130	60	brigand	
+Dispatch	472	315	130	60	brigand		less protected	13	60	0
 Dispatch Defense	472	315	0	0		s
 Disrupt Animus	216	312	40	45	coercer	
 Dissceptor the Necromech Drone	334	317	432000	0		s
-Dissect	381	315	720	30	swashbuckler	
+Dissect	381	315	720	30	swashbuckler		weaker	72	30	0
 Dissipate	228	317	0	180		s
 Dissociate Limbs	327	315	60	380	guardian	
 Dissolve	161	315	0	4	warlock	
@@ -1239,11 +1239,11 @@ Distortion	259	315	0	12	warlock
 Distract	157	313	60	300	inquisitor,templar	
 Distracted Mind	262	315	0	0		s
 Distracting Blade	377	315	0	10	brigand,swashbuckler	
-Distracting Shot	346	315	150	180	channeler	
+Distracting Shot	346	315	150	180	channeler		hits softer	15	180	0
 Distracting Weapon	377	315	0	0		s
 Dive Bomb	353	315	19	60		
 Diversity	41	-1	0	0		s
-Divide and Conquer	752	312	93	90	bruiser	
+Divide and Conquer	752	312	93	90	bruiser		less protected	12.1	90	0
 Divine Arbitration	757	314	0	900	templar	g
 Divine Armor	839	316	6000	2		o
 Divine Assistance	180	317	0	2		s
@@ -1274,7 +1274,7 @@ Divine Reckoning	3	-1	0	0		s
 Divine Recovery	635	-1	240	300		g
 Divine Repentance	243	317	0	2		o
 Divine Retribution	481	315	0	2		s
-Divine Righteousness	516	315	263	18	inquisitor	
+Divine Righteousness	516	315	263	18	inquisitor		less protected	28.5	18	0
 Divine Smite	152	315	0	2.5	templar	
 Divine Spirit	1021	-1	432000	0		s
 Divine Stamina	1022	-1	432000	0		s
@@ -1294,10 +1294,10 @@ Dogma	183	317	1800	5	inquisitor	s
 Domain of Earth	1104	313	0	310		
 Domestic Mallard	334	317	432000	0		s
 Dominated Defenses	468	316	0	2		s
-Dominion of Fire	1116	313	120	390		
+Dominion of Fire	1116	313	120	390			less protected	12	390	2.4
 Don't Kill the Messenger	605	-1	10	5		g
 Doom Judgment	244	313	360	120	paladin,shadowknight	
-Dooming Darkness	237	315	240	15	necromancer	
+Dooming Darkness	237	315	240	15	necromancer		walks slower	24	15	4
 Dooming Depths	246	315	30	45		
 Doppelganger	12	316	300	300	illusionist	o
 Double Arrow	362	317	0	0		s
@@ -1307,7 +1307,7 @@ Double Coating	801	315	0	2		s
 Double Echo	603	313	0	2		s
 Double Nocked	11	316	0	2		s
 Double Up	337	317	60	60	brigand	s
-Double-Cross	310	315	360	10	swashbuckler	
+Double-Cross	310	315	360	10	swashbuckler		less protected, weaker	36	10	0
 Downpour	363	313	0	50		
 Dozekar's Resilience	194	317	6000	30		s
 Draconic Alacrity	222	314	50	10		s
@@ -1325,7 +1325,7 @@ Dragon's Rage	368	313	0	0		s
 Dragon's Resolve	332	314	432000	5	monk	r
 Dragon's Roar	368	313	0	2		o
 Dragon's Vitality	249	317	6000	0		s
-Dragonfire	368	313	80	75	monk	
+Dragonfire	368	313	80	75	monk		attacks slower	8	75	1
 Dragonfly	473	317	432000	0		s
 Dragonwrath	807	315	10	120		
 Dragoon Spin	306	313	0	45		
@@ -1375,7 +1375,7 @@ Earthmother's Aegis	721	317	6000	3600		s
 Earthquake	288	313	0	20	conjuror	
 Earthshock	962	313	150	5		
 Ebbing Spirit	747	314	0	20	mystic	g
-Echoes of the Ancients	184	312	720	30	mystic	
+Echoes of the Ancients	184	312	720	30	mystic		takes up to 3.1% more damage, less protected	72	30	0
 Echoing Howl	798	313	0	60		
 Echoing Power	190	313	0	2		s
 Edge of Insanity	476	315	6000	0		s
@@ -2102,9 +2102,9 @@ Enlightened	4	-1	0	0		s
 Enrage	295	312	0	20	berserker	
 Enraging Demeanor	294	316	600	2	coercer	o
 Enraging Pheromone	272	315	360	90		
-Ensnare	308	315	240	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	
-Entangle	308	312	75	45	brigand	
-Entrance	477	315	150	6	illusionist	
+Ensnare	308	315	240	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador		less protected, walks slower	24	20	0
+Entangle	308	312	75	45	brigand		less protected, walks slower	7.5	45	0
+Entrance	477	315	150	6	illusionist		takes up to 10% more damage	15	6	0
 Entropic Perception	208	315	0	2		s
 Entwine	418	-1	41	3.5	artisan	s
 Environmental Adaptability	274	313	0	0		s
@@ -2114,7 +2114,7 @@ Equinox	156	314	0	120	warden
 Equity of Discord	224	317	432000	2	assassin,beastlord,berserker,brigand,bruiser,channeler,coercer,conjuror,defiler,dirge,fury,guardian,illusionist,inquisitor,monk,mystic,necromancer,paladin,ranger,shadowknight,swashbuckler,templar,troubador,warden,warlock,wizard	s
 Equity of Health	224	317	0	2	assassin,beastlord,berserker,brigand,bruiser,channeler,coercer,conjuror,defiler,dirge,fury,guardian,illusionist,inquisitor,monk,mystic,necromancer,paladin,ranger,shadowknight,swashbuckler,templar,troubador,warden,warlock,wizard	s
 Erollisi's Heartseeker	808	314	0	2		s
-Erosion	1074	315	150	540		
+Erosion	1074	315	150	540			less protected	15	540	3
 Erosion of Will	1018	-1	6000	3		
 Erqu's Emissary	165	317	432000	0	warlock	s
 Erqu's Hex of the Rat	218	316	72000	0	warlock	o
@@ -2123,7 +2123,7 @@ Esoteric Study	400	-1	0	0		s
 Essence Recovery	205	317	0	2		s
 Essence Revival	205	317	0	2		s
 Essence Shift	170	317	0	20	conjuror,necromancer	
-Essence Siphon	852	315	300	30		
+Essence Siphon	852	315	300	30			hits softer	30	30	0
 Essence Siphoning	89	315	0	0		s
 Essence Weave	908	316	120	0	channeler	
 Essence of Hatred	243	316	0	0		s
@@ -2144,7 +2144,7 @@ Ethereal Weaponry	867	-1	0	0		s
 Etherflash	1057	313	10	420		
 Etherlord	1064	317	300	2		s
 Ethermancy	1065	315	40	720		
-Ethernere Chains	828	315	90	45		
+Ethernere Chains	828	315	90	45			walks slower	9	45	0
 Ethernere Resilience	931	-1	6000	0		s
 Ethershadow Assassin	1060	315	0	390		
 Etherwave	826	314	0	2		s
@@ -2152,7 +2152,7 @@ Eulogist's Resolve	171	314	432000	5	dirge	r
 Eulogy of the Fallen	924	314	10	2		r
 Evade	278	315	30	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	
 Evading Awareness	259	317	0	0		s
-Evasion	278	315	60	20		
+Evasion	278	315	60	20			less protected	6	20	0
 Evasive Maneuvers	831	-1	0	60		
 Evasiveness	696	-1	1800	2		s
 Everburning Flame	190	317	1800	0	monk	s
@@ -2198,7 +2198,7 @@ Extra Pitch	276	315	0	2		s
 Extract Mana	170	317	200	20	illusionist	s
 Extract Planar Essence	905	317	0	1		s
 Exuberant Encore	219	316	120	120		o
-Eye Gouge	346	315	360	45	bruiser	
+Eye Gouge	346	315	360	45	bruiser		misses more	36	45	0
 Eye Shot	346	315	150	90	channeler	
 Eyes of the Truespirit	628	317	600	10	beastlord	s
 Fabricate	411	-1	41	3.5	artisan	s
@@ -2257,7 +2257,7 @@ Faydark's Elixir	468	316	0	0		s
 Faydark's Protection	809	317	0	0		s
 Faydarks's Awakening	155	314	0	0		s
 Faydwer Fashions	12	-1	0	0		s
-Fear	232	315	80	45	necromancer	
+Fear	232	315	80	45	necromancer		less protected	8	45	0
 Fear's Grasp	733	315	6000	3600		
 Fearless Morale	268	-1	432000	10		g
 Fearless Stand	509	317	0	2		s
@@ -2340,11 +2340,11 @@ Fist of Gorynn	664	317	360	3	bruiser	s
 Fists of Fury	330	315	0	0		s
 Fitness	557	-1	0	0		s
 Five Rings	330	315	0	30	monk	
-Flamboyant Strike	380	315	300	30	swashbuckler	
+Flamboyant Strike	380	315	300	30	swashbuckler		weaker	30	30	0
 Flamboyant Swashbuckling	380	313	0	0		s
 Flame Broiled	130	317	0	0		s
 Flamebearer Mercenary Infusion	896	-1	50	2		s
-Flames of Anguish	1014	-1	200	3		
+Flames of Anguish	1014	-1	200	3			takes up to 0.8% more physical and elemental damage	20	3	0
 Flames of Velious	228	315	40	30	warlock,wizard	
 Flameshield	274	316	600	2	conjuror	o
 Flaming Ember	510	315	0	35		
@@ -2354,7 +2354,7 @@ Flash Cast	699	313	300	116		s
 Flash of Brilliance	209	314	300	90	illusionist	g
 Flash of Insight	272	314	0	0		s
 Flash of Power	381	315	6000	0		s
-Flash of Steel	338	315	100	10	swashbuckler	
+Flash of Steel	338	315	100	10	swashbuckler		hits softer	10	10	0
 Flashy Beast'r Egg	774	317	0	0		s
 Flawless Reaction	180	317	0	2		s
 Flayer's Soul	335	-1	300	10	necromancer	o
@@ -2367,7 +2367,7 @@ Flowering Cactulent	334	317	432000	0		s
 Fluid Combination	833	315	10	10		
 Flurry	337	-1	0	0		s
 Flurry of Arrows	299	313	6000	0		s
-Flurry of Blades	383	315	300	30	swashbuckler	
+Flurry of Blades	383	315	300	30	swashbuckler		less protected against physical	30	30	0
 Flurry of Claws	348	315	0	0.5	beastlord	
 Flying Kick	292	315	0	10	bruiser,monk	
 Flying Scissors	292	315	0	460	monk	
@@ -2650,11 +2650,11 @@ Forced Concussion	340	317	0	2		s
 Forced Confessions	160	315	0	2		s
 Forced Following	755	313	0	0		s
 Forced Hesitation	166	315	180	10	coercer	
-Forced Obedience	225	312	360	30	inquisitor	
+Forced Obedience	225	312	360	30	inquisitor		hits softer, misses more	36	30	0
 Forced Submission	225	312	0	0		s
 Forced Swing	302	315	0	10	berserker,guardian	
 Forceful Channeling	1157	314	600	121	channeler	g
-Foreboding Keen	172	315	360	60		
+Foreboding Keen	172	315	360	60			attacks slower	36	60	0
 Forest Knowledge	187	-1	0	0		s
 Forest Navigation	356	317	0	0		s
 Forest Spirit	241	314	432000	2	fury	g
@@ -2677,12 +2677,12 @@ Fortunate Baby Dragon	473	317	864000	0		s
 Fortune of the Feerrott	493	317	0	0		s
 Forward Charge	307	317	600	0	guardian	s
 Forward Stance	849	317	6000	0		s
-Foul Mist	279	315	360	60		
+Foul Mist	279	315	360	60			hits softer	36	60	0
 Fount of Power	897	317	0	0		o
 Freehand Sorcery	654	-1	120	60		s
 Freeze	195	315	40	30	warlock,wizard	
 Freeze Soul	228	315	0	2		s
-Freezing Whorl	505	315	240	10	warlock,wizard	
+Freezing Whorl	505	315	240	10	warlock,wizard		less protected against elemental	24	10	4
 French Slobberer	554	317	9000	0		s
 Frenzied Berserker	295	317	0	2		s
 Frenzied Feeding	185	314	0	30		s
@@ -2696,8 +2696,8 @@ Frigid Gift	229	314	240	90	wizard	g
 Frisky Beast'r Egg	774	317	0	0		s
 Frontload	371	317	240	180		s
 Frost Pyre	1094	314	420	400		g
-Frostbite	229	315	240	24	warden	
-Frostbite Slice	229	315	160	20		
+Frostbite	229	315	240	24	warden		less protected	24	24	4
+Frostbite Slice	229	315	160	20			less protected	16	20	4
 Frostborn	149	-1	0	0		s
 Frosted Ales	131	-1	0	0		s
 Frostfell Cube	507	317	432000	0		s
@@ -2708,13 +2708,13 @@ Frozen Companionship	328	317	0	2		s
 Frozen Detonation	902	313	0	10		
 Frozen Heavens	1052	313	0	510		
 Frozen Limbs	229	315	0	0		s
-Frozen Manacles	166	315	100	6	warlock,wizard	
+Frozen Manacles	166	315	100	6	warlock,wizard		less protected, walks slower	10	6	0
 Frozen Palm	155	315	0	30	monk	
 Frozen Rain	256	315	0	10		
 Frozen Solid	256	317	0	2		s
 Frozen Thoughts	256	317	0	2		s
 Frozen in Place	566	-1	0	0		s
-Fuliginous Whip	239	315	160	15	defiler	
+Fuliginous Whip	239	315	160	15	defiler		attacks slower	16	15	4
 Full Moon	231	316	0	2		s
 Fur Coat	668	318	0	0		s
 Furious Swipe	349	315	120	15		
@@ -2730,7 +2730,7 @@ Fusion	85	313	20	180	wizard
 Gallantry	289	315	0	0		s
 Gang Up	383	314	0	2		s
 Garnet Baby Dragon	473	317	864000	0		s
-Garsin's Funeral March	279	315	80	45	dirge	
+Garsin's Funeral March	279	315	80	45	dirge		less protected	8	45	0
 Gather	55	-1	0	2		s
 Gather Mana	269	314	0	0		s
 Gather Remains	77	314	0	30	channeler,defiler,fury,inquisitor,mystic,templar,warden	s
@@ -2738,7 +2738,7 @@ Gathering	774	-1	0	0		s
 Gathering Mana	480	316	0	0		s
 Gaudy Beast'r Egg	774	317	0	0		s
 Gaze of Erollisi	497	314	0	10		o
-Gaze of Writhing Agony	268	315	480	45		
+Gaze of Writhing Agony	268	315	480	45			attacks slower	48	45	12
 Gearing Up	420	-1	0	0		s
 Gemcrafting Excellence	421	-1	0	0		s
 Geomancer	329	317	0	2		s
@@ -2758,7 +2758,7 @@ Gilding of Felwithe	421	-1	0	0		s
 Gills	91	-1	0	0		s
 Glacial Assault	888	-1	6000	4		s
 Glacial Flames	235	315	120	15	mystic	
-Glacial Freeze	1051	315	684	510		
+Glacial Freeze	1051	315	684	510			hits softer	152	510	0
 Glacial Lance	377	315	0	20	beastlord	
 Glacial Might	79	-1	0	0		s
 Glacial Roar	229	312	0	0.5	beastlord	
@@ -2773,20 +2773,20 @@ Glare of Rejection	340	313	0	10		o
 Glide	304	317	360	2		s
 Glimmery Beast'r Egg	774	317	0	0		s
 Glitzy Beast'r Egg	774	317	0	0		s
-Gloom	476	315	240	10	coercer,illusionist	
+Gloom	476	315	240	10	coercer,illusionist		less protected against arcane	24	10	6
 Glorious Steed	729	317	6000	3600		s
 Glory	307	316	9000	2	templar	o
 Glowing Chest of Wonders	403	317	864000	0		s
 Gnomish Ingenuity	410	317	0	0		s
 Goading Gesture	289	315	0	8	berserker,bruiser,guardian,monk,paladin,shadowknight	
-Goblin Trickery	379	316	360	45		
+Goblin Trickery	379	316	360	45			easier to hit	36	45	0
 Golden Baby Bovoch	492	317	432000	0		s
 Golden Pekin	334	317	432000	0		s
 Golem's Stomp	52	315	0	20		
 Good Blocking	834	317	0	0		s
 Goop Spray	247	315	432000	2		o
 Got Your Back	357	313	150	60		r
-Gouge	346	315	360	20	brigand,swashbuckler	
+Gouge	346	315	360	20	brigand,swashbuckler		easier to hit	36	20	0
 Gouging Strikes	346	315	6000	0		s
 Grace of Fear	160	317	0	0		s
 Grace of Tranquility	1017	-1	50	3		s
@@ -2826,7 +2826,7 @@ Group Illusion: Gnoll	267	314	72000	0	illusionist	g
 Group Illusion: Half Elf	267	314	72000	0	illusionist	g
 Group Illusion: Human	267	314	72000	0	illusionist	g
 Group Nuke	3	-1	0	2		
-Grove's Entanglement	720	312	600	3600		
+Grove's Entanglement	720	312	600	3600			attacks slower	60	3600	0
 Growth's Replenishment	720	314	600	3600		g
 Guarded Awareness	381	317	6000	2		s
 Guardian	357	316	10	600	guardian	o
@@ -2851,14 +2851,14 @@ Hammer Divine Smite	621	-1	0	45
 Hammer Ground	620	-1	0	60		
 Hammer of Justice	780	315	600	3600		
 Hammering	411	-1	41	3.5	artisan	s
-Hamstring	166	315	100	10	swashbuckler	
+Hamstring	166	315	100	10	swashbuckler		walks slower	10	10	0
 Hand of Bayle	209	317	600	10	paladin	s
 Hand of Death	788	-1	6000	3600		s
 Hand of Lucan	326	317	600	10	shadowknight	s
 Hand of the Just	275	317	600	10	guardian	s
 Hand of the Truespirit	81	317	600	10	beastlord	s
 Handwork	415	-1	41	3.5	artisan	s
-Hangman's Noose	308	315	240	20	swashbuckler	
+Hangman's Noose	308	315	240	20	swashbuckler		less protected, walks slower	24	20	0
 Harbinger	272	316	600	2	defiler	o
 Harbinger of Justice	844	315	0	20		
 Harbinger's Ballad	568	-1	6000	0		s
@@ -2873,7 +2873,7 @@ Hardy	147	-1	0	0		s
 Harl's Rousing Tune	173	314	6000	2	dirge	g
 Harm Touch	247	315	0	120	shadowknight	
 Harmonization	325	314	1800	5		g
-Harmony	157	313	60	300	templar	
+Harmony	157	313	60	300	templar		less protected	6	300	0
 Harmony of the Grove	191	316	0	0		s
 Harvest Mana	254	317	150	60	wizard	s
 Haste Mastery	41	-1	0	2		s
@@ -2905,7 +2905,7 @@ Hawk Attack	335	317	360	90	ranger	s
 Hawk Eye	11	316	0	2		s
 Hawk Eyes	167	317	120	0.5	beastlord	s
 Haymaker	292	315	0	10	bruiser	
-Haze	193	315	360	10	mystic	
+Haze	193	315	360	10	mystic		attacks slower, hits softer	36	10	0
 Head Crush	349	315	200	20	berserker	
 Head Shot	382	315	0	60	assassin	
 Heal	0	-1	0	0.5		s
@@ -2951,7 +2951,7 @@ Heretics Bane	482	312	0	15	inquisitor
 Heroic Dash	297	315	0	20	paladin	
 Heroic Leadership	489	314	0	0		s
 Heroic Storytelling	159	314	10	6		g
-Hexation	244	315	300	30		
+Hexation	244	315	300	30			less protected	30	30	0
 Hibernating Restoration	185	314	0	15		s
 Hibernation	155	314	100	10	fury	g
 Hidden Adversary	370	315	0	0		s
@@ -2979,7 +2979,7 @@ Hilt Strike	924	315	25	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,t
 Hoarfrost	1127	315	0	165		
 Hold Strong	847	318	0	0		s
 Hold the Line	184	317	1800	0	berserker,guardian	s
-Holdup	308	315	240	20	brigand	
+Holdup	308	315	240	20	brigand		less protected, walks slower	24	20	0
 Holy Acolyte	218	317	432000	0	templar	s
 Holy Aid	158	316	150	45	paladin	o
 Holy Alacrity	181	-1	0	2		s
@@ -3039,9 +3039,9 @@ Hypothetical Experimentation	755	318	0	0		s
 Hyran's Seething Sonata	295	316	6000	2	dirge	o
 Ice	275	315	0	2		
 Ice Comet	252	315	5	45	wizard	
-Ice Spears	505	315	240	10	wizard	
+Ice Spears	505	315	240	10	wizard		less protected against elemental	24	10	4
 Ice Spike	228	315	0	4	warlock,wizard	
-Ice Storm	169	312	60	9	conjuror	
+Ice Storm	169	312	60	9	conjuror		walks slower	6	9	0
 Iceclad Tundra Fox	1178	317	9000	0		s
 Iced Anger	253	315	0	2		s
 Icefall	256	315	0	8	warden	
@@ -3054,7 +3054,7 @@ Icicle Flurry	505	315	0	0		s
 Icicle Lash	229	314	0	0		s
 Icy Kick	331	315	0	2		
 Id Explosion	1127	313	90	365		
-Id's Release	732	313	600	3600		
+Id's Release	732	313	600	3600			walks slower	60	3600	0
 Idolic Axe	655	-1	0	0		s
 Ignorance is Bliss	278	317	0	0		s
 Ignore Pain	345	317	93	90	bruiser	s
@@ -3092,7 +3092,7 @@ Imbued Claws of Ice	820	314	0	2		s
 Imbued Reverberation	799	313	0	2		s
 Imbued Sight	342	317	6000	0		s
 Immaculate Revival	7	314	0	360		s
-Immobilize	166	315	100	6	conjuror,necromancer	
+Immobilize	166	315	100	6	conjuror,necromancer		walks slower	10	6	0
 Immobilizing Lunge	376	315	40	20	ranger	
 Immolation	482	315	80	6	wizard	
 Immunities	587	-1	600	10		g
@@ -3109,7 +3109,7 @@ Impenetrable Faith	468	317	360	3	templar	s
 Impenetrable Hide	290	314	50	10		s
 Impenetrable Will	860	317	120	150		s
 Implosion	1062	313	40	510		
-Imprecate	257	315	100	3	defiler	
+Imprecate	257	315	100	3	defiler		less protected	10	3	0
 Improved Arch Healing	468	316	0	8	channeler,defiler,fury,inquisitor,mystic,templar,warden	o
 Improved Mind Control	855	316	0	2		s
 Improved Moderation	43	314	360	2		g
@@ -3119,10 +3119,10 @@ Improved Rot	803	315	0	2		s
 Improved Sanctify	16	316	0	2		s
 Improved Sorcery	85	317	6000	0		s
 Improvised Weapon	347	315	0	20	assassin	
-Impulse Shot	362	315	100	60		
+Impulse Shot	362	315	100	60			walks slower	10	60	0
 In Plain Sight	231	317	70	60		s
 Incantation	399	-1	41	3.5	artisan	s
-Incarcerate	223	315	60	30	inquisitor	
+Incarcerate	223	315	60	30	inquisitor		takes up to 5% more physical and divine damage	6	30	0
 Incinerate	168	315	140	8	warlock,wizard	
 Incineration	276	317	0	2		s
 Increased Velocity	271	316	6000	0		s
@@ -3181,13 +3181,13 @@ Intercept	354	316	1000	30	berserker,bruiser,guardian,monk,paladin,shadowknight	o
 Intercepting Blades	661	-1	0	0		s
 Interception Regeneration	11	316	0	2		s
 Interdimensional Portal	636	316	0	43200		o
-Interfering Noise	171	312	360	0	channeler	
+Interfering Noise	171	312	360	0	channeler		less protected	36	0	0
 Interpose Redirect	826	316	360	0	channeler	
 Interrogation	874	315	0	75		
 Intervention	471	315	160	15	templar	
 Intimidate	160	315	38	60	bruiser	
 Intimidating Growl	172	315	360	35		
-Intimidation	836	317	6000	0	fury	s
+Intimidation	836	317	6000	0	fury	s	less protected, weaker	36	10	0
 Intoxicating Notes	174	-1	0	0		s
 Intoxication	651	-1	150	90		s
 Intrepid	497	-1	0	0		s
@@ -3243,7 +3243,7 @@ Kejaan's Inspiration	2	-1	0	0		s
 Kerra Speed	356	317	0	0		s
 Kick	292	315	0	10	berserker,bruiser,guardian,monk,paladin,shadowknight	
 Kidney Slice	377	315	0	0		s
-Kidney Stab	377	315	200	10	swashbuckler	
+Kidney Stab	377	315	200	10	swashbuckler		less protected against physical	20	10	0
 Killing Blow	804	-1	0	0		s
 Killing Fury	275	318	6000	0		s
 Killing Instinct	883	317	360	300	ranger	s
@@ -3272,8 +3272,8 @@ Kruzz's Luck	401	-1	0	0		s
 Kudzu	6	-1	0	0		o
 Kunzite Baby Dragon	473	317	864000	0		s
 Lamentation	171	317	0	2		s
-Lamenting Soul	268	315	720	15	mystic	
-Lance	558	-1	360	45		
+Lamenting Soul	268	315	720	15	mystic		hits softer	72	15	0
+Lance	558	-1	360	45			less protected	36	45	4
 Land Shaker	353	315	19	60		
 Lanet's Excruciating Scream	175	315	70	30	dirge	
 Lashing Tail	337	315	25	45		
@@ -3311,7 +3311,7 @@ Leopard Mum	488	317	432000	0		s
 Let It Burn	161	315	0	310	wizard	
 Lethal Focus	270	316	200	140	coercer	o
 Lethar's Blessing	370	-1	0	0		s
-Lethargy	246	312	360	20	mystic	
+Lethargy	246	312	360	20	mystic		hits softer	36	20	0
 Lettering	400	-1	41	3.5	artisan	s
 Levinbolt	1056	315	0	300		
 Lich	240	317	9000	0	necromancer	s
@@ -3362,7 +3362,7 @@ Luda's Nefarious Wail	171	315	0	20	dirge
 Lullaby	477	315	120	15	troubador	
 Lunar Attendant	244	317	120	60	mystic	s
 Lunar Spirits	199	316	0	0		s
-Lung Puncture	376	315	300	30	swashbuckler	
+Lung Puncture	376	315	300	30	swashbuckler		hits softer, misses more	30	30	0
 Lunge Reversal	672	-1	150	30		s
 Lunging Immobilization	376	315	6000	0		s
 Lure of Innoruuk	730	315	120	3600		
@@ -3373,7 +3373,7 @@ Lysira's Forced Mirth	160	316	0	25	coercer	o
 Lyssa's Perpetual Motion	173	317	600	10	dirge	s
 Macabre	206	317	0	0		s
 Mad Pummeling	11	-1	0	20		
-Maddening Swarm	369	312	360	30	fury	
+Maddening Swarm	369	312	360	30	fury		less protected, misses more	36	30	0
 Maelstrom	212	312	400	150	defiler	
 Maelstrom of Sound	812	315	263	200	troubador	r
 Maestro's Resolve	492	314	432000	5	troubador	r
@@ -3410,10 +3410,10 @@ Malevolent Diatribe	180	314	300	15	inquisitor	g
 Malevolent Protection	849	-1	0	0		s
 Malevolent Tormenting	206	314	0	0		s
 Malevolent Wail	730	315	240	3600		
-Malfeasance	238	312	180	250	defiler	
+Malfeasance	238	312	180	250	defiler		less protected against noxious	18	250	3
 Malice	213	315	0	20	shadowknight	
 Malice of the Dark God	731	317	6000	3600		s
-Malicious Spirits	930	312	300	90		
+Malicious Spirits	930	312	300	90			hits softer	30	90	0
 Malicious Velocity	90	317	0	0		s
 Mamba of Blades	383	314	10	2		r
 Mana Cloak	195	314	300	180	coercer,illusionist	g
@@ -3431,7 +3431,7 @@ Manaspine	195	314	0	2		s
 Manatap	341	312	240	45	illusionist	
 Manawall	201	317	40	180		s
 Manaward	48	314	300	300		o
-Mangle	336	315	200	20	berserker,guardian	
+Mangle	336	315	200	20	berserker,guardian		misses more	20	20	0
 Manhandle	184	317	432000	0	bruiser	s
 Maniacal Madness	645	-1	0	0		s
 Manifest Spirit	184	317	0	2		g
@@ -3439,7 +3439,7 @@ Mantis Bolt	691	-1	0	0		s
 Mantis Leap	627	-1	100	90		
 Mantis Mastery	627	-1	0	0		s
 Mantis Stamina	565	-1	0	0		s
-Mantis Star	663	-1	720	30		
+Mantis Star	663	-1	720	30			takes up to 3.3% more damage, hits softer	72	30	0
 Mantle of the Prime Healer	1009	-1	6000	3		g
 Marauder's Vaunt	771	314	80	60	swashbuckler	r
 March of Blades	171	317	360	3	dirge	s
@@ -3447,11 +3447,11 @@ Marisha Kur's Blessing	146	314	6000	2	channeler	g
 Marisha Kur's Combat Prowess	146	314	0	2		s
 Marisha Kur's Protection	228	316	0	45		
 Marisha Kur's Protective Instinct	232	316	0	0		s
-Mark of Divinity	492	315	720	9	templar	
+Mark of Divinity	492	315	720	9	templar		less protected	72	9	0
 Mark of Mithaniel	729	316	6000	3600		o
-Mark of Pawns	492	315	720	9	inquisitor,templar	
+Mark of Pawns	492	315	720	9	inquisitor,templar		less protected against arcane	72	9	0
 Mark of the Assassin	366	315	0	0		s
-Mark of the Huntress	1020	-1	200	3		
+Mark of the Huntress	1020	-1	200	3			takes up to 0.8% more physical and arcane damage	20	3	0
 Marked Prey	507	315	360	90		
 Marksman's Clarity	720	316	600	3600		o
 Marr's Barrier	728	317	200	3600		s
@@ -3479,13 +3479,13 @@ Master of the Shadows	341	-1	0	0		s
 Master of the Tumpy Tonic	151	-1	0	0		s
 Master's Interpose	290	317	10	2	monk	s
 Master's Intervention	219	317	300	180	conjuror	
-Master's Rage	190	315	300	30	berserker,bruiser,guardian,monk,paladin,shadowknight	
-Master's Smite	152	-1	720	120	channeler,defiler,fury,inquisitor,mystic,templar,warden	
+Master's Rage	190	315	300	30	berserker,bruiser,guardian,monk,paladin,shadowknight		easier to hit	30	30	0
+Master's Smite	152	-1	720	120	channeler,defiler,fury,inquisitor,mystic,templar,warden		attacks slower, misses more	72	120	0
 Master's Strike	152	-1	0	120	coercer,conjuror,illusionist,necromancer,warlock,wizard	
 Mastered Interception	858	314	0	2		s
 Masterful Sorcery	367	-1	0	0		s
 Mastermind	374	317	220	120	coercer	
-Maul	336	315	200	20	berserker	
+Maul	336	315	200	20	berserker		misses more	20	20	0
 Maximized Protection	913	317	60	90		
 Measure	410	-1	41	3.5	artisan	s
 Mechanical Relic Radiation	25	315	0	0		
@@ -3512,7 +3512,7 @@ Mental Chaos	160	312	6000	0		s
 Mental Domination	246	317	0	0		s
 Mental Focus	892	-1	0	0		s
 Mental Infusion	277	316	0	2		s
-Mental Intrusion	244	312	200	30		
+Mental Intrusion	244	312	200	30			hits softer	20	30	0
 Mental Recovery	367	-1	0	0		s
 Mental Retaliation	645	317	6000	0		s
 Mental Strength	128	317	6000	0		s
@@ -3606,7 +3606,7 @@ Merciless Melody	174	314	6000	6	dirge,troubador	g
 Merciless Stomp	512	315	0	30	bruiser	
 Mercy or Anger	468	316	150	120		o
 Merry Beast'r Egg	774	317	0	0		s
-Mesmerize	477	315	150	6	coercer	
+Mesmerize	477	315	150	6	coercer		takes up to 10% more damage	15	6	0
 Mesmerizing Trance	591	-1	240	2		s
 Messenger's Letter	682	-1	0	30		
 Metallurgy	406	-1	41	3.5	artisan	s
@@ -3659,8 +3659,8 @@ Miracle of Love	720	317	600	3600		s
 Mirage Mastery	266	317	360	3	illusionist	s
 Miragul's Dark Heart Summoning	496	314	0	600	necromancer	r
 Mischief Maker	707	317	600	3600		s
-Mischievous Impairment	580	313	360	45		
-Misfortune's Kiss	301	315	400	20	dirge	
+Mischievous Impairment	580	313	360	45			easier to hit	36	45	0
+Misfortune's Kiss	301	315	400	20	dirge		weaker	40	20	0
 Mist of Poison	258	315	240	0	channeler	
 Mithril Ringmaking	421	317	0	0		s
 Mitigating Blows	329	317	0	0		s
@@ -3677,27 +3677,27 @@ Monkey Dodge	653	-1	0	0		s
 Monkey Wisdom	667	-1	0	0		s
 Monkey With	411	-1	41	3.5	artisan	s
 Monolithic Mercenary Infusion	896	-1	432000	2		s
-Moon's Howl	199	312	200	30		
+Moon's Howl	199	312	200	30			walks slower	20	30	0
 Moonlight Dive	199	315	0	15		
 Mooshga's Tutelage	425	-1	0	0		s
 More Glue	406	-1	0	0		s
 Mortal Blade	381	315	0	180	assassin	
 Mortal Blow	345	315	240	30	assassin	
 Mortal Embrace	333	316	432000	300	shadowknight	o
-Mortality Mark	204	315	720	2	necromancer	
+Mortality Mark	204	315	720	2	necromancer		takes up to 2.1% more damage, less protected, weaker	72	2	0
 Motion Aim	659	317	0	2		s
 Mountain Stance	329	317	300	180	monk	s
 Mudslide	1071	315	20	360		
-Mug	310	315	360	10	brigand	
+Mug	310	315	360	10	brigand		less protected, easier to hit, weaker	36	10	0
 Multi-Attack Mastery	44	-1	0	2		s
 Multitalented	34	-1	0	0		s
 Murderous Design	370	316	600	2	assassin	o
 Murderous Intent	338	317	0	2		s
 Murderous Intentions	384	315	6000	0		s
-Murderous Rake	384	315	720	60	brigand	
+Murderous Rake	384	315	720	60	brigand		less protected	72	60	0
 Murrar Shar's Guidance	856	313	0	0		s
 Muscular	89	-1	0	0		s
-Mutilate	327	315	240	20	berserker	
+Mutilate	327	315	240	20	berserker		attacks slower	24	20	4
 Mystic Burst	353	315	0	30		
 Mystic Ritual	799	316	0	20		o
 Mystical Field	511	317	180	90		s
@@ -3761,7 +3761,7 @@ Nerve Poison	11	-1	0	2		o
 Nerve Strike	264	315	120	60	assassin	
 Netherealm	20	313	300	60	warlock	s
 Netherlord	237	315	360	120	warlock	
-Netherous Bind	166	315	100	6	warlock	
+Netherous Bind	166	315	100	6	warlock		walks slower	10	6	0
 Nettleshield	188	316	9000	0	fury,warden	o
 Neurotoxic Coating	691	-1	600	5		s
 Neurotoxic Venom	258	315	120	0.5	beastlord	
@@ -3769,10 +3769,10 @@ Neutral Nuke Charged	161	315	0	3
 Never Surrender	271	316	1800	2	guardian	o
 New Combine Mercenary Infusion	896	-1	432000	2		s
 Niami's Tutelage	424	-1	0	0		s
-Night Strike	301	315	400	20	troubador	
+Night Strike	301	315	400	20	troubador		weaker	40	20	0
 Nightblade	838	315	0	30		
 Nightblade's Intensity	804	317	0	2		s
-Nightmare	476	315	240	6	illusionist	
+Nightmare	476	315	240	6	illusionist		less protected against arcane	24	6	6
 Nightmares	279	312	240	60	defiler	
 Nightshade	370	317	432000	0	necromancer	s
 Nightshade's Intelligence	566	-1	0	0		s
@@ -3792,8 +3792,8 @@ Noxious Barrier	164	317	300	120
 Noxious Breath	261	312	0	0		s
 Noxious Debilitation	193	315	6000	0		s
 Noxious Efflux	208	314	432000	2	defiler	g
-Noxious Emission	279	312	200	30		
-Noxious Enfeeblement	803	315	300	30		
+Noxious Emission	279	312	200	30			easier to hit	20	30	0
+Noxious Enfeeblement	803	315	300	30			hits softer, weaker	30	30	0
 Noxious Grasp	504	315	0	60	beastlord	
 Noxious Shroud	146	314	0	0		s
 Noxious Spellslinger	224	315	0	2		s
@@ -3801,10 +3801,10 @@ Noxious Symphony	208	314	6000	2	dirge	r
 Noxious Toxin	378	315	0	0		s
 Null Caress	218	313	0	45	warlock	
 Nullify	476	312	16	25	warlock	
-Nullifying Staff	560	-1	100	30		
+Nullifying Staff	560	-1	100	30			less protected	10	30	0
 Nullmail	358	317	600	300	warlock	s
 Numbing Blows	858	-1	0	0		s
-Numbing Cold	256	313	360	45	wizard	
+Numbing Cold	256	313	360	45	wizard		walks slower	36	45	0
 Nurturing Devotion	45	-1	0	0		s
 Nurturing Presence	219	314	50	10		s
 Nylph's Bone Form	279	317	72000	0	necromancer	s
@@ -3821,7 +3821,7 @@ ORIGINAL WARDS: noxious_ward	194	316	300	6	defiler	o
 ORIGINAL WARDS: physical_ward	194	316	300	6	defiler	o
 Oberon	199	316	160	150	mystic	o
 Obfuscation	542	-1	0	0		s
-Obliterated Psyche	267	315	720	10	coercer	
+Obliterated Psyche	267	315	720	10	coercer		less protected	72	10	0
 Oblivion Link	1125	316	100	60		o
 Obsidian Mind	1072	314	140	540		g
 Occult Bolt	833	315	0	30		
@@ -3909,7 +3909,7 @@ Peaceful Link	269	316	9000	2	coercer	o
 Peaceful Visage	727	317	10000	0		s
 Peal Of Battle	225	314	300	280	dirge	g
 Pecking Hen	334	317	432000	0		s
-Peel	325	315	100	180	monk	
+Peel	325	315	100	180	monk		less protected	10	180	0
 Peerless Predator	232	317	9000	0	fury	s
 Pelting Earth	199	315	240	8	conjuror,necromancer	
 Penance	680	-1	0	0	inquisitor	s
@@ -3935,7 +3935,7 @@ Perfect Timing	326	-1	0	2		s
 Perfected Inquest	472	314	0	2		s
 Perfection of the Maestro	328	314	200	90	troubador	g
 Perfectionist	635	-1	0	0		s
-Perforate	338	315	100	95	brigand	
+Perforate	338	315	100	95	brigand		attacks slower	10	95	0
 Performer's Talent	173	317	9000	30	dirge,troubador	s
 Periodic Mastery	511	315	0	2		s
 Perjury	780	315	600	3600		s
@@ -3957,11 +3957,11 @@ Pet Weapon Mastery	905	-1	0	0		s
 Pet of the Gods	799	319	0	0		s
 Petri Cube	803	317	432000	0		s
 Petrify	329	315	50	45	conjuror,necromancer	
-Petrifying Gaze	193	315	360	45		
+Petrifying Gaze	193	315	360	45			attacks slower	36	45	0
 Petrifying Venom	329	315	240	45		
 Phalanx	672	-1	104	30		
 Phantasm	157	313	60	300	defiler,mystic	
-Phantasmal Awe	157	312	90	15	illusionist	
+Phantasmal Awe	157	312	90	15	illusionist		takes up to 5% more damage	9	15	0
 Phantasmal Barrier	851	316	0	60		s
 Phantom Troupe	269	312	150	330	illusionist	
 Phase	305	315	0	90	illusionist	
@@ -3996,13 +3996,13 @@ Pixie Dust	258	315	0	0		s
 Placating Strike	589	-1	0	30		
 Plague	197	315	240	8	mystic	
 Plaguebringer	899	315	80	50		
-Plaguebringer's Curse	1010	-1	200	3		
+Plaguebringer's Curse	1010	-1	200	3			takes up to 0.8% more physical and noxious damage	20	3	0
 Plaguebringer's Resolve	258	314	432000	5	warlock	r
 Plagued Reality	279	-1	0	2		s
 Plagueish Strike	197	315	120	12		
 Plaguelord	240	-1	0	2		s
 Planar Armor	163	317	0	2		s
-Planar Burst	642	315	100	15		
+Planar Burst	642	315	100	15			hits softer	10	15	0
 Planar Conjurations	41	-1	0	2		s
 Planar Dampening	924	317	0	2		s
 Planar Detonation	263	317	10	1		s
@@ -4025,7 +4025,7 @@ Poise	692	-1	0	0		s
 Poised in Shadows	333	315	0	2		s
 Poison Arrow	382	315	0	2		s
 Poison Bolt	161	315	0	0	channeler	
-Poison Combination	693	-1	240	30		
+Poison Combination	693	-1	240	30			less protected against noxious	24	30	0
 Poison Concoction	693	-1	0	0		s
 Poison Crafter	753	317	0	0		o
 Poison Expertise	258	317	0	0		s
@@ -4036,7 +4036,7 @@ Poisoned Blades	240	317	0	2		s
 Poisoned Powder	494	313	0	2		s
 Poisonous Aura	261	316	0	0		s
 Poisonous Fangs	258	312	120	15		
-Poisonous Plan	1155	315	78	105	brigand	
+Poisonous Plan	1155	315	78	105	brigand		less protected, takes up to 4.1% more physical damage	12.1	105	2
 Poisonous Plants	258	315	0	0		s
 Polar Fire	235	315	168	140	mystic	
 Ponder	414	-1	41	3.5	artisan	s
@@ -4055,11 +4055,11 @@ Potent Restorer	272	-1	0	2		s
 Potent Toxins	822	-1	0	0		s
 Potent Venom	279	313	0	2		s
 Pounce	334	313	0	60	assassin,ranger	
-Power Cleave	470	315	0	10	paladin,shadowknight	
+Power Cleave	470	315	0	10	paladin,shadowknight		easier to hit	20	20	0
 Power Fountain	243	317	0	2		g
 Power From Beyond	788	-1	6000	3600		s
 Power Stance	329	317	0	2		s
-Power Strike	293	315	300	30	bruiser,monk	
+Power Strike	293	315	300	30	bruiser,monk		easier to hit	30	30	0
 Power Through	837	317	6000	0		s
 Power Through the Pain	381	317	0	2		s
 Power from the Soul	664	317	6000	0		s
@@ -4073,7 +4073,7 @@ Powerful Invoking	627	-1	0	2		s
 Powerful Rampage	926	314	0	2		s
 Powerful Rhythm	171	317	0	2		o
 Powerful Solo	277	314	0	2		s
-Pox of Bertoxxulous	784	315	1200	3600		
+Pox of Bertoxxulous	784	315	1200	3600			less protected against noxious	120	3600	12
 Practiced Tinkering	420	-1	0	0		s
 Prayer of Amelioration	293	314	0	6	inquisitor,templar	g
 Prayer of Healing	158	316	0	0	paladin	s
@@ -4091,7 +4091,7 @@ Premonition	245	316	9000	2	mystic	o
 Prepared Defenses	253	315	0	2		s
 Presence of Mind	11	-1	0	2		o
 Preserve	408	-1	41	3.5	artisan	s
-Pressure Point	664	-1	300	30		
+Pressure Point	664	-1	300	30			less protected	30	30	0
 Presumed Brilliance	269	-1	0	0		s
 Primal Assault	897	-1	600	300		s
 Primal Consumption	826	-1	0	60		
@@ -4141,7 +4141,7 @@ Protozoaic Spasms	204	315	240	45
 Provocation	171	315	0	90		
 Provoke	295	315	0	8	berserker,bruiser,guardian,monk,paladin,shadowknight	
 Provoking Stance	928	317	120	180		s
-Provoking Swarm	369	315	120	4	fury,warden	
+Provoking Swarm	369	315	120	4	fury,warden		easier to hit	12	4	3
 Prowler's Cunning	647	-1	0	0		s
 Prowler's Wisdom	585	-1	0	0		s
 Pseudopod Smash	504	315	240	15		
@@ -4153,32 +4153,32 @@ Pucker Pink Gumdrop	507	317	432000	0		s
 Pulverize	213	317	0	2		s
 Pulverizing Arrows	811	-1	6000	0		s
 Pummel	291	315	0	10	bruiser	
-Puncture	338	315	100	10	brigand	
+Puncture	338	315	100	10	brigand		attacks slower	10	10	0
 Puncture Wounds	381	-1	0	0		s
 Punctured Lung	376	315	6000	0		s
 Punishing Evasion	278	315	6000	0		s
 Punishment	160	317	0	0		s
 Puppetmaster	492	315	80	45	coercer	
 Puppetmaster's Resolve	473	314	432000	5	coercer	r
-Pure Awe	198	312	90	15	coercer	
+Pure Awe	198	312	90	15	coercer		takes up to 5% more damage	9	15	0
 Pure Fanaticism	864	314	0	2		s
 Pure Serenity	243	-1	0	0		s
 Purewater	881	316	0	2		s
 Purging of Sins	180	314	0	0		s
 Purification	190	316	0	2		s
-Purifying Flames	190	315	160	15	inquisitor	
+Purifying Flames	190	315	160	15	inquisitor		less protected against arcane	16	15	4
 Purity	148	-1	0	0		s
 Pursuit of Knowledge	583	-1	0	0		s
 Pursuit of the Arcane	159	317	0	0		s
 Purulence	192	314	300	900	defiler	g
 Pus Bolt	783	317	0	3600		
-Putrefy	197	315	240	8	defiler	
+Putrefy	197	315	240	8	defiler		weaker	24	8	4
 Putrid Hide	261	-1	0	0		s
 Pyrebreath Bulwark	276	317	100	240		s
 QA Max Hit Testing Buff	264	317	600	0		s
 Quality Components	406	-1	0	0		s
 Quelled Rage	726	315	0	3600		
-Quellious' Will	726	315	900	3600		
+Quellious' Will	726	315	900	3600			attacks slower, hits softer, walks slower	90	3600	0
 Quick Assembly	420	-1	0	0		s
 Quick Banishing	367	-1	0	0		s
 Quick Flurry	296	315	0	30	brigand,swashbuckler	
@@ -4188,13 +4188,13 @@ Quick Recovery	487	317	0	0		s
 Quick Recuperation	608	317	0	0		s
 Quick Regeneration	128	317	300	0		s
 Quick Strike	338	315	120	10	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	
-Quick Swipe	349	315	120	10	beastlord	
+Quick Swipe	349	315	120	10	beastlord		hits softer, attacks slower	12	10	0
 Quick Tactics	820	317	6000	0		s
 Quick Tempo	711	314	100	120		g
 Quick Thinking	24	-1	0	0		s
 Quickened Regeneration	158	316	100	0	channeler	
 Quickening	168	317	6000	0		s
-Quicksand	166	315	100	6	conjuror	
+Quicksand	166	315	100	6	conjuror		walks slower	10	6	0
 Quiet Storm	511	317	0	0		s
 Quit Sittin' Around	422	-1	0	0		s
 Rabbit Punch	275	317	0	2		s
@@ -4249,11 +4249,11 @@ Rapturous Smite	152	315	0	2.5	templar
 Rapturous Strike	182	315	0	70	templar	
 Ration Water	131	-1	0	0		s
 Ratonga Reflexes	366	315	0	0		s
-Ravaging Bite	375	315	480	35		
+Ravaging Bite	375	315	480	35			walks slower	48	35	0
 Ravenous Protector	880	317	6000	4		s
 Raxxyl's Rousing Tune	173	314	6000	2	troubador	g
 Rays of Disintegration	172	315	0	120	wizard	
-Razor Edge	346	315	360	20	swashbuckler	
+Razor Edge	346	315	360	20	swashbuckler		easier to hit	36	20	0
 Reach	87	-1	0	0		s
 Reach of Faith	211	-1	6000	0		s
 Reaction	818	317	6000	0		s
@@ -4272,7 +4272,7 @@ Reaper's Touch	247	313	0	300
 Rear Shot	306	315	0	60	ranger	
 Reaver	240	317	600	0		s
 Rebirth	545	-1	0	300		s
-Rebuke	186	315	720	9	inquisitor,templar	
+Rebuke	186	315	720	9	inquisitor,templar		less protected	72	9	0
 Rebuked Prowess	492	315	0	0		s
 Recall of the Grey	156	316	0	120	mystic	
 Recapture	1098	316	100	60	guardian	o
@@ -4381,10 +4381,10 @@ Rift from Below	734	313	60	3600
 Righteous Anger	213	315	0	20	paladin,shadowknight	
 Righteous Avenger	235	312	0	0		s
 Righteous Blow	470	315	0	30	paladin,shadowknight	
-Righteousness	235	312	200	20	paladin	
+Righteousness	235	312	200	20	paladin		less protected	20	20	0
 Rigid	147	-1	0	0		s
 Ring of Fire	221	313	60	60	fury	s
-Ring of Ice	228	312	75	20	wizard	
+Ring of Ice	228	312	75	20	wizard		less protected, walks slower	7.5	20	0
 Ring of Scale Familiar Infusion	390	-1	10	2		s
 Riot	807	317	10	2	brigand	s
 Riposte Mastery	835	-1	0	0		s
@@ -4404,7 +4404,7 @@ Ro's Fury	723	317	6000	3600		s
 Ro's Power	510	315	0	2		s
 Roaming Prismatic Gem	473	317	432000	0		s
 Roaring Flames	276	315	60	60	conjuror	
-Rob	301	315	200	10	brigand	
+Rob	301	315	200	10	brigand		hits softer	20	10	0
 Robust	249	-1	0	0		s
 Robust Bulwark	295	314	6000	0		s
 Robust Might	184	317	0	0		s
@@ -4414,10 +4414,10 @@ Rock Throw	291	315	50	20
 Rock Thrower	485	-1	0	0		s
 Rogue's Flurry	296	315	0	0		s
 Rogue's Folly	707	317	6000	3600		s
-Root	308	315	180	10	warden	
+Root	308	315	180	10	warden		walks slower	18	10	0
 Root Mastery	166	315	0	0		s
 Rooted Mind	478	317	0	0		s
-Rot Flesh	803	315	60	120		
+Rot Flesh	803	315	60	120			takes up to 15% more elemental, noxious and arcane damage	6	120	0
 Rotting Army	784	315	300	3600		
 Rotting Flesh	169	312	0	2		s
 Round Bash	657	-1	0	45		
@@ -4432,7 +4432,7 @@ Rub the Mud Off	421	-1	0	0		s
 Rugged Fortitude	374	317	0	0		s
 Rugged Shielding	294	317	0	0		s
 Ruggedness	43	-1	0	0		s
-Ruin	336	315	200	20	guardian	
+Ruin	336	315	200	20	guardian		misses more	20	20	5
 Ruination	244	317	0	2		o
 Ruinous Strike	336	315	0	0		s
 Rumbler	353	315	19	60		
@@ -4475,7 +4475,7 @@ Salvage	540	317	0	3600		s
 Salvaging Speed	777	317	0	0		s
 Salve	158	314	0	60		g
 Sanctify	260	316	360	30		o
-Sanctifying Flames	190	315	220	140	inquisitor	
+Sanctifying Flames	190	315	220	140	inquisitor		less protected against arcane	22	140	5.5
 Sanctuary	506	314	356	140	templar	g
 Sanctuary of Darkness	370	317	150	90	channeler	s
 Sand	408	-1	41	3.5	artisan	s
@@ -4522,7 +4522,7 @@ Scaramouche	492	316	300	30	troubador	o
 Scars of Destruction: Supremacy	445	234	300	6		s
 Scholarly Pursuit	422	-1	0	0		s
 Scorch	482	315	180	8	warlock,wizard	
-Scorched Earth	1047	315	300	390		
+Scorched Earth	1047	315	300	390			takes up to 5.2% more elemental damage	30	390	6
 Scour	408	-1	41	3.5	artisan	s
 Scourge	612	-1	0	60		
 Scream of Death	268	315	150	60	dirge	
@@ -4530,7 +4530,7 @@ Screeching Alarm	171	315	360	60		g
 Screechwall	487	316	0	2		o
 Scribings of the Pious	159	317	0	0		s
 Scripting	396	-1	41	3.5	artisan	s
-Seafury Thrust	929	315	60	120		
+Seafury Thrust	929	315	60	120			takes up to 15% more physical damage, takes up to 5% more physical damage, less protected	6	120	0
 Seal of Faith	872	-1	0	0		s
 Seam	417	-1	41	3.5	artisan	s
 Sear	482	315	160	45		
@@ -4549,7 +4549,7 @@ See No Evil	706	315	300	3600		s
 Seeking Cascade	362	313	0	75		
 Seeping Poison	238	315	432000	2		s
 Seething Hatred	614	317	360	3	shadowknight	s
-Seething Infection	784	315	300	3600		
+Seething Infection	784	315	300	3600			less protected against noxious, attacks slower	30	3600	0
 Seism	288	313	0	20	conjuror,necromancer	
 Self Preservation	260	317	432000	0	brigand,swashbuckler	s
 Self Reanimation	7	317	0	240		s
@@ -4584,14 +4584,14 @@ Servant's Intervention	907	317	10	180
 Servile Soul	244	-1	60	10	necromancer	
 Set	427	-1	41	3.5	artisan	s
 Set Recall Point	218	317	0	120		s
-Sever	327	315	240	20	guardian	
+Sever	327	315	240	20	guardian		hits softer	24	20	4
 Sever Hate	542	-1	0	60		o
 Severe Judgment	649	-1	0	0		s
-Shackle	166	315	100	6	wizard	
+Shackle	166	315	100	6	wizard		less protected, walks slower	10	6	0
 Shadebringer	363	312	0	430	ranger	
 Shadow	716	315	300	120		
 Shadow Agent	384	315	88	280	assassin	
-Shadow Bind	364	313	60	30	channeler	
+Shadow Bind	364	313	60	30	channeler		less protected, walks slower	6	30	0
 Shadow Blade	339	315	0	60	assassin,ranger	
 Shadow Coil	250	315	200	20	shadowknight	
 Shadow Escape	384	317	0	45	channeler	s
@@ -4679,7 +4679,7 @@ Shoulder the Burden	345	316	300	2		o
 Shoulder the Burden (Group)	345	314	300	2		g
 Shout	295	312	0	10	berserker,bruiser,guardian,monk,paladin,shadowknight	
 Shower of Arrows	363	315	0	2		
-Shred	349	315	120	90	beastlord	
+Shred	349	315	120	90	beastlord		hits softer	12	90	0
 Shriek	171	315	360	60		
 Shrieking Cry	171	315	0	0		s
 Shrink Construct	218	317	432000	2	channeler	s
@@ -4716,15 +4716,15 @@ Singing Shot	361	315	60	25	dirge,troubador
 Singular Focus	377	317	432000	2		s
 Sinister Countenance	237	317	9000	0	defiler	s
 Sinister Gumdrop	507	317	432000	0		s
-Sinister Strike	366	315	300	120	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	
+Sinister Strike	366	315	300	120	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador		less protected against physical	30	120	0
 Sinuous Wings	300	315	360	60		
 Siphon Essence	247	315	0	0		s
-Siphon Strength	89	315	720	2	shadowknight	
+Siphon Strength	89	315	720	2	shadowknight		hits softer	72	2	0
 Siphon Strike	162	315	0	30	shadowknight	
 Siphoned Fervor	1061	314	336	510		g
 Siphoned Protection	619	316	0	0	channeler	o
 Siphoning Requiem	207	312	0	2		o
-Siphoning of Souls	268	315	720	4	necromancer	
+Siphoning of Souls	268	315	720	4	necromancer		hits softer	72	4	0
 Siren's Gift	15	317	360	3	coercer	s
 Siren's Stare	5	316	360	2	coercer	o
 Six Feet Under	789	315	200	3600		
@@ -4755,7 +4755,7 @@ Sleeping Spores	238	312	100	30
 Sleight of Hand	742	316	22	30	swashbuckler	o
 Slice and Dice	383	315	6000	0		s
 Slice of Despair	918	-1	360	60		
-Slime	193	315	360	45		
+Slime	193	315	360	45			walks slower	36	45	0
 Slime trail	197	315	432000	2		s
 Slip Away	165	317	432000	0	assassin	s
 Slippery Hide	294	-1	0	0		s
@@ -4782,13 +4782,13 @@ Snap Channel	11	316	0	2		s
 Snap Shot	364	315	0	45		
 Snap of the Wrist	296	315	0	30	swashbuckler	
 Snapping Maw	375	315	0	15		
-Snare	166	315	180	10	fury,warden	
-Snaring Shot	364	315	120	10	ranger	
+Snare	166	315	180	10	fury,warden		walks slower	18	10	0
+Snaring Shot	364	315	120	10	ranger		walks slower	12	10	0
 Snazzy Beast'r Egg	774	317	0	0		s
 Sneak	341	317	432000	10	brigand,swashbuckler	s
 Sneak Attack	377	315	1	10	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	
 Sneering Assault	836	-1	0	180		
-Snipe	310	315	360	20	ranger	
+Snipe	310	315	360	20	ranger		less protected	36	20	0
 Sniper Shot	496	315	0	300	ranger	
 Sniper Squad	968	317	150	120		s
 Sniper's Eye	820	317	0	2		s
@@ -4840,7 +4840,7 @@ Soul Corruption	159	315	0	0		s
 Soul Devour	259	315	0	2		
 Soul Reaper	247	313	0	2		s
 Soul Resonation	31	317	0	2		s
-Soul Shackle	709	315	600	60		
+Soul Shackle	709	315	600	60			hits softer	60	60	0
 Soul Siphon	207	312	6000	0		s
 Soul Sonata	471	312	0	2		o
 Soul Ward	198	316	80	300		o
@@ -4892,7 +4892,7 @@ Spinechiller Venom	227	315	240	20	beastlord
 Spinechilling Agony	227	315	0	2		o
 Spines of Thule	733	317	6000	3600		s
 Spinning Attack	263	312	0	30		
-Spinning Flurry	383	313	300	30		
+Spinning Flurry	383	313	300	30			less protected against physical	30	30	0
 Spinning Spear	660	-1	0	45		
 Spiral of Shadows	1127	313	0	135		
 Spirit Aegis	872	314	300	180		g
@@ -4920,7 +4920,7 @@ Spiritarmor	153	314	0	2		s
 Spiritblade	16	-1	0	2		s
 Spiritfire	861	317	6000	2		s
 Spiritrealm	83	-1	0	2		s
-Spirits	157	313	50	300	mystic	
+Spirits	157	313	50	300	mystic		less protected	5	300	0
 Spirits of Midnight	199	317	0	2		s
 Spiritshroud	341	317	432000	10	beastlord	s
 Spiritual Ally	883	317	6000	4		s
@@ -4943,7 +4943,7 @@ Spiritual Stance	799	317	432000	2	beastlord	s
 Spiritual Storm	239	315	0	0		s
 Spiritual Warding	616	317	360	3	mystic	s
 Spirituality	755	317	6000	0	beastlord	s
-Spiritwrath	169	315	240	8		
+Spiritwrath	169	315	240	8			weaker	24	8	4
 Splinter of Essence	486	316	0	30	conjuror,necromancer	o
 Split Channeling	876	317	6000	0		s
 Spontaneous Metamorphosis	218	-1	0	0		s
@@ -5004,7 +5004,7 @@ Stench of Blood	207	313	0	0		s
 Stench of Decay	788	-1	6000	3600		s
 Sticky Webbing	369	315	30	45		
 Stifling Assault	351	317	0	2		s
-Stinging Swarm	369	315	120	4	fury,warden	
+Stinging Swarm	369	315	120	4	fury,warden		easier to hit	12	4	3
 Stir	402	-1	41	3.5	artisan	s
 Stitch	417	-1	41	3.5	artisan	s
 Stitching	417	-1	41	3.5	artisan	s
@@ -5057,11 +5057,11 @@ Stride	90	317	0	0		s
 Strife's Curse	731	317	6000	3600		s
 Strike of Consistency	771	315	0	12		
 Strike of Corruption	159	315	240	20		
-Strike of Flames	190	315	160	20		
+Strike of Flames	190	315	160	20			less protected against arcane	16	20	4
 Strike of the Arch Bishop	607	-1	0	0		s
 Strike of the Mage	161	315	0	0		s
 Strikes	411	-1	41	3.5	artisan	s
-Striking Cobra	494	315	300	30	monk	
+Striking Cobra	494	315	300	30	monk		easier to hit	30	30	0
 Strong	89	-1	0	0		s
 Strong Additives	845	-1	0	0		s
 Strong Blood	259	-1	0	0		s
@@ -5261,7 +5261,7 @@ Summoner's Mark	479	317	9000	2	conjuror,necromancer
 Summoner's Soothing	906	-1	0	0		s
 Summoners Siphon	217	317	300	410	conjuror	s
 Sun Sphere	722	315	240	3600		
-Sunbolt	234	315	240	60	coercer,conjuror,illusionist,necromancer,warlock,wizard	
+Sunbolt	234	315	240	60	coercer,conjuror,illusionist,necromancer,warlock,wizard		attacks slower	24	60	4
 Sunder	927	315	240	120		
 Sunrise Lovebird	944	317	432000	0		s
 Sunwall	278	-1	0	2		s
@@ -5323,7 +5323,7 @@ Tactical Wisdom	41	-1	0	0		s
 Taffo's Brilliant Blade	377	315	0	10	dirge,troubador	
 Tag Team	851	316	0	120		o
 Tainted Heals	180	-1	0	0		s
-Tainted Mutation	1085	315	4000	600		
+Tainted Mutation	1085	315	4000	600			hits softer	400	600	0
 Takish'Hiz Peafowl	1030	317	9000	0		s
 Talisman of the Spiritist	235	317	600	10	mystic	s
 Tall Green Vine Gift Box	229	317	432000	0		s
@@ -5337,8 +5337,8 @@ Tangled Web	217	316	240	25
 Tangy Orange Gumdrop	507	317	432000	0		s
 Tap Essence	201	312	0	10	troubador	
 Tap Veins	249	313	0	60	shadowknight	
-Tarven's Crippling Crescendo	310	315	360	10	dirge	
-Tashiana	35	315	130	120		
+Tarven's Crippling Crescendo	310	315	360	10	dirge		less protected	36	10	0
+Tashiana	35	315	130	120			less protected	13	120	0
 Tasty Brew	131	-1	0	0		s
 Tasty Things	131	-1	0	0		s
 Taunt	289	315	0	8	berserker,bruiser,guardian,monk,paladin,shadowknight	
@@ -5356,7 +5356,7 @@ Tease	295	315	0	15	swashbuckler
 Technician	27	317	0	2		s
 Tee Joint	405	-1	41	3.5	artisan	s
 Tellurian Recruit	485	317	432000	0	conjuror,necromancer	s
-Telluric Rending	1073	315	300	390		
+Telluric Rending	1073	315	300	390			takes up to 7% more physical damage	30	390	0
 Tempering	428	-1	41	3.5	artisan	s
 Tempest	511	315	80	8	fury	
 Tempest Servitor of Karana	511	317	432000	0		s
@@ -5389,7 +5389,7 @@ Test Sustained	190	315	30	0
 Test bActivelyEvaluateCasterRequisites	931	-1	1800	2		s
 The Fallen of Zek	55	-1	10	3	dirge,troubador	s
 The Might of Bristlebane	841	-1	0	0		s
-Theft of Vitality	193	315	720	300	channeler,defiler,fury,inquisitor,mystic,templar,warden	
+Theft of Vitality	193	315	720	300	channeler,defiler,fury,inquisitor,mystic,templar,warden		weaker	72	300	0
 Theorems	218	315	400	20	illusionist	
 Theoretical Improvements	88	-1	0	0		s
 Theorical Improvements	53	-1	0	0		s
@@ -5401,7 +5401,7 @@ Thick Hide	352	318	0	0		s
 Thief's Intelligence	566	-1	0	0		s
 Thief's Prowess	661	-1	600	5		s
 Thieves Guild	753	316	100	2	brigand	o
-Thieving Essence	815	315	300	60		
+Thieving Essence	815	315	300	60			hits softer	30	60	0
 Thieving Ways	375	-1	0	0		s
 Thir'Slaa's Armor	203	314	432000	2	channeler	g
 Thir'Slaa's Shell	851	316	80	0	channeler	
@@ -5448,17 +5448,17 @@ Tomb Burst	238	317	10	2		s
 Tonedeath the Necromech Drone	334	317	432000	0		s
 Tongue Twist	476	315	20	25	warlock,wizard	
 Tools of Fear	899	315	0	0		s
-Torment	182	315	180	8	inquisitor	
+Torment	182	315	180	8	inquisitor		less protected	18	8	3
 Tormenting Conversion	268	315	40	45	inquisitor	
-Tormenting Spirits	268	315	720	15	mystic	
+Tormenting Spirits	268	315	720	15	mystic		hits softer	72	15	0
 Torpor	218	316	140	10	mystic	o
-Torporous Strike	670	-1	300	30		
+Torporous Strike	670	-1	300	30			attacks slower	30	30	0
 Tortoise Shell	657	313	300	120		g
-Torture	310	315	360	20	assassin	
+Torture	310	315	360	20	assassin		less protected, easier to hit	36	20	0
 Total Madness	492	317	0	0		s
 Totemic Aid	158	316	60	5	defiler,mystic	o
 Totemic Protection	868	314	150	120		o
-Touch Of Corruption	197	315	240	8	defiler	
+Touch Of Corruption	197	315	240	8	defiler		weaker	24	8	4
 Touch of Death	224	315	80	360	shadowknight	
 Touch of Decay	783	317	6000	3600		s
 Touch of Empathy	559	-1	120	30		o
@@ -5483,8 +5483,8 @@ Toxic Life	1079	314	300	450		g
 Toxic Lineage	804	317	0	0		s
 Toxic Protection	259	314	0	0		s
 Toxic Tunes	11	-1	6000	0		s
-Tracing Shot	1170	315	252	42	ranger	
-Tracing Wound	1152	315	322	53	assassin	
+Tracing Shot	1170	315	252	42	ranger		takes up to 8.3% more damage	36.2	42	1.5
+Tracing Wound	1152	315	322	53	assassin		takes up to 8.3% more damage, takes up to 4.1% more noxious damage, less protected	36.2	53	4.5
 Track Harvestables	773	317	0	120		s
 Tracking	772	-1	0	2	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	s
 Trained Focus	422	-1	0	0		s
@@ -5507,7 +5507,7 @@ Transmography	187	-1	0	0		s
 Transmutations	420	-1	0	0		s
 Transmute	425	-1	0	2		s
 Trapping	776	-1	0	0		s
-Traumatic Swipe	612	-1	300	30		
+Traumatic Swipe	612	-1	300	30			attacks slower, hits softer	30	30	0
 Traverse Shadow	859	316	0	43200		o
 Treasured Shelter	299	315	240	60		s
 Tribal Frenzy	245	316	0	0		s
@@ -5517,7 +5517,7 @@ Tribal Rituals	619	-1	0	0		s
 Tribal Spirit	913	317	360	3	defiler	s
 Tribal Strength	224	317	0	0		s
 Trick Shot	29	315	100	30	ranger	
-Trick of the Hunter	308	315	240	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador	
+Trick of the Hunter	308	315	240	20	assassin,beastlord,brigand,dirge,ranger,swashbuckler,troubador		less protected against arcane, walks slower	24	20	0
 Trickster's Mockery	1024	-1	1800	3		s
 Tricky Beast'r Egg	774	317	0	0		s
 Triggered Rejuvenation	184	316	300	0	channeler	
@@ -5573,7 +5573,7 @@ Ulteran Scholar	172	316	0	43200		o
 Ultraviolet Beam	161	315	0	3	illusionist	
 Ultravision	167	317	72000	2		s
 Umbral Barrier	192	314	300	15		g
-Umbral Trap	196	312	720	60	defiler,mystic	
+Umbral Trap	196	312	720	60	defiler,mystic		hits softer	72	60	0
 Umbral Warding	192	314	300	15	mystic	g
 Unabate	257	-1	10	2		s
 Unbreakable	190	-1	0	2		s
@@ -5593,7 +5593,7 @@ Undeath	267	317	6000	120		s
 Undeniable Power	29	317	6000	0		s
 Under Cover of the Vale	165	317	0	0		s
 Underfoot Attendant	735	317	10000	0		s
-Undergrowth	308	312	180	20	warden	
+Undergrowth	308	312	180	20	warden		less protected, walks slower	18	20	0
 Undying Fury	789	317	250	3600		s
 Undying Hatred	788	-1	6000	3600		g
 Unending Agony	471	313	120	30	shadowknight	
@@ -5648,7 +5648,7 @@ Unyielding Advance	297	315	0	20	paladin,shadowknight
 Unyielding Benediction	220	316	9000	2	templar	o
 Unyielding Determination	184	-1	0	0		s
 Unyielding Faith	847	317	0	2		s
-Unyielding Ice Storm	782	315	450	3600		
+Unyielding Ice Storm	782	315	450	3600			attacks slower, walks slower	45	3600	5
 Unyielding Resolve	327	317	100	360	bruiser	s
 Unyielding Retribution	836	317	50	180		s
 Unyielding Will	496	317	1800	900	berserker,guardian	s
@@ -5659,13 +5659,13 @@ Urban Sprawl	230	317	0	0		s
 Ursine Avatar	241	317	9000	0	mystic	s
 Utter Destruction	351	313	60	60		
 Vacuous	556	314	6000	2		g
-Vacuum Field	261	312	360	20	warlock	
+Vacuum Field	261	312	360	20	warlock		less protected	36	20	0
 Vah Shir Mount Infusion	827	-1	432000	2		s
 Valiant Beast	729	317	10000	0		s
 Valor in Battle	470	317	0	0		s
 Valor of Marr	729	317	6000	3600		s
 Valorous Service	728	316	600	3600		o
-Vampire Bats	768	315	240	12	conjuror,necromancer	
+Vampire Bats	768	315	240	12	conjuror,necromancer		easier to hit	24	12	4
 Vampiric Reflexes	370	317	0	0		s
 Vampiric Will	24	-1	0	0		s
 Vampirism	212	313	100	180	necromancer	o
@@ -5692,9 +5692,9 @@ Verdict	129	312	100	45	inquisitor
 Verdure	203	314	432000	10	fury,warden	g
 Verdurous Journey	230	314	0	900	warden	g
 Verified Hypotheses	900	318	0	0		s
-Verlien's Keen of Despair	308	315	240	20	dirge	
+Verlien's Keen of Despair	308	315	240	20	dirge		less protected, walks slower	24	20	0
 Veteran's Shielding	329	317	0	0		s
-Vexing Verses	310	315	360	10	troubador	
+Vexing Verses	310	315	360	10	troubador		less protected	36	10	0
 Vicious Charge	85	312	120	15		
 Vicious Combination	379	317	200	180		s
 Vicious Counter	234	317	6000	0		s
@@ -5711,7 +5711,7 @@ Vigorous	655	-1	0	0		s
 Vile Recovery	635	-1	0	0		s
 Vile Runes	192	314	0	0		s
 Villainy	243	317	9000	2	assassin	s
-Vine Net	308	315	240	20	beastlord	
+Vine Net	308	315	240	20	beastlord		less protected, walks slower	24	20	0
 Viral Infection	366	315	0	0		s
 Viridescent Feathered Stalker	1028	317	9000	0		s
 Virtue	358	316	9000	10	templar	o
@@ -5728,7 +5728,7 @@ Visage of the Scourge Rammer	250	317	432000	5		s
 Visage of the Scourge Sanctifier	250	317	432000	5		s
 Visage of the Scourge Watchman	250	317	432000	5		s
 Visage of the Truespirit	880	317	600	10	beastlord	
-Viscerate	381	315	720	30	swashbuckler	
+Viscerate	381	315	720	30	swashbuckler		weaker	72	30	0
 Viscerating Stab	381	315	6000	0		s
 Vision of Madness	492	317	600	300	berserker	s
 Visionary	4	-1	0	0		s
@@ -5762,7 +5762,7 @@ Vulbound Enforcer	473	317	432000	0		s
 W.H.A.T. Ultimate	504	317	0	2		s
 W.H.O.O. Ultimate	504	317	0	2		s
 Wail of the Banshee	207	312	160	20	dirge	
-Wailing Haze	193	315	360	10	defiler,mystic	
+Wailing Haze	193	315	360	10	defiler,mystic		attacks slower	36	10	0
 Waking Dragon	348	315	0	10	monk	
 Walk it Off	82	-1	0	0		s
 Walk the Plank	656	-1	20	30		
@@ -5798,7 +5798,7 @@ Waveform	831	317	0	2		s
 Wayfarer's Agility	173	-1	0	0		s
 Wayfarer's Watch	661	-1	0	0		s
 Weakened Will	193	315	0	0		s
-Weakness	193	315	360	10	channeler,defiler,fury,inquisitor,mystic,templar,warden	
+Weakness	193	315	360	10	channeler,defiler,fury,inquisitor,mystic,templar,warden		weaker	36	10	0
 Weakness Detection	928	317	6000	0		s
 Weakness: Alpha	836	317	0	0		o
 Weakness: Delta	878	317	0	0		o
@@ -5807,7 +5807,7 @@ Weakness: Zeta	511	317	0	0		o
 Wealthring	493	317	432000	0		s
 Weapon Blur	377	317	600	10	swashbuckler	s
 Weapon Counter	307	317	300	30	berserker	s
-Weapon Dissonance	307	315	720	0	channeler	
+Weapon Dissonance	307	315	720	0	channeler		less protected, hits softer	72	0	0
 Weapon Expertise	647	-1	0	0		s
 Weapon Forger	336	-1	0	0		s
 Weapon Mastery	307	-1	0	0		s
@@ -5822,7 +5822,7 @@ Well Traveled	565	317	0	0		s
 Wendigo	941	317	190	200	mystic	s
 Whipstitch	417	-1	0	0		s
 Whirl	343	313	0	30	berserker,bruiser,guardian,monk,paladin,shadowknight	
-Whirl of Permafrost	256	313	300	24		
+Whirl of Permafrost	256	313	300	24			misses more	30	24	0
 Whirling Blades	296	317	432000	0	assassin	s
 Whirling Death	207	-1	0	20		
 Whirling Jumble of Revelry	492	317	432000	0		s
@@ -5843,7 +5843,7 @@ Wild Aeraquis	473	317	432000	0		s
 Wild Beating	854	313	0	30		
 Wild Boar	940	317	432000	0		s
 Wild Channeling	568	-1	0	0		s
-Wild Charge	263	315	100	15		
+Wild Charge	263	315	100	15			attacks slower	10	15	0
 Wild Ferocity	649	-1	0	0		s
 Wild Goring	186	312	300	60	beastlord	
 Wild Protection	232	317	0	0		s
@@ -5855,10 +5855,10 @@ Wildfire	1045	315	0	300
 Will of the Archlord	859	-1	0	0		s
 Will of the Champion	42	314	0	2		s
 Will of the Heavens	476	317	70	120	monk	s
-Will to Survive	808	315	600	60		
+Will to Survive	808	315	600	60			takes up to 3% more damage	60	60	0
 Willed	150	-1	0	0		s
 Willful Persistence	845	-1	0	0		s
-Willow Wisp	157	313	90	300	warden	
+Willow Wisp	157	313	90	300	warden		less protected	9	300	0
 Willowskin	146	314	432000	10	fury,warden	g
 Wind Walk	246	317	1800	0	monk	s
 Wind Walker	198	-1	360	300		s
@@ -5867,12 +5867,12 @@ Windrider	353	315	19	60
 Winds of Destruction	169	316	0	2		s
 Winds of Growth	876	316	0	30		s
 Winds of Healing	293	314	60	7.5	warden	g
-Winds of Permafrost	256	312	300	16	warden	
+Winds of Permafrost	256	312	300	16	warden		misses more	30	16	0
 Winds of Renewal	189	314	100	12	fury,warden	g
 Winds of Retribution	267	316	0	2		s
 Winds of Salvation	267	316	50	90		o
 Winds of Serenity	636	316	0	2		s
-Winds of Velious	511	315	480	12	conjuror	
+Winds of Velious	511	315	480	12	conjuror		walks slower	48	12	4
 Windwielder	353	315	19	60		
 Wing Beat	300	315	0	15		
 Wing Buffet	300	312	19	60		
@@ -5893,7 +5893,7 @@ Wisdom of the Old Oak	191	316	0	0		s
 Wise	4	-1	0	0		s
 Witchdoctor's Herbal Recipe	747	314	0	0		s
 Witchdoctor's Stamina	565	-1	0	0		s
-Withering	1080	313	250	330		
+Withering	1080	313	250	330			takes up to 5.2% more noxious damage	25	330	0
 Wondrous Distraction	563	-1	132	45		
 Wooden Skin Style	294	317	600	10	bruiser	s
 Woodland Regeneration	40	-1	0	0		s
@@ -5903,7 +5903,7 @@ Word of Redemption	293	314	0	9	templar	g
 Word of the Magistrate	780	315	300	3600		s
 Words of Honor	185	316	0	0		s
 World Ablaze	713	317	600	20		s
-Wound	327	315	240	20	berserker,guardian	
+Wound	327	315	240	20	berserker,guardian		hits softer	24	20	4
 Wraith Howl	868	316	0	2		s
 Wraithwall	881	316	300	30		o
 Wrapped in Flames	274	315	0	2		s
@@ -5918,20 +5918,20 @@ Wrath of the Burning Prince	722	317	1200	3600		s
 Wrath of the Undead Servant	919	317	0	0		s
 Wrath's Blessing	274	316	20	2	fury	o
 Wreak Havoc	189	317	1	60		s
-Writhing Strike	182	315	120	12		
+Writhing Strike	182	315	120	12			less protected	12	12	3
 Wroughtlands Smasher	1112	317	9000	0		s
 Wunshi's Foul Sickening	269	316	0	60	defiler	o
 Wuoshi's Barrier	17	317	6000	0		s
 Wuoshi's Recovery	755	317	20	300		s
 Xelgad's Conversion	931	-1	1800	2		s
-Xelgad's Evil Raid Debuff	931	-1	1800	2		
+Xelgad's Evil Raid Debuff	931	-1	1800	2			hits softer, attacks slower, misses more	180	2	0
 Xenolith	1124	314	360	90		g
 Yaulp	608	-1	200	2		s
 Yelinak's Focus	622	317	20	300		s
 Yoppa's Rodent Form	196	317	72000	0	defiler	s
 Yreth's Bat Vexation	218	316	72000	0	warlock	o
 Yreth's Flying Friend	165	317	432000	0	warlock	s
-Zander's Choral Rebuff	471	312	600	2	dirge,troubador	
+Zander's Choral Rebuff	471	312	600	2	dirge,troubador		takes up to 2.1% more noxious damage, takes up to 2.1% more arcane damage, less protected	60	2	0
 Zealot's Challenge	1127	315	80	228		
 Zealotry of Marr	427	-1	0	0		s
 Zealous Defender	43	317	0	2		s

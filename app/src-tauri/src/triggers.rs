@@ -11,7 +11,7 @@ const LOOK: u64 = 48 << 20;
 
 /// One trigger in the list, with the time it counts down.
 #[derive(Serialize)]
-struct Line { #[serde(flatten)] t: Trigger, lo: Option<i64>, hi: Option<i64>, here: bool }
+struct Line { #[serde(flatten)] t: Trigger, lo: Option<i64>, hi: Option<i64>, here: bool, /** It weakens an enemy. */ debuff: bool }
 #[derive(Serialize)]
 struct Area { zone: String, here: bool, bosses: Vec<Foe> }
 #[derive(Serialize)]
@@ -44,7 +44,7 @@ pub async fn board(app: AppHandle, open: Vec<String>) -> Board {
         let zones = s.zones().into_iter().filter(|z| !z.zone.is_empty()).map(|z| { let near = z.zone == place; let count = near || open.contains(&z.zone); Area { here: near, bosses: z.bosses.into_iter().map(|b| Foe { found: count.then(|| s.boss(&b.boss, &z.zone).len()), boss: b.boss, fights: b.fights }).collect(), zone: z.zone } }).collect::<Vec<_>>();
         (facts, zones, s.general().len(), classes) });
     let none = Facts::default(); let mut zones = zones; if !place.is_empty() && !zones.iter().any(|z| z.here) { zones.insert(0, Area { zone: place, here: true, bosses: vec![] }); } zones.sort_by_key(|z| !z.here);
-    let list: Vec<Line> = list.iter().zip(here).map(|(t, here)| { let s = span(&facts.get(&home(t)).unwrap_or(&none).arm(t, &book, &spells)); Line { lo: s.map(|x| x.0), hi: s.map(|x| x.1), here, t: t.clone() } }).collect();
+    let list: Vec<Line> = list.iter().zip(here).map(|(t, here)| { let a = facts.get(&home(t)).unwrap_or(&none).arm(t, &book, &spells); let s = span(&a); Line { debuff: a.debuff, lo: s.map(|x| x.0), hi: s.map(|x| x.1), here, t: t.clone() } }).collect();
     let busy = app.state::<saved::Shared>().lock().unwrap().busy; Board { playing, all, on: list.iter().filter(|l| l.t.on).count(), here: list.iter().filter(|l| l.here).count(), me, class, list, zones, general, group, classes, waiting: app.state::<crate::share::Shared>().lock().unwrap().waiting(), busy }
 }
 
@@ -86,12 +86,14 @@ pub async fn warnings(app: AppHandle) -> Option<Page> { let f = app.state::<crat
 #[derive(Serialize)]
 struct Spell { #[serde(flatten)] row: BuffRow, pic: Option<Pic>, trigger: Option<Trigger> }
 #[derive(Serialize)]
-pub struct Classes { playing: bool, /** The classes of those the player fought beside, and in how many fights. */ met: BTreeMap<String, usize>, group: Vec<(String, String)>, me: String, spells: Vec<Spell> }
+pub struct Classes { playing: bool, /** The classes of those the player fought beside, and in how many fights. */ met: BTreeMap<String, usize>, group: Vec<(String, String)>, me: String, spells: Vec<Spell>,
+    /// Buffs of each class that never showed in the log.
+    unseen: BTreeMap<String, Vec<String>> }
 /// What others cast on the player and on each other.
 #[tauri::command]
 pub async fn class_page(app: AppHandle) -> Classes {
     let spells = spells(&app); let (list, me) = { let s = app.state::<warn::Shared>(); let w = s.lock().unwrap(); (w.list().to_vec(), w.me.clone()) }; let group = with_me(&app);
-    let rows = store(&app, |s| s.buffs(&spells)).into_iter().map(|row| Spell { pic: warn::spell_pic(&row.spell, &spells), trigger: list.iter().find(|t| matches!(&t.when, When::Buff { spell } | When::Save { spell } if *spell == row.spell)).cloned(), row }).collect(); Classes { playing: crate::find::playing(), met: store(&app, |s| s.company()), group, me, spells: rows }
+    let rows = store(&app, |s| s.buffs(&spells)).into_iter().map(|row| Spell { pic: warn::spell_pic(&row.spell, &spells), trigger: list.iter().find(|t| matches!(&t.when, When::Buff { spell } | When::Save { spell } if *spell == row.spell)).cloned(), row }).collect::<Vec<_>>(); let unseen = spells.unseen(&rows.iter().map(|s| s.row.spell.as_str()).collect()); Classes { playing: crate::find::playing(), met: store(&app, |s| s.company()), group, me, spells: rows, unseen }
 }
 
 /// A shield that was found in the fights, with what it is known by in the trigger.
@@ -104,7 +106,9 @@ pub async fn shields(app: AppHandle) -> Vec<Blocks> { store(&app, |s| s.shields(
 #[derive(Serialize)]
 pub struct Form {
     /// The learned time, without what the player wrote over it.
-    lo: Option<i64>, hi: Option<i64>, pic: Option<Pic>, below: String, row: Option<Row>, zones: Vec<String>, problem: Option<String> }
+    lo: Option<i64>, hi: Option<i64>, pic: Option<Pic>, below: String, row: Option<Row>, zones: Vec<String>, problem: Option<String>,
+    /// What it does to an enemy that it weakens.
+    does: Option<String> }
 #[tauri::command]
 pub async fn trigger_form(app: AppHandle, trigger: Trigger) -> Form {
     let spells = spells(&app); let plain = Trigger { secs: None, ..trigger.clone() }; let zone = home(&trigger);
@@ -112,7 +116,7 @@ pub async fn trigger_form(app: AppHandle, trigger: Trigger) -> Form {
     let a = facts.arm(&plain, &Book::new(&spells), &spells); let s = span(&a); let row = if let When::Cue { cue } = &trigger.when { facts.rows.values().flatten().chain(&facts.general).find(|r| r.cue == *cue).cloned() } else { None };
     let below = match &trigger.when { When::Cue { cue } => if a.name.is_empty() { warn::told(cue, "you") } else { a.name.clone() }, When::Save { spell } => format!("{} on you", if spell.is_empty() { "Redemption" } else { spell }), When::Buff { spell } => spell.clone(), When::Ability { name, .. } => name.clone(), When::Shield { .. } => a.name.clone(), When::Chat { text, .. } | When::Line { text, .. } | When::Hand { text } => warn::short(text) };
     let problem = match &trigger.when { When::Chat { text, regex } | When::Line { text, regex } => compile(text, *regex).err(), When::Hand { text } => compile(text, false).err(), When::Ability { name, .. } if name.trim().is_empty() => Some("Write the name of the ability."), _ => None }.map(String::from);
-    Form { lo: s.map(|x| x.0), hi: s.map(|x| x.1), pic: a.pic, below, row, zones, problem }
+    Form { lo: s.map(|x| x.0), hi: s.map(|x| x.1), pic: a.pic, below, row, zones, problem, does: if let When::Buff { spell } = &trigger.when { spells.weakening(spell).map(|w| w.1.does.clone()) } else { None } }
 }
 
 /// Goes through the end of the log of who plays now, or else of the one written last: the time, the line, and whose log it is.

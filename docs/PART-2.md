@@ -302,7 +302,7 @@ If the log grows although the game does not run on this PC, it is played on anot
 **Two tabs (0.3.0, 25 Dec 2026).** This overturns the list of 24 Dec above: "Any boss", "Any class", "All classes" as rows between the triggers, "Everything / Only what is on", and Everywhere as a group of its own are gone.
 The author underlined "Any boss" and "All classes": "its bit confusing whats going on here. those two i underline is what we auto learned?" They were, but nothing said so: triggers of one's own and pages of what was learned stood in one list and looked alike, and "Any class" and "All classes" mean different things. Of three drawings (two tabs, "Add from" rows, clearer names) they chose the tabs.
 - **My triggers**: everything in `triggers.json`, on or off, under You are here, General, Class, Zones and From others. Names of bosses and classes lead to their page under Learned. In a zone where the player has nothing, it says so and leads to its bosses.
-- **Learned**: What bosses do, Buffs by class (one's own, those of the group, six in all until more are asked for), Bosses by zone with the buttons for Solo and Heroic. No triggers stand in it, only how many are on.
+- **Learned**: What bosses do, Buffs by class (one's own, those of the group, six in all until more are asked for), Bosses by zone with the buttons for Solo and Heroic. No triggers stand in it, only how many are on. (Since 0.7.0 the second is "Buffs and debuffs by class", see "What weakens the enemy" at the end.)
 - A page at the right belongs to a tab: opening what a boss does goes to Learned, and each tab remembers what was open. A trigger that is clicked on a page of Learned stays there, so the list does not jump. Its link "Everything <boss> does" leads back.
 - A search looks in the open tab and says when the other one has something too.
 - `leftover` in `warnings.ts`: a trigger that is switched off on a page of Learned (or on the Warnings tab) and is still as suggested is dropped, not kept switched off. Otherwise My triggers would fill up with what was only tried. Switched off in My triggers, it stays.
@@ -345,3 +345,21 @@ Pictures 83, 84, 87 and 88. The author's words: "the issue is BIG text lasting t
 - After the fight the Summary has a lane "Shielded" and a line with what it cost the player.
 
 **Not built**: `$1` and the like in ACT's words (they are left out), and triggers that hang on each other.
+## What weakens the enemy (0.7.0, 31 Dec 2026, `mockups/part31.py`: 1A and 2B)
+
+The author missed most of the assassin's debuffs under Learned. The list had been made for what people cast on each other.
+
+| What | Where |
+|---|---|
+| Which spells weaken, by what, how long, cooldown, seconds between ticks | columns 8 to 11 of `data/spells.tsv`, from Census texts (`tools/fetch_debuffs.py`, `tools/make_spell_table.py`) |
+| Casts in the log and in saved fights | `crates/parser/src/debuffs.rs`; the rules are in LOG-RULES, "What weakens the enemy" |
+| The bar | `weaken` and `tick` in `app/src-tauri/src/warn.rs` |
+| The page | `castPage` in `app/ui/src/triggers.ts` |
+
+- One page for each class: "On the enemy" first, then "On themselves and others". All classes and My group have the same two parts under each class.
+- **The bar stays only on a boss** (a name of its own), and only while there is a fight. It goes when the boss dies or the fight ends. On others it counts down and goes. Next to a boss the others do not count. One bar for each trigger, whoever cast it.
+- Missing bars stand below the others and are the first to go when there are more than eight.
+- The trigger is saved as `When::Buff`, like any buff, and `whom` is who **cast** it. A new kind would have made `triggers.json` unreadable for 0.6.0, which "Go back" must not do. That it weakens an enemy is looked up in the spell table each time.
+- The bottom of the page names short buffs of the class that were never in the log. A spell nobody cast looks just like one the game does not write, so the page says both.
+- Checks: `warn::tests` (six for the bar), `debuffs::tests`, and `private/class_test.py` with the real fights.
+

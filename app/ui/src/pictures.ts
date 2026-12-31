@@ -33,11 +33,13 @@ export const cry = async (id: number, words: string, name: string, pic: Pic | nu
 /** One timer bar. Times in milliseconds on this PC's clock. If the moment is only known to lie between two, `to` is the later one. */
 export type Bar = { id: number; name: string; pic: Pic | null; colour: number; start: number; from: number; to: number; until: number; early: number | null;
   /** How long a shield lasts. `up`: nobody knows, so it counts how long it has been. */
-  hold?: boolean; up?: boolean };
+  hold?: boolean; up?: boolean;
+  /** It weakens an enemy. On a boss it stays when it is over, until somebody casts it again. */
+  debuff?: boolean; missing?: boolean };
 const left = (ms: number) => { const s = Math.ceil(ms / 1000); return s < 100 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const since = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-export const barLeft = (b: Bar, now: number) => b.up ? since(now - b.start) : b.hold ? left(Math.max(0, b.from - now)) : now >= b.from ? "NOW" : b.to - b.from >= 1000 ? `${left(b.from - now)} – ${left(b.to - now)}` : left(b.from - now);
-export const barFull = (b: Bar, now: number) => b.up ? 100 : Math.max(0, Math.min(100, (b.from - now) / Math.max(1, b.from - b.start) * 100));
+export const barLeft = (b: Bar, now: number) => b.missing ? "missing" : b.debuff && now >= b.from ? "0" : b.up ? since(now - b.start) : b.hold ? left(Math.max(0, b.from - now)) : now >= b.from ? "NOW" : b.to - b.from >= 1000 ? `${left(b.from - now)} – ${left(b.to - now)}` : left(b.from - now);
+export const barFull = (b: Bar, now: number) => b.missing ? 0 : b.up ? 100 : Math.max(0, Math.min(100, (b.from - now) / Math.max(1, b.from - b.start) * 100));
 /** It is time. */
-export const barEnd = (b: Bar, now: number) => !b.hold && (b.early !== null && now >= b.early || now >= b.from);
-export const barHtml = async (b: Bar, now: number) => `<div class="tmr${barEnd(b, now) ? " end" : ""}" data-id="${b.id}"><i style="width:${barFull(b, now)}%;background:var(--t${b.colour})"></i>${await drawn(b.pic)}<b>${esc(b.name)}</b><em>${barLeft(b, now)}</em></div>`;
+export const barEnd = (b: Bar, now: number) => !b.hold && !b.missing && (b.early !== null && now >= b.early || now >= b.from);
+export const barHtml = async (b: Bar, now: number) => `<div class="tmr${barEnd(b, now) ? " end" : b.missing ? " miss" : ""}" data-id="${b.id}"><i style="width:${barFull(b, now)}%;background:var(--t${b.colour})"></i>${await drawn(b.pic)}<b>${esc(b.name)}</b><em>${barLeft(b, now)}</em></div>`;

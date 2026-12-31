@@ -375,6 +375,9 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .tmr .shd { width: 28px; height: 28px; color: var(--o3) }
 .tmr.end > i { background: var(--t0) !important; opacity: 1 }
 .tmr.end { box-shadow: inset 0 0 0 2px var(--t0) }
+/* What weakened the boss is gone, and nobody has cast it again. */
+.tmr.miss { background: var(--bar-missing); box-shadow: inset 0 0 0 1px var(--bar-missing-edge) }
+.tmr.miss em { color: var(--bar-missing-ink) }
 .arranging .tmr { pointer-events: none }
 .arranging [data-done] { align-self: center; margin-top: 8px; position: relative; pointer-events: auto }
 
@@ -479,6 +482,7 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .pv .cry { position: absolute; left: 0; width: 64%; top: 50px; font-size: 44px }
 .pv .what { font-size: .42em }
 .pv .tmr { position: absolute; right: 22px; top: 60px; width: 32% }
+.pv .tmr + .tmr { top: 104px }
 .cards { display: flex; gap: 10px; padding-bottom: 14px }
 .cards button { flex: 1; border: 1px solid var(--edge); background: rgb(var(--lit) / .04); border-radius: 8px; padding: 10px 14px; font-weight: 600; text-align: left }
 .cards button:hover { background: rgb(var(--lit) / .09) }
@@ -509,6 +513,7 @@ svg.line path { fill: none; stroke-width: 2.4; stroke-linejoin: round }
 .who3 button { color: var(--mut) }
 .lines { margin: 0 -18px }
 .who2 { padding: 13px 18px 4px; font-weight: 700 }
+.who3b { padding: 7px 18px 3px; color: var(--mut); font-size: .9em }
 .wrow .mine { flex: none; width: 150px; color: var(--soft); font-size: .9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .wrow.go { cursor: pointer }
 .wrow.go:hover { background: rgb(var(--lit) / .06) }

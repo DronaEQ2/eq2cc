@@ -2,6 +2,14 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.7.0
+
+- **What weakens the enemy**, such as an assassin's Tracing Wound or a brigand's Dispatch, is now learned from your fights too. Triggers, Learned has one page for each class: first what they put on the enemy, then what they cast on themselves and others.
+- Switch one on and it gets a bar. **On a boss that bar stays when it has run out, turns red and says "missing"** until somebody casts it again. For those that tick, the bar also sees when it is gone early. "Cast by" in the form says whose: anybody's, only yours, or that of one player.
+- Companions that fight for a while, such as an assassin's Shadow, are in the list too.
+- At the bottom of each class page stand the short buffs that your log has never shown. The game does not write all of them.
+- After this update your logs are read again once, so that all of this is there from the start.
+
 ## 0.6.0
 
 - **eq2cc can update itself.** At each start it looks on GitHub whether there is a new version, if you say yes to that once. Then a line on the meter tells you, you see what is new, and one click does the rest. Your triggers, fights and settings stay. It never happens by itself, and never in a fight.
