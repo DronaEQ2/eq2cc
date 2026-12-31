@@ -354,7 +354,7 @@ The author missed most of the assassin's debuffs under Learned. The list had bee
 | Which spells weaken, by what, how long, cooldown, seconds between ticks | columns 8 to 11 of `data/spells.tsv`, from Census texts (`tools/fetch_debuffs.py`, `tools/make_spell_table.py`) |
 | Casts in the log and in saved fights | `crates/parser/src/debuffs.rs`; the rules are in LOG-RULES, "What weakens the enemy" |
 | The bar | `weaken` and `tick` in `app/src-tauri/src/warn.rs` |
-| The page | `castPage` in `app/ui/src/triggers.ts` |
+| The page | `classPage` in `app/ui/src/triggers.ts` |
 
 - One page for each class: "On the enemy" first, then "On themselves and others". All classes and My group have the same two parts under each class.
 - **The bar stays only on a boss** (a name of its own), and only while there is a fight. It goes when the boss dies or the fight ends. On others it counts down and goes. Next to a boss the others do not count. One bar for each trigger, whoever cast it.
