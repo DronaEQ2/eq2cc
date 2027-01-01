@@ -38,7 +38,11 @@ pub fn escaped(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric
 /// Opens a page in the player's own browser. Never while testing: then the address is written into a file.
 pub fn open(url: &str) {
     if crate::testing() { let _ = std::fs::write(crate::home::beside().join("opened.txt"), url); return; }
-    #[cfg(windows)] { use windows::{core::{w, HSTRING, PCWSTR}, Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL}}; if url.starts_with("https://github.com/") { unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) }; } }
+    #[cfg(windows)] { if url.starts_with("https://github.com/") { browse(url); } }
+}
+/// Only for addresses that stand in our own source.
+pub fn browse(url: &str) {
+    #[cfg(windows)] { use windows::{core::{w, HSTRING, PCWSTR}, Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL}}; unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) }; }
 }
 
 #[cfg(test)]

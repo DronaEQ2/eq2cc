@@ -134,7 +134,7 @@ pub async fn share_page(app: AppHandle, ids: Vec<u64>) -> Out {
 #[tauri::command(async)]
 pub fn share_file(app: AppHandle, ids: Vec<u64>, name: String) {
     let text = pack(mine(&app, &ids)); let name: String = name.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { ' ' } else { c }).take(80).collect();
-    app.clone().dialog().file().set_title("Save the triggers").set_file_name(format!("{} triggers.json", name.trim())).add_filter("Triggers", &["json"]).save_file(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { let _ = std::fs::write(p, text); });
+    app.clone().dialog().file().set_directory(crate::home::windows_way(&crate::home::beside())).set_title("Save the triggers").set_file_name(format!("{} triggers.json", name.trim())).add_filter("Triggers", &["json"]).save_file(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { let _ = std::fs::write(p, text); });
 }
 
 /// What fits in the list at home: a boss that does or says this, in the zone it came with.
@@ -234,8 +234,8 @@ pub fn take_file(app: &AppHandle, p: &Path) {
 #[tauri::command(async)]
 pub fn open_triggers_file(app: AppHandle) { 
     // The starter triggers of the zip lie beside the program.
-    let (f, starter) = (app.dialog().file().set_title("Triggers from somebody").add_filter("Triggers", &["json", "xml", "txt"]), crate::home::beside().join("starter_triggers"));
-    let f = if starter.is_dir() { f.set_directory(starter) } else { f }; f.pick_file(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { take_file(&app, &p); }); }
+    let starter = crate::home::beside().join("starter_triggers"); let at = if starter.is_dir() { starter } else { crate::home::beside() };
+    app.clone().dialog().file().set_directory(crate::home::windows_way(&at)).set_title("Triggers from somebody").add_filter("Triggers", &["json", "xml", "txt"]).pick_file(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { take_file(&app, &p); }); }
 pub fn dropped(app: &AppHandle, files: &[PathBuf]) { for p in files.iter().take(5) { take_file(app, p); } let app = app.clone(); tauri::async_runtime::spawn(async move { let _ = triggers::open_triggers(app, Some("inbox".into())).await; }); }
 
 /// The new lines of the log. In a fight nothing is added and nothing blinks, not even from somebody the player always takes them from.

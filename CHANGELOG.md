@@ -2,6 +2,11 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
+## 0.7.2
+
+- Put right: "Show" beside the log file opened Documents if there is a space in the name of the game's folder, as in "EverQuest 2". "Report a problem" did the same with its file.
+- Put right: "Change" starts in the folder of the game, and no longer where a file was last chosen for something else. Opening and saving triggers start beside the program.
+
 ## 0.7.1
 
 - **Put right: the big text, the timer bars or the meter could turn into ordinary windows with a title bar for a while**, and closing one of them ended eq2cc. Windows does that to a program that has not answered for 5 seconds, and ours waited while old fights were being saved. Now the windows never wait for that.

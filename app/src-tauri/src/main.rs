@@ -293,7 +293,7 @@ async fn delete_fight(app: AppHandle, key: Key) -> Result<(), String> {
     let _ = app.emit("saved", ()); let _ = app.emit("changed", ()); Ok(())
 }
 #[tauri::command(async)]
-fn show_folder() { let f = home::fights(); if f.is_dir() { let _ = std::process::Command::new("explorer").arg(f).spawn(); } }
+fn show_folder() { home::show(&home::fights()); }
 
 #[tauri::command(async)]
 fn close_details(app: AppHandle, state: State<Shared>) { { let mut a = state.lock().unwrap(); a.details = None; a.picked = None; } if let Some(w) = app.get_webview_window("details") { front::hide(&w); } }
@@ -344,7 +344,7 @@ fn game(app: State<Shared>) -> Game {
 fn set_split(app: State<Shared>, on: Option<bool>, mb: Option<u32>) { let mut a = app.lock().unwrap(); if let Some(x) = on { a.settings.split = x; } if let Some(x) = mb { a.settings.split_mb = Some(x.clamp(1, split::MOST)); } a.split_error = None; save(&a.settings); }
 /// The log in the Explorer.
 #[tauri::command(async)]
-fn show_log(app: State<Shared>) { if let Some(p) = app.lock().unwrap().log.clone().filter(|p| p.is_file()) { if !testing() { let mut x = std::ffi::OsString::from("/select,"); x.push(&p); let _ = std::process::Command::new("explorer").arg(x).spawn(); } } }
+fn show_log(app: State<Shared>) { let log = app.lock().unwrap().log.clone(); if let Some(p) = log { home::show(&p); } }
 
 /// Follows this game from now on. `keep`: also the next time.
 fn go_to(app: &AppHandle, p: PathBuf, keep: bool) {

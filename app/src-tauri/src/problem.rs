@@ -62,7 +62,7 @@ fn text(app: &AppHandle) -> String {
 #[tauri::command(async)]
 pub fn save_report(app: AppHandle) -> Result<(), String> {
     let p = crate::home::triggers().with_file_name(NAME); fs::write(&p, text(&app).replace('\n', "\r\n")).map_err(|e| e.to_string())?;
-    if !crate::testing() { let mut a = std::ffi::OsString::from("/select,"); a.push(&p); let _ = std::process::Command::new("explorer").arg(a).spawn(); } Ok(())
+    crate::home::show(&p); Ok(())
 }
 
 /// Windows draws our pages with WebView2. Without it nothing would come up at all, so say what is missing. True if it is there.
@@ -73,7 +73,7 @@ pub fn webview_there() -> bool {
         use windows::{core::w, Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_ICONINFORMATION, MB_YESNO}};
         // Only shows two fixed texts.
         let yes = unsafe { MessageBoxW(None, w!("EQ2 Combat Companion needs Microsoft Edge WebView2 to draw its windows, and this PC does not have it.\n\nIt is free and comes from Microsoft. Open the download page now?\n\nChoose \"Evergreen Bootstrapper\" there, install it, and start this program again."), w!("EQ2 Combat Companion"), MB_YESNO | MB_ICONINFORMATION) } == IDYES;
-        if yes { let _ = std::process::Command::new("explorer").arg("https://developer.microsoft.com/microsoft-edge/webview2/").spawn(); }
+        if yes { crate::web::browse("https://developer.microsoft.com/microsoft-edge/webview2/"); }
     }
     false
 }

@@ -156,6 +156,9 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
   **Now:** every command is `async` or `#[tauri::command(async)]`; what a window tells us (moved, closed, something dropped) goes to `front::work`, one after another; the game folder is looked for on a thread of its own. Windows is told never to put stand-ins (`front::no_stand_ins`), and `front::answering` writes into the problem report when the windows do not answer for 2 s.
   **Checks:** `nothing_waits_on_the_thread_of_the_windows` in `front.rs` reads the source and fails on a plain command or a lock there.
   Found on the way: the window "Where is EverQuest II?" stored its place as that of the meter.
+  Published on 1 Jan 2027. The first update from the real GitHub, 0.6.0 to 0.7.1, was tried in a test copy right after: it took 1 s and was byte for byte the published file. When trying that, leave `EQ2_UPDATE` unset: it also changes the address of the download.
+- **0.7.2** (1 Jan 2027): the buttons that open a folder open the right one. The Explorer wants quotes around the path only. Rust puts them around `/select,` too when there is a space, and then Documents opens, measured. Steam's way of writing a path, with `/`, is not understood either.
+  A choice of a file or folder starts where the last one was, for anything, unless it is told. All go through `home::show` and `set_directory` now, and a test reads the source for it.
 
 ### Build and test
 

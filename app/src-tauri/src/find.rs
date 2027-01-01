@@ -210,11 +210,15 @@ pub async fn change_folder(app: AppHandle) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn choose_folder(app: AppHandle, path: Option<PathBuf>) {
     if let (true, Some(p)) = (crate::testing(), path) { return shown(&app, p); }
-    let mut ask = app.dialog().file().set_title("Choose the EverQuest II folder");
+    // Where the game is now, else where one was found. Without it Windows starts where a file was last chosen for anything.
+    let now = app.state::<crate::Shared>().lock().unwrap().folder.clone().filter(|p| p.is_dir()).or_else(|| app.state::<Shared>().lock().unwrap().places.first().map(|p| p.path.clone())).unwrap_or_else(|| std::env::var("SystemDrive").unwrap_or("C:".into()).into());
+    let mut ask = app.dialog().file().set_directory(from(&now)).set_title("Choose the EverQuest II folder");
     // Or it could open behind the window that asks, which is always on top.
     if let Some(w) = app.get_webview_window("find").filter(|w| w.is_visible().unwrap_or(false)) { ask = ask.set_parent(&w); }
     ask.pick_folder(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { shown(&app, p); });
 }
+/// `C:` alone is the folder somebody is in on that drive, not the drive.
+fn from(p: &Path) -> PathBuf { let p = crate::home::windows_way(p); if p.to_string_lossy().ends_with(':') { p.join("\\") } else { p } }
 fn shown(app: &AppHandle, p: PathBuf) {
     let good = meant(&p); app.state::<Shared>().lock().unwrap().wrong = if good.is_none() { Some(p) } else { None };
     let _ = app.emit("folder_chosen", good.is_some()); if let Some(p) = good { crate::go_to(app, p, true); close_find(app.clone()); } else { let _ = app.emit("find", ()); }
