@@ -150,10 +150,10 @@ pub fn testing() -> bool { std::env::var_os("EQ2_METER_TEST").is_some() }
 
 fn save(s: &Settings) { if let Ok(t) = serde_json::to_string_pretty(s) { let _ = fs::write(home::settings().join("settings.json"), t); } }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn screen(app: State<Shared>, search: State<find::Shared>, start: Option<i64>) -> Screen { let places = search.lock().unwrap().places.len(); Screen { places, ..app.lock().unwrap().screen(start) } }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn details(app: State<Shared>, shelf: State<saved::Shared>) -> Option<Details> {
     // While old logs are being saved the shelf can be taken for a while. Then what was known a moment ago will do.
     let (at, spells) = { let a = app.lock().unwrap(); (a.picked.as_ref().map(|p| p.1.start).or(a.details.as_ref().map(|d| d.1)).unwrap_or(0), a.spells.clone()) };
@@ -162,13 +162,13 @@ fn details(app: State<Shared>, shelf: State<saved::Shared>) -> Option<Details> {
     let mut d = a.details()?; d.show_deaths = std::mem::take(&mut a.show_deaths); d.show_fight = std::mem::take(&mut a.show_fight); Some(d) }
 
 /// The overlay never takes the keyboard from the game, and a page without it may not copy. So the app does it.
-#[tauri::command]
+#[tauri::command(async)]
 fn copy(text: String) -> Result<(), String> { arboard::Clipboard::new().and_then(|mut c| c.set_text(text)).map_err(|e| e.to_string()) }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn class_icon(app: State<Shared>, class: String) -> Option<String> { let g = app.lock().unwrap().folder.clone()?; art::class_icon(&g, &class) }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn spell_icon(app: State<Shared>, icon: i32, backdrop: i32) -> Option<String> { let g = app.lock().unwrap().folder.clone()?; art::spell_icon(&g, icon, backdrop) }
 
 /// Shows a player in the details window, making the window the first time. Async, because Windows locks up if a window is made in a plain command.
@@ -178,7 +178,7 @@ async fn open_details(app: AppHandle, player: String, start: i64, deaths: bool) 
     show_details(&app, true)
 }
 /// Another player of the same fight, from inside the details window.
-#[tauri::command]
+#[tauri::command(async)]
 fn look_at(app: State<Shared>, player: String) { if let Some(d) = app.lock().unwrap().details.as_mut() { d.0 = player; } }
 
 fn show_details(app: &AppHandle, person: bool) -> Result<(), String> {
@@ -194,7 +194,7 @@ fn show_details(app: &AppHandle, person: bool) -> Result<(), String> {
 /// How big the details window is as long as nobody has changed it.
 fn usual(list: bool) -> (f64, f64) { (if list { 1180.0 * LIST } else { 1180.0 }, 740.0) }
 /// A double click on a corner: the window is as big as it was at first. Near the edge of the screen it moves aside for it.
-#[tauri::command]
+#[tauri::command(async)]
 fn normal_size(window: WebviewWindow, app: State<Shared>) {
     let (w, h) = match window.label() { "details" => usual(app.lock().unwrap().settings.list), "triggers" => triggers::usual(window.app_handle()), _ => return };
     let (Ok(at), Ok(old), Ok(scale)) = (window.outer_position(), window.outer_size(), window.scale_factor()) else { return }; let new = LogicalSize::new(w, h).to_physical::<u32>(scale);
@@ -218,7 +218,7 @@ async fn show_list(app: AppHandle, on: bool) {
     let _ = w.set_position(PhysicalPosition::new(x, at.y)); let _ = w.set_size(PhysicalSize::new(wide as u32, size.height));
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn history(shelf: State<saved::Shared>, show: Show, limit: usize) -> History {
     let s = shelf.lock().unwrap(); let (visits, more) = s.store.as_ref().map_or((vec![], false), |x| x.visits(show, limit));
     History { visits, more, busy: s.busy || s.store.is_none(), error: s.error.clone(), folder: home::fights() }
@@ -266,7 +266,7 @@ async fn summary(app: AppHandle) -> Option<story::Summary> {
     let (kills, known) = app.state::<saved::Shared>().lock().unwrap().store.as_ref().map(|s| (s.kills(&f, 6), s.shields())).unwrap_or_default();
     let spells = app.state::<Shared>().lock().unwrap().spells.clone(); Some(story::summary(&f, &kills, &spells, &known))
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_warning(app: AppHandle, size: Option<f64>, loud: Option<u8>) {
     { let s = app.state::<Shared>(); let mut a = s.lock().unwrap(); if size.is_some() { a.settings.text_size = size; } if loud.is_some() { a.settings.loud = loud; } save(&a.settings); }
     if let Some(l) = loud { app.state::<warn::Shared>().lock().unwrap().loud = l; } if let Some(z) = size { warn::resize(&app, z.clamp(0.5, 2.0)); }
@@ -292,14 +292,14 @@ async fn delete_fight(app: AppHandle, key: Key) -> Result<(), String> {
     { let s = app.state::<Shared>(); let mut a = s.lock().unwrap(); if a.who.as_ref().is_some_and(|w| (&w.0, &w.1) == (&key.server, &key.me)) { a.done.retain(|f| f.start != key.start); } }
     let _ = app.emit("saved", ()); let _ = app.emit("changed", ()); Ok(())
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn show_folder() { let f = home::fights(); if f.is_dir() { let _ = std::process::Command::new("explorer").arg(f).spawn(); } }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn close_details(app: AppHandle, state: State<Shared>) { { let mut a = state.lock().unwrap(); a.details = None; a.picked = None; } if let Some(w) = app.get_webview_window("details") { front::hide(&w); } }
 
 /// The window is exactly as tall as what it shows, so it never blocks clicks meant for the game.
-#[tauri::command]
+#[tauri::command(async)]
 fn fit(window: WebviewWindow, app: State<Shared>, width: f64, height: f64, by_hand: bool, left: bool) {
     let size = LogicalSize::new(width, height.clamp(30.0, 2400.0));
     if let Some(p) = make_room(&window, &app, size, by_hand) { let _ = window.set_position(p); }
@@ -326,11 +326,12 @@ fn settle(at: i32, old: i32, new: i32, (low, high): (i32, i32), pushed: Option<(
     let put = (high - new).max(low); (put, Some((home, put)))
 }
 
-#[tauri::command]
-fn quit(app: AppHandle) { leave(&app) }
-fn leave(app: &AppHandle) { saved::list(app); app.exit(0) }
+#[tauri::command(async)]
+fn quit() { leave() }
+/// The windows go at once. The list of fights may still have to wait for its turn.
+fn leave() { front::later(|app| { front::away(app); saved::list(app); app.exit(0) }) }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn game(app: State<Shared>) -> Game {
     let a = app.lock().unwrap(); let s = a.screen(None);
     let class = s.fight.and_then(|f| f.players.into_iter().find(|p| p.me)).map_or(String::new(), |p| p.class);
@@ -339,10 +340,10 @@ fn game(app: State<Shared>) -> Game {
     Game { folder: a.folder.clone(), character: s.character, class, last_line: a.last_line, log: a.log.clone(), log_size, split: a.settings.split, split_mb: a.settings.split_mb(), split_error: a.split_error.clone() }
 }
 /// "Split the log": on or off, and over how many MB.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_split(app: State<Shared>, on: Option<bool>, mb: Option<u32>) { let mut a = app.lock().unwrap(); if let Some(x) = on { a.settings.split = x; } if let Some(x) = mb { a.settings.split_mb = Some(x.clamp(1, split::MOST)); } a.split_error = None; save(&a.settings); }
 /// The log in the Explorer.
-#[tauri::command]
+#[tauri::command(async)]
 fn show_log(app: State<Shared>) { if let Some(p) = app.lock().unwrap().log.clone().filter(|p| p.is_file()) { if !testing() { let mut x = std::ffi::OsString::from("/select,"); x.push(&p); let _ = std::process::Command::new("explorer").arg(x).spawn(); } } }
 
 /// Follows this game from now on. `keep`: also the next time.
@@ -377,15 +378,15 @@ fn beside(meter: (i32, i32, i32, i32), own: (i32, i32), screen: Option<(i32, i32
     (at.min(x + w - own.0).max(x), meter.1.min(y + h - own.1).max(y))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn close_settings(app: AppHandle) { if let Some(w) = app.get_webview_window("settings") { front::hide(&w); } }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn on_top() -> bool { front::ALWAYS.load(Relaxed) }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_on_top(app: AppHandle, always: bool) { let s = app.state::<Shared>(); let mut a = s.lock().unwrap(); a.settings.always = always; front::ALWAYS.store(always, Relaxed); save(&a.settings); }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn middle(app: AppHandle) {
     let Some(m) = app.get_webview_window("overlay") else { return };
     let _ = if testing() { m.set_position(PhysicalPosition::new(-9000, 500)) } else { m.center() }; front::show(&m);
@@ -393,7 +394,7 @@ fn middle(app: AppHandle) {
 }
 
 /// Everything as if just installed: the game is looked for again and the windows go back to their first places. The page forgets its own part.
-#[tauri::command]
+#[tauri::command(async)]
 fn reset_settings(app: AppHandle) {
     { let s = app.state::<warn::Shared>(); let mut w = s.lock().unwrap(); (w.at, w.bars_at, w.loud) = (None, None, LOUD); } warn::resize(&app, 1.0);
     app.state::<library::Shared>().lock().unwrap().reset(); let _ = app.emit("library", ()); update::reset(&app);
@@ -463,26 +464,45 @@ fn on_screen(w: &WebviewWindow, x: i32, y: i32) -> bool {
 fn moved(w: &Window) {
     let (Ok(p), Ok(z)) = (w.outer_position(), w.inner_size()) else { return };
     if p.x <= -30000 { return; }                                                    // what Windows reports for a minimised window
-    let app = w.app_handle();
-    let text = if matches!(w.label(), "warning" | "timers") { match warn::moved(app, w.label(), p.x, p.y, z.width) { Some(at) => Some(at), None => return } } else { None };
+    front::moved(front::Spot { label: w.label().into(), x: p.x, y: p.y, wide: z.width, high: z.height, seen: w.is_visible().unwrap_or(false) });
+}
+fn placed(app: &AppHandle, s: front::Spot) {
+    let front::Spot { label, x, y, wide, high, seen } = s; let label = label.as_str();
+    let text = if matches!(label, "warning" | "timers") { match warn::moved(app, label, x, y, wide) { Some(at) => Some(at), None => return } } else { None };
     let state = app.state::<Shared>(); let mut a = state.lock().unwrap();
-    if text.is_some() { if w.label() == "timers" { a.settings.bars_at = text; } else { a.settings.text_at = text; } save(&a.settings); return; }
-    if matches!(w.label(), "settings" | "update") { return; }
-    if w.label() == "triggers" { if !w.is_visible().unwrap_or(false) || p.y == 3000 && testing() { return; } a.settings.triggers = Some((p.x, p.y, z.width, z.height)); save(&a.settings); return; }
-    if w.label() == "details" { if !w.is_visible().unwrap_or(false) { return; } a.settings.details = Some((p.x, p.y, z.width, z.height)); } else {
+    if text.is_some() { if label == "timers" { a.settings.bars_at = text; } else { a.settings.text_at = text; } save(&a.settings); return; }
+    // Only what is remembered. The place of "Where is EverQuest II?" once became that of the meter.
+    if !matches!(label, "overlay" | "details" | "triggers") { return; }
+    if label == "triggers" { if !seen || y == 3000 && testing() { return; } a.settings.triggers = Some((x, y, wide, high)); save(&a.settings); return; }
+    if label == "details" { if !seen { return; } a.settings.details = Some((x, y, wide, high)); } else {
         let own = |v: i32, pushed: Option<(i32, i32)>| Some(match pushed { Some((home, put)) if put == v => home, _ => v });
-        (a.settings.x, a.settings.y) = (own(p.x, a.pushed[0]), own(p.y, a.pushed[1]));
+        (a.settings.x, a.settings.y) = (own(x, a.pushed[0]), own(y, a.pushed[1]));
     }
     save(&a.settings);
 }
 
 /// "Close window" on the taskbar, or Alt and F4. A page is only put away, like with its own ✕.
 fn closed(w: &Window) {
-    let app = w.app_handle(); match w.label() { "overlay" => leave(app), "details" => close_details(app.clone(), app.state()), "warning" | "timers" => {} l => if let Some(w) = app.get_webview_window(l) { front::hide(&w); } }
+    let app = w.app_handle(); match w.label() { "overlay" => leave(), "details" => front::later(|app| close_details(app.clone(), app.state())), "warning" | "timers" => {} l => if let Some(w) = app.get_webview_window(l) { front::hide(&w); } }
+}
+
+/// Only for trying things out: keeps everything that is shared for as many seconds as the file EQ2_HOLD says, as a slow disk or a long save would. The windows have to go on answering meanwhile. "stuck 8" stops the windows themselves.
+fn hold(app: AppHandle, file: PathBuf) {
+    loop {
+        if let Some(n) = fs::read_to_string(&file).ok().and_then(|t| t.trim().strip_prefix("stuck ")?.parse::<u64>().ok()) { let _ = fs::write(&file, "held"); let (done, over) = mpsc::channel();
+            let _ = app.run_on_main_thread(move || { thread::sleep(Duration::from_secs(n)); let _ = done.send(()); });
+            let _ = over.recv(); let _ = fs::write(&file, "free");
+        }
+        if let Some(n) = fs::read_to_string(&file).ok().and_then(|t| t.trim().parse::<u64>().ok()) {
+            let (a, b, c, d, e, f) = (app.state::<Shared>(), app.state::<saved::Shared>(), app.state::<warn::Shared>(), app.state::<find::Shared>(), app.state::<share::Shared>(), app.state::<library::Shared>());
+            let all = (a.lock(), b.lock(), c.lock(), d.lock(), e.lock(), f.lock()); let _ = fs::write(&file, "held"); thread::sleep(Duration::from_secs(n)); drop(all); let _ = fs::write(&file, "free");
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
 }
 
 fn main() {
-    if update::helper() { return; }
+    if update::helper() { return; } front::no_stand_ins();
     problem::listen(); one::tell(); if !home::ready() || !problem::webview_there() { return; }
     let mut b = tauri::Builder::default();
     if one::name().is_some() { b = b.plugin(tauri_plugin_single_instance::init(|app, _, _| { if let Some(w) = app.get_webview_window("overlay") { front::show(&w); } })); }
@@ -490,7 +510,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![front::touched, on_top, set_on_top, triggers::shields, screen, details, class_icon, spell_icon, open_details, close_details, normal_size, fit, quit, find::choose_folder, find::change_folder, find::open_find, find::close_find, find::fit_find, find::places_found, find::use_place, problem::page_error, problem::save_report, copy, game, open_settings, close_settings, set_split, show_log, middle, reset_settings, look_at, show_list, history, open_history, open_fight, open_zone, report, delete_fight, show_folder, summary, set_warning, typing, warn::texts, warn::bars, warn::play_sound, warn::say, warn::try_out, warn::arrange, warn::setup, triggers::warnings, triggers::board, triggers::boss_page, triggers::class_page, triggers::trigger_form, triggers::look_for, triggers::last_lines, triggers::set_trigger, triggers::drop_trigger, triggers::all_on, triggers::go_to, triggers::open_triggers, triggers::close_triggers, share::share_page, share::share_file, share::inbox, share::answer, share::listen_in, share::person, share::waiting, share::paste_triggers, share::open_triggers_file, library::library, library::library_heard, library::library_look, library::library_set, library::library_take, library::library_news, library::library_wrong, library::library_try, library::library_change, library::send_page, library::send_in, update::drawn, update::update, update::update_do, update::open_update, update::fit_update, update::close_update])
         .setup(|app| {
-            let h = app.handle().clone();
+            let h = app.handle().clone(); front::work(h.clone(), placed);
             let settings: Settings = fs::read_to_string(home::settings().join("settings.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
             // Only for trying things out: this folder, and no questions.
             let folder = std::env::var_os("EQ2_FOLDER").map(PathBuf::from); let known = folder.is_some(); app.manage(find::Shared::default());
@@ -503,15 +523,16 @@ fn main() {
             app.manage(Mutex::new(App { known: (*spells).clone(), picked: None, jobs, healers: curse::Healers::open(home::settings().join("cure curse.json")), settings, folder, folder_changed: false, tracker: None, who: None, done: vec![], details: None, show_deaths: false, show_fight: false, last_line: None, log: None, split_error: None, pushed: [None; 2], spells }));
             let (past, trig, set, reset, bye) = (MenuItem::with_id(app, "past", "Past fights", true, None::<&str>)?, MenuItem::with_id(app, "triggers", "Triggers", true, None::<&str>)?, MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?, MenuItem::with_id(app, "reset", "Move to the middle of the screen", true, None::<&str>)?, MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?);
             TrayIconBuilder::new().icon(icon::tray().unwrap_or_else(|| app.default_window_icon().unwrap().clone())).tooltip("EQ2 Combat Companion").menu(&Menu::with_items(app, &[&past, &trig, &set, &reset, &bye])?)
-                .on_menu_event(|app, e| match e.id.as_ref() { "quit" => leave(app), "past" => { let app = app.clone(); tauri::async_runtime::spawn(open_history(app, None, false)); } "triggers" => { let app = app.clone(); tauri::async_runtime::spawn(triggers::open_triggers(app, Some(String::new()))); } "settings" => { let app = app.clone(); tauri::async_runtime::spawn(open_settings(app)); } _ => middle(app.clone()) }).build(app)?;
+                .on_menu_event(|app, e| match e.id.as_ref() { "quit" => leave(), "past" => { let app = app.clone(); tauri::async_runtime::spawn(open_history(app, None, false)); } "triggers" => { let app = app.clone(); tauri::async_runtime::spawn(triggers::open_triggers(app, Some(String::new()))); } "settings" => { let app = app.clone(); tauri::async_runtime::spawn(open_settings(app)); } _ => front::later(|app| middle(app.clone())) }).build(app)?;
             if update::begin(&h) { let h = h.clone(); tauri::async_runtime::spawn(async move { let _ = update::open_update(h).await; }); }
-            { let h = h.clone(); thread::spawn(move || saved::run(h, work)); } if !known { find::look(&h); let h = h.clone(); thread::spawn(move || find::watch(h)); } else { app.state::<Shared>().lock().unwrap().read_logs(); }
+            { let h = h.clone(); thread::spawn(move || saved::run(h, work)); } if !known { let h = h.clone(); thread::spawn(move || { find::look(&h); find::watch(h) }); } else { app.state::<Shared>().lock().unwrap().read_logs(); }
             if any { let h = h.clone(); thread::spawn(move || { warn::windows(&h); }); }
-            { let h = h.clone(); thread::spawn(move || front::watch(h)); } { let h = h.clone(); thread::spawn(move || find::follow_game(h)); } thread::spawn(move || follow_log(h));
+            if let (true, Some(f)) = (testing(), std::env::var_os("EQ2_HOLD")) { let h = h.clone(); thread::spawn(move || hold(h, f.into())); }
+            { let h = h.clone(); thread::spawn(move || front::answering(h)); } { let h = h.clone(); thread::spawn(move || front::watch(h)); } { let h = h.clone(); thread::spawn(move || find::follow_game(h)); } thread::spawn(move || follow_log(h));
             Ok(())
         })
         .on_page_load(|w, _| if let Some(w) = w.app_handle().get_webview_window(w.label()) { icon::window(&w); })
-        .on_window_event(|w, e| match e { WindowEvent::Moved(_) | WindowEvent::Resized(_) => moved(w), WindowEvent::CloseRequested { api, .. } => { api.prevent_close(); closed(w); } WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => share::dropped(w.app_handle(), paths), _ => {} })
+        .on_window_event(|w, e| match e { WindowEvent::Moved(_) | WindowEvent::Resized(_) => moved(w), WindowEvent::CloseRequested { api, .. } => { api.prevent_close(); closed(w); } WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => { let p = paths.clone(); front::later(move |app| share::dropped(app, &p)) }, _ => {} })
         .run({ let mut c = tauri::generate_context!(); if let Some(n) = one::name() { c.config_mut().identifier = n; } c }).expect("could not start");
 }
 

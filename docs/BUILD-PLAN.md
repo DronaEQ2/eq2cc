@@ -149,7 +149,13 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
   Settings, theme and size of the old name come along once (`bring_all` in `main.rs`). Tried in test copies: not found, a wrong folder, three found, the game started from a second folder (a stand-in program named EverQuest2.exe).
   Found on the way: any folder with "logs" in it was taken for the game, even `C:\Windows`; and the list of player names that keeps them out of git had 100 of about 360.
   Measured: 390 MB of memory with the meter alone, 520 MB with three more windows open, under 1% of one processor core while nothing happens.
-- **0.7.0** (31 Dec, not published yet): what weakens the enemy, one page for each class, and a bar that says "missing". See PART-2 and LOG-RULES, "What weakens the enemy".
+- **0.7.0** (31 Dec, never published): what weakens the enemy, one page for each class, and a bar that says "missing". See PART-2 and LOG-RULES, "What weakens the enemy".
+- **0.7.1** (1 Jan 2027): a friend's timer bars got a Windows title bar over the game for a while, and closing that ended the program.
+  **Cause:** a plain `#[tauri::command]` runs on the thread of the windows. 45 of them did, and some waited for what the saving of old fights held. After 5 s without an answer Windows puts a stand-in (class "Ghost") with a title bar over each window.
+  **Measured:** 0.6.0 stood still for up to 1.4 s, 5.6 s in all, while 178 MB of logs were read on a fast PC; with everything shared held for 8 s it stood still for 7.9 s and the stand-in came. Now 0.00 s in both. That it was this on the friend's PC is likely, not seen.
+  **Now:** every command is `async` or `#[tauri::command(async)]`; what a window tells us (moved, closed, something dropped) goes to `front::work`, one after another; the game folder is looked for on a thread of its own. Windows is told never to put stand-ins (`front::no_stand_ins`), and `front::answering` writes into the problem report when the windows do not answer for 2 s.
+  **Checks:** `nothing_waits_on_the_thread_of_the_windows` in `front.rs` reads the source and fails on a plain command or a lock there.
+  Found on the way: the window "Where is EverQuest II?" stored its place as that of the meter.
 
 ### Build and test
 

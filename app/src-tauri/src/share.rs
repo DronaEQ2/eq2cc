@@ -131,7 +131,7 @@ pub async fn share_page(app: AppHandle, ids: Vec<u64>) -> Out {
     let list = mine(&app, &ids); let (chat, problem) = match &list[..] { [one] => share::write(&one.t, one.t.secs.or(one.secs)).map_or_else(|e| (vec![], e.to_string()), |l| (l, String::new())), _ => (vec![], String::new()) };
     Out { chat, problem, text: squeezed(list, "") }
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn share_file(app: AppHandle, ids: Vec<u64>, name: String) {
     let text = pack(mine(&app, &ids)); let name: String = name.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { ' ' } else { c }).take(80).collect();
     app.clone().dialog().file().set_title("Save the triggers").set_file_name(format!("{} triggers.json", name.trim())).add_filter("Triggers", &["json"]).save_file(move |p| if let Some(p) = p.and_then(|p| p.into_path().ok()) { let _ = std::fs::write(p, text); });
@@ -204,18 +204,18 @@ fn drop_item(app: &AppHandle, id: u64, only: Option<usize>) {
 /// `what`: "add", "theirs" or "no".
 #[tauri::command]
 pub async fn answer(app: AppHandle, id: u64, what: String, only: Option<usize>) { match what.as_str() { "add" => add(&app, id, false, only), "theirs" => add(&app, id, true, only), _ => drop_item(&app, id, only) } news(&app); triggers::remember(&app); }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn listen_in(app: AppHandle, what: String, on: bool) {
     { let s = app.state::<Shared>(); let mut b = s.lock().unwrap(); let k = &mut b.kept; match what.as_str() { "group" => k.group = on, "raid" => k.raid = on, "guild" => k.guild = on, _ => k.everywhere = on } b.save(); } news(&app);
 }
 /// `list`: "always" or "never". A name is only in one of them.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn person(app: AppHandle, list: String, name: String, on: bool) {
     { let s = app.state::<Shared>(); let mut b = s.lock().unwrap(); let k = &mut b.kept; let mut c = name.trim().chars(); let name: String = c.next().map(|f| f.to_uppercase().chain(c.flat_map(char::to_lowercase)).collect()).unwrap_or_default();
         k.always.retain(|n| *n != name); k.never.retain(|n| *n != name); if on && is_name(&name) { let l = if list == "always" { &mut k.always } else { &mut k.never }; if l.len() < 100 { l.push(name); l.sort(); } } b.save(); } news(&app);
 }
 fn news(app: &AppHandle) { triggers::changed(app); let n = app.state::<Shared>().lock().unwrap().waiting(); let _ = app.emit("waiting", n); }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn waiting(state: tauri::State<Shared>) -> usize { state.lock().unwrap().waiting() }
 
 fn take(app: &AppHandle, how: &str, from: &str, text: &str) {
@@ -231,7 +231,7 @@ pub fn take_file(app: &AppHandle, p: &Path) {
     let text = if small && ["json", "xml", "txt"].iter().any(|e| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(e))) { std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned()) } else { None };
     take(app, "file", &name, &text.unwrap_or_default());
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_triggers_file(app: AppHandle) { 
     // The starter triggers of the zip lie beside the program.
     let (f, starter) = (app.dialog().file().set_title("Triggers from somebody").add_filter("Triggers", &["json", "xml", "txt"]), crate::home::beside().join("starter_triggers"));

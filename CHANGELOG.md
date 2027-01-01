@@ -2,7 +2,13 @@
 
 Versions are a.b.c: **a** is a big release, **b** something new or changed, **c** a fault put right. As long as it starts with 0, this is still being tested.
 
-## 0.7.0
+## 0.7.1
+
+- **Put right: the big text, the timer bars or the meter could turn into ordinary windows with a title bar for a while**, and closing one of them ended eq2cc. Windows does that to a program that has not answered for 5 seconds, and ours waited while old fights were being saved. Now the windows never wait for that.
+- Put right: after "Change folder" the meter could start at another place the next time.
+- "Report a problem" also says whether the windows stood still, and for how long.
+
+New since 0.6.0 (0.7.0 was never published):
 
 - **What weakens the enemy**, such as an assassin's Tracing Wound or a brigand's Dispatch, is now learned from your fights too. Triggers, Learned has one page for each class: first what they put on the enemy, then what they cast on themselves and others.
 - Switch one on and it gets a bar. **On a boss that bar stays when it has run out, turns red and says "missing"** until somebody casts it again. For those that tick, the bar also sees when it is gone early. "Cast by" in the form says whose: anybody's, only yours, or that of one player.

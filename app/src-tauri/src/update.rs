@@ -158,7 +158,7 @@ fn go(app: &AppHandle, back: bool) {
         { let s = app.state::<Shared>(); let mut s = s.lock().unwrap(); if s.turn != turn { std::mem::drop(s); return drop(); } s.stage = Stage::Starting; } tell(&app); thread::sleep(Duration::from_millis(500));
         if let Err(e) = swap(&exe) { drop(); return fail(Trouble::Files, e.to_string()); }
         let old = exe.with_file_name(OLD); if let Err(e) = Command::new(&old).arg("--helper").arg(std::process::id().to_string()).arg(exe.file_name().unwrap()).args([&n.0, OURS]).spawn() { undo(&exe); return fail(Trouble::Files, e.to_string()); }
-        crate::leave(&app);
+        crate::leave();
     });
 }
 
@@ -186,9 +186,9 @@ fn gone(pid: u32) {
 fn gone(_: u32) {}
 
 /// The meter is drawn.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn drawn() { let _ = fs::write(crate::home::settings().join(RUNS), OURS); }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update(app: AppHandle) -> View {
     let s = app.state::<Shared>(); let s = s.lock().unwrap();
     View { version: OURS, look: s.kept.look, looked: s.kept.looked, skipped: s.newer.as_ref().is_some_and(|n| s.kept.skip.as_ref() == Some(&n.version)), newer: s.newer.clone(), stage: s.stage.clone(), wrong: s.wrong, just: s.just.clone(), closed: s.closed, back: s.back(), news: if s.just.is_some() { own_news() } else { vec![] } }
@@ -218,11 +218,11 @@ pub async fn open_update(app: AppHandle) -> Result<(), String> {
         .data_directory(crate::home::settings()).decorations(false).transparent(true).shadow(false).always_on_top(crate::front::top()).skip_taskbar(crate::front::quiet()).focusable(false).focused(false).visible(false).build().map(|_| ()).map_err(|e| e.to_string())
 }
 /// `first`: it has just been opened, so it goes beside the meter.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fit_update(app: AppHandle, width: f64, height: f64, first: bool) {
     let Some(w) = app.get_webview_window("update") else { return }; let _ = w.set_size(LogicalSize::new(width, height.clamp(100.0, 1200.0))); if first { crate::beside_meter(&app, &w); crate::front::show(&w); }
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn close_update(app: AppHandle) { if let Some(w) = app.get_webview_window("update") { crate::front::hide(&w); } }
 
 #[cfg(test)]

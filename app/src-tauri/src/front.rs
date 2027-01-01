@@ -1,11 +1,40 @@
 //! Which windows are in front. While the game is played ours are on top of it. As soon as another program is used they go behind that one, but stay above the game.
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::{atomic::{AtomicBool, Ordering::Relaxed}, mpsc, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 /// "Keep on top: Always" in the settings, as it was before 24 December.
 pub static ALWAYS: AtomicBool = AtomicBool::new(false);
 /// Ours are ordinary windows now, because another program is used.
 static LOOSE: AtomicBool = AtomicBool::new(false);
+
+/// The thread of the windows must never wait for anything: not for what other threads hold, not for the disk. After 5 seconds without an answer Windows puts a stand-in with a title bar
+/// over each window, and closing one of those ends the program. So what a window tells us is done here, one thing after another.
+enum Task { Moved(Spot), Do(Box<dyn FnOnce(&AppHandle) + Send>) }
+/// Where a window is now, as it was told.
+pub struct Spot { pub label: String, pub x: i32, pub y: i32, pub wide: u32, pub high: u32, pub seen: bool }
+static TASKS: OnceLock<mpsc::Sender<Task>> = OnceLock::new();
+pub fn later(f: impl FnOnce(&AppHandle) + Send + 'static) { if let Some(t) = TASKS.get() { let _ = t.send(Task::Do(Box::new(f))); } }
+pub fn moved(s: Spot) { if let Some(t) = TASKS.get() { let _ = t.send(Task::Moved(s)); } }
+/// While a window is dragged it says so all the time. Only the last place of each counts.
+pub fn work(app: AppHandle, place: impl Fn(&AppHandle, Spot) + Send + 'static) {
+    let (send, tasks) = mpsc::channel(); let _ = TASKS.set(send);
+    std::thread::spawn(move || while let Ok(t) = tasks.recv() {
+        let all: Vec<Task> = std::iter::once(t).chain(tasks.try_iter()).collect(); let last: std::collections::HashMap<String, usize> = all.iter().enumerate().filter_map(|(i, t)| if let Task::Moved(s) = t { Some((s.label.clone(), i)) } else { None }).collect();
+        for (i, t) in all.into_iter().enumerate() { match t { Task::Do(f) => f(&app), Task::Moved(s) => if last[&s.label] == i { place(&app, s) } } }
+    });
+}
+/// Should they stop answering after all, they stand still instead of turning into ordinary windows.
+pub fn no_stand_ins() { #[cfg(windows)] unsafe { windows::Win32::UI::WindowsAndMessaging::DisableProcessWindowsGhosting() } }
+/// Asks that thread once a second whether it still answers. If not for 2 seconds, that goes into the problem report.
+pub fn answering(app: AppHandle) {
+    const LONG: Duration = Duration::from_secs(2); let mut left = 10;
+    while left > 0 {
+        let (send, back) = mpsc::channel(); let t = Instant::now(); if app.run_on_main_thread(move || { let _ = send.send(()); }).is_err() { return; }
+        if back.recv_timeout(LONG) == Err(mpsc::RecvTimeoutError::Timeout) { if back.recv().is_err() { return; } left -= 1; crate::problem::note(&format!("the windows did not answer for {:.1} s", t.elapsed().as_secs_f32())); }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
 
 /// Whose window is used. `Nobody`: the taskbar, the desktop, switching with Alt and Tab. Those are on the way to something else, so they change nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -96,9 +125,9 @@ fn look(app: &AppHandle, first: bool) {
     // The one that was in front of the others sometimes ends up below them, measured. Once all of them are on top, asking again puts them in order.
     if what == Do::Top { for w in &all { if let Ok(h) = w.hwnd() { win::lift(h, true); } } }
 }
-/// Looks ten times a second whose window is used. That is one cheap question to Windows.
+/// Looks ten times a second whose window is used. That is one cheap question to Windows, and the thread of the windows only hears of it if there is something to do.
 pub fn watch(app: AppHandle) {
-    #[cfg(windows)] if !quiet() { let mut first = true; loop { let a = app.clone(); let f = std::mem::take(&mut first); if app.run_on_main_thread(move || look(&a, f)).is_err() { return; } std::thread::sleep(std::time::Duration::from_millis(100)); } }
+    #[cfg(windows)] if !quiet() { let mut first = true; loop { let f = std::mem::take(&mut first); if next(ALWAYS.load(Relaxed), LOOSE.load(Relaxed), win::who()) != Do::Nothing { let a = app.clone(); if app.run_on_main_thread(move || look(&a, f)).is_err() { return; } } std::thread::sleep(Duration::from_millis(100)); } }
     let _ = app;
 }
 
@@ -126,6 +155,11 @@ pub fn hide(w: &WebviewWindow) {
     }); }
     #[cfg(not(windows))] let _ = w.hide();
 }
+/// All of them, because the app is about to end.
+pub fn away(app: &AppHandle) {
+    #[cfg(windows)] { let a = app.clone(); let _ = app.run_on_main_thread(move || for w in a.webview_windows().into_values() { if let Ok(h) = w.hwnd() { win::plain(h, false); } }); }
+    #[cfg(not(windows))] let _ = app;
+}
 /// Is it there to be seen? A minimised one counts as visible for Windows.
 pub fn seen(w: &WebviewWindow) -> bool { w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) }
 fn raise(w: &WebviewWindow) {
@@ -142,7 +176,7 @@ pub fn settle(w: &WebviewWindow) {
     #[cfg(not(windows))] let _ = w;
 }
 /// Somebody clicked in one of our windows. Ours never come forward by themselves, so without this one that is half behind the browser would stay there.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn touched(window: WebviewWindow) { raise(&window); }
 
 #[cfg(test)]
@@ -158,6 +192,18 @@ mod tests {
         for f in std::fs::read_dir("src").unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("front.rs")) { for (i, l) in std::fs::read_to_string(&f).unwrap().lines().enumerate() {
             assert!(!l.contains(".hide()"), "{}:{}: front::hide, or another program comes in front of ours", f.display(), i + 1); assert!(!l.contains(".show()") || l.contains("window.set_size(size)"), "{}:{}: front::show or front::appear", f.display(), i + 1);
         } }
+    }
+    /// A friend's windows got a title bar on 1 January 2027: a plain command runs on the thread of the windows, and waited there for what the saving of old logs held.
+    #[test] fn nothing_waits_on_the_thread_of_the_windows() {
+        let bad = |l: &str| l.contains(".lock()") || l.contains("fs::") || l.contains("state::<");
+        for f in std::fs::read_dir("src").unwrap().map(|f| f.unwrap().path()) { let text = std::fs::read_to_string(&f).unwrap(); let text = text.split("#[cfg(test)]\nmod tests").next().unwrap(); let all: Vec<&str> = text.lines().collect();
+            for (i, l) in all.iter().enumerate() {
+                let at = format!("{}:{}", f.display(), i + 1); if l.starts_with("#[tauri::command]") { assert!(all[i + 1].contains("async fn "), "{at}: #[tauri::command(async)], or the windows wait for it"); }
+                if l.contains("run_on_main_thread(") { assert!(!bad(l), "{at}: no waiting in here"); } if l.contains(".on_window_event(") || l.contains(".on_menu_event(") { assert!(!bad(l), "{at}: front::later"); }
+            }
+            if f.ends_with("main.rs") { assert!(text.contains("fn leave() { front::later("), "ending waits for the list of fights"); }
+            for name in ["fn moved(w: &Window)", "fn closed(w: &Window)"] { if let Some(p) = text.find(name) { let body = &text[p..p + text[p..].find("\n}").unwrap()]; assert!(!bad(body), "{name}"); } }
+        }
     }
     #[test] fn always_means_always() { for who in [Who::Game, Who::Ours, Who::Nobody, Who::Other] { assert_eq!(next(true, false, who), Do::Nothing); assert_eq!(next(true, true, who), Do::Top, "and it counts at once"); } }
     #[cfg(windows)] #[test] fn a_program_is_known_by_its_name() { let me = std::env::current_exe().unwrap(); assert_eq!(win::name(std::process::id()), me.file_name().unwrap().to_string_lossy()); assert_eq!(win::name(u32::MAX), ""); }

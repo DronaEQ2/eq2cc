@@ -412,14 +412,14 @@ pub fn resize(app: &AppHandle, size: f64) {
     let on = app.state::<Shared>().lock().unwrap().arranging; let _ = app.emit("arrange", on);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn texts(state: tauri::State<Shared>) -> Vec<Text> { state.lock().unwrap().texts.clone() }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn bars(state: tauri::State<Shared>) -> Vec<Bar> { state.lock().unwrap().bars.clone() }
 /// Says something now, because somebody pressed "listen".
-#[tauri::command]
+#[tauri::command(async)]
 pub fn say(state: tauri::State<Shared>, words: String) { let w = state.lock().unwrap(); let _ = w.say.send(voice::Say { words, loud: w.loud, asked: true }); }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn play_sound(name: String) { voice::sound(&name); }
 
 /// Shows and says these as if they were happening, one after the other. Without any: a sample.
@@ -442,7 +442,7 @@ pub async fn arrange(app: AppHandle, on: bool) {
 }
 #[derive(Serialize)]
 pub struct Setup { loud: u8, size: f64, arranging: bool, late: Option<Late> }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn setup(state: tauri::State<Shared>) -> Setup { let w = state.lock().unwrap(); Setup { loud: w.loud, size: w.size, arranging: w.arranging, late: w.late() } }
 
 #[cfg(test)]

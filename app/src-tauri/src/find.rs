@@ -187,17 +187,17 @@ pub async fn open_find(app: AppHandle) -> Result<(), String> {
     WebviewWindowBuilder::new(&app, "find", WebviewUrl::App("find.html".into())).title("Where is EverQuest II?").inner_size(760.0, 420.0).resizable(false).maximizable(false)
         .data_directory(crate::home::settings()).decorations(false).transparent(true).shadow(false).always_on_top(crate::front::top()).focusable(false).focused(false).visible(false).center().build().map(|_| ()).map_err(|e| e.to_string())
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fit_find(app: AppHandle, width: f64, height: f64) {
     let Some(w) = app.get_webview_window("find") else { return }; let _ = w.set_size(LogicalSize::new(width, height.clamp(100.0, 1400.0)));
     let _ = if crate::testing() { w.set_position(PhysicalPosition::new(-9000, 4000)) } else { w.center() }; crate::front::show(&w);
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn close_find(app: AppHandle) { if let Some(w) = app.get_webview_window("find") { crate::front::hide(&w); } }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn places_found(app: State<crate::Shared>, search: State<Shared>) -> Ask { let folder = app.lock().unwrap().folder.clone(); let s = search.lock().unwrap(); Ask { places: s.places.clone(), wrong: s.wrong.clone(), folder } }
 /// One from the list.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn use_place(app: AppHandle, path: PathBuf) { shown(&app, path); }
 
 /// From Settings: the list if there is more than one, otherwise straight to choosing a folder.
@@ -207,7 +207,7 @@ pub async fn change_folder(app: AppHandle) -> Result<(), String> {
     if many { open_find(app).await } else { choose_folder(app, None); Ok(()) }
 }
 /// `path` skips the question, for trying it out. It only works in test mode.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn choose_folder(app: AppHandle, path: Option<PathBuf>) {
     if let (true, Some(p)) = (crate::testing(), path) { return shown(&app, p); }
     let mut ask = app.dialog().file().set_title("Choose the EverQuest II folder");

@@ -172,7 +172,7 @@ pub async fn all_on(app: AppHandle, on: bool) { app.state::<warn::Shared>().lock
 
 /// Where the page should go when it opens: "t:7", "b:Name|Zone", "general", "class", "inbox".
 static GO: Mutex<Option<String>> = Mutex::new(None);
-#[tauri::command]
+#[tauri::command(async)]
 pub fn go_to() -> Option<String> { GO.lock().unwrap().take() }
 /// How big this window is as long as nobody has changed it.
 pub fn usual(app: &AppHandle) -> (f64, f64) { let room = app.get_webview_window("overlay").and_then(|m| m.current_monitor().ok().flatten()).map_or(1920.0, |m| f64::from(m.size().width) / m.scale_factor()); (1400f64.min(room * 0.9), 780.0) }
@@ -191,5 +191,5 @@ pub async fn open_triggers(app: AppHandle, at: Option<String>) -> Result<(), Str
     if crate::testing() { let _ = w.set_position(PhysicalPosition::new(-9000, 3000)); }
     crate::front::show(&w); Ok(())
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn close_triggers(app: AppHandle) { if let Some(w) = app.get_webview_window("triggers") { crate::front::hide(&w); } }

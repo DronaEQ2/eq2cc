@@ -16,7 +16,7 @@ fn bare(s: &str) -> String {
     for c in s.lines().next().unwrap_or("").chars() { match inside { Some(q) if c == q => { inside = None; out.push('…'); out.push(c); } Some(_) => {} None => { if matches!(c, '`' | '"') { inside = Some(c); } out.push(c); } } }
     out.chars().take(200).collect()
 }
-fn note(what: &str) {
+pub fn note(what: &str) {
     let p = errors(); let old = fs::read_to_string(&p).unwrap_or_default(); let mut l: Vec<&str> = old.lines().collect(); let new = format!("{} {what}", crate::now()); l.push(&new);
     let _ = p.parent().map(fs::create_dir_all); let _ = fs::File::create(&p).and_then(|mut f| f.write_all((l[l.len().saturating_sub(KEEP)..].join("\n") + "\n").as_bytes()));
 }
@@ -28,7 +28,7 @@ pub fn listen() {
     }));
 }
 /// Something went wrong in one of the pages.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn page_error(page: String, text: String) { note(&format!("page {} {}", bare(&page), bare(&text))); }
 
 /// Nobody's Windows name: it is in the path of their own folders.
@@ -59,7 +59,7 @@ fn text(app: &AppHandle) -> String {
     let bad = fs::read_to_string(errors()).ok().unwrap_or_default(); let _ = writeln!(o, "\nErrors (time and what):\n{}", if bad.is_empty() { "none" } else { bad.trim_end() }); o
 }
 /// Writes it beside the program and shows it in the Explorer.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_report(app: AppHandle) -> Result<(), String> {
     let p = crate::home::triggers().with_file_name(NAME); fs::write(&p, text(&app).replace('\n', "\r\n")).map_err(|e| e.to_string())?;
     if !crate::testing() { let mut a = std::ffi::OsString::from("/select,"); a.push(&p); let _ = std::process::Command::new("explorer").arg(a).spawn(); } Ok(())
