@@ -6,6 +6,7 @@ Versions are a.b.c: **a** is a big release, **b** something new or changed, **c*
 
 - Put right: "Show" beside the log file opened Documents if there is a space in the name of the game's folder, as in "EverQuest 2". "Report a problem" did the same with its file.
 - Put right: "Change" starts in the folder of the game, and no longer where a file was last chosen for something else. Opening and saving triggers start beside the program.
+- Put right: under Properties, Details, Windows named "github" as the company that made the program. It is DronaEQ2.
 
 ## 0.7.1
 

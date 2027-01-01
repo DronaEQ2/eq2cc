@@ -150,6 +150,11 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
   Found on the way: any folder with "logs" in it was taken for the game, even `C:\Windows`; and the list of player names that keeps them out of git had 100 of about 360.
   Measured: 390 MB of memory with the meter alone, 520 MB with three more windows open, under 1% of one processor core while nothing happens.
 - **0.7.0** (31 Dec, never published): what weakens the enemy, one page for each class, and a bar that says "missing". See PART-2 and LOG-RULES, "What weakens the enemy".
+- **Windows Defender and 0.7.1** (1 Jan 2027, open): on a friend's PC Defender stopped the zip of 0.7.1 while Edge was still downloading it, as "Trojan:Win32/Bearfoos.A!ml". It never ran there, so it was the file itself, not anything the program does.
+  **Measured:** GitHub serves the very file that was tested (`675ef111401f`). On the PC of the author Defender finds nothing in it, in the zip, in 0.6.0 or in 0.7.2, also when the file is marked as downloaded, with its cloud switched on. So a clean scan here does not promise a quiet one elsewhere.
+  **Likely:** a false alarm. "!ml" is a guess by machine learning, and test builds of ours got nearly the same name on 27 Dec (see 0.6.0). Only an answer from Microsoft would settle it.
+  **Found on the way:** the file details give the company as "github". Nothing sets `bundle.publisher`, so Tauri takes the second word of `io.github.dronaeq2.eq2cc`. Put right in 0.7.2; `tools/check_details.py` reads the finished exe, and a release stops if it is wrong. Whether that had to do with the alarm is not known.
+  **For each release from now on:** send the exe of the draft to Microsoft as a software developer (https://www.microsoft.com/en-us/wdsi/filesubmission) before it is published. Signing would help more: SignPath signs open source for free, but asks for a project that is known.
 - **0.7.1** (1 Jan 2027): a friend's timer bars got a Windows title bar over the game for a while, and closing that ended the program.
   **Cause:** a plain `#[tauri::command]` runs on the thread of the windows. 45 of them did, and some waited for what the saving of old fights held. After 5 s without an answer Windows puts a stand-in (class "Ghost") with a title bar over each window.
   **Measured:** 0.6.0 stood still for up to 1.4 s, 5.6 s in all, while 178 MB of logs were read on a fast PC; with everything shared held for 8 s it stood still for 7.9 s and the stand-in came. Now 0.00 s in both. That it was this on the friend's PC is likely, not seen.
@@ -165,6 +170,7 @@ Then part 2, see `PART-2.md`. Its warnings (0.14.0) and the triggers page with t
 ```
 cargo test                          rules, fights, log following
 python -I tools/check_version.py     one version everywhere, and what is new is written down
+python -I tools/check_details.py <exe>   the name, version and maker that Windows shows
 python -I tools/compare_act.py <ACT's fights> <the same log>   our fights against ACT's own. How to get them out: top of tools/ActDump.cs
 python -I tools/find_double_hits.py <log> --write    which abilities write a double cast as plain hits
 target/release/examples/import <log> <empty folder>   saves every fight of a log and checks that each comes back the same

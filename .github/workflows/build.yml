@@ -42,6 +42,8 @@ jobs:
         working-directory: app
       - run: |
           Copy-Item target/release/eq2cc.exe eq2cc.exe
+          python -I tools/check_details.py eq2cc.exe
+          if ($LASTEXITCODE) { exit 1 }
           "$((Get-FileHash eq2cc.exe -Algorithm SHA256).Hash.ToLower())  eq2cc.exe" | Out-File eq2cc.exe.sha256 -Encoding ascii
           python -I tools/make_zip.py eq2cc.exe
           if ($LASTEXITCODE) { exit 1 }
